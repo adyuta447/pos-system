@@ -42,7 +42,7 @@ export function useDashboard() {
     setRole(nextRole);
     // Superadmin memfilter per UMKM, owner per cabang: pilihan lama tidak berlaku lagi.
     setSelectedBranchId("all");
-    const hidden: PageId[] = nextRole === "branch_admin" ? ["branches", "admins", "logs"] : nextRole === "owner" ? ["logs"] : [];
+    const hidden: PageId[] = nextRole === "branch_admin" ? ["branches", "users", "logs"] : nextRole === "owner" ? ["logs"] : [];
     if (hidden.includes(activePage)) setActivePage("overview");
   }
 

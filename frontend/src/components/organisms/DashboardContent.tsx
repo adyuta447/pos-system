@@ -75,7 +75,7 @@ export function DashboardContent({ dashboard: d }: DashboardContentProps) {
       {activePage === "branches" && role !== "branch_admin" && (
         <BranchesView branches={branches} role={role} onToggleLicense={d.branchStore.toggleLicense} />
       )}
-      {activePage === "admins" && role !== "branch_admin" && (
+      {activePage === "users" && role !== "branch_admin" && (
         <AdminsView
           admins={d.adminStore.admins}
           branches={branches}

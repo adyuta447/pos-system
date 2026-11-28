@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const { NAV, pathFor, pageIdFromPath, canAccess, homeFor } = await import(new URL("./nav.ts", import.meta.url));
+
+test("pathFor maps overview to / and others to /<id>", () => {
+  assert.equal(pathFor("overview"), "/");
+  assert.equal(pathFor("users"), "/users");
+  assert.equal(pathFor("transactions"), "/transactions");
+});
+
+test("pageIdFromPath inverts pathFor for every NAV item", () => {
+  for (const id of NAV.flatMap((g) => g.items.map((i) => i.id))) assert.equal(pageIdFromPath(pathFor(id)), id);
+  assert.equal(pageIdFromPath("/users/"), "users");
+  assert.equal(pageIdFromPath("/admins"), null);
+  assert.equal(pageIdFromPath("/nope"), null);
+});
+
+test("canAccess follows NAV roles", () => {
+  assert.equal(canAccess("superadmin", "overview"), false);
+  assert.equal(canAccess("superadmin", "users"), true);
+  assert.equal(canAccess("owner", "logs"), false);
+  assert.equal(canAccess("branch_admin", "branches"), false);
+  assert.equal(canAccess("branch_admin", "settings"), true);
+});
+
+test("homeFor is reachable for every role (no redirect loop)", () => {
+  assert.equal(homeFor("superadmin"), "users");
+  assert.equal(homeFor("owner"), "overview");
+  assert.equal(homeFor("branch_admin"), "overview");
+  for (const role of ["superadmin", "owner", "branch_admin"]) assert.equal(canAccess(role, homeFor(role)), true);
+});
