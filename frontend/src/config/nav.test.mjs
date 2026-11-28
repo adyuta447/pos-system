@@ -3,8 +3,9 @@ import { test } from "node:test";
 
 const { NAV, pathFor, pageIdFromPath, canAccess, homeFor } = await import(new URL("./nav.ts", import.meta.url));
 
-test("pathFor maps overview to / and others to /<id>", () => {
-  assert.equal(pathFor("overview"), "/");
+test("pathFor maps overview to /dashboard and others to /<id>", () => {
+  assert.equal(pathFor("overview"), "/dashboard");
+  assert.equal(pageIdFromPath("/"), null);
   assert.equal(pathFor("users"), "/users");
   assert.equal(pathFor("transactions"), "/transactions");
 });

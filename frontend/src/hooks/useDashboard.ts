@@ -12,8 +12,8 @@ import { useProductStore } from "./store/useProductStore";
 import { useTxnStore } from "./store/useTxnStore";
 
 /** Seluruh state dashboard: peran, filter, dan data per modul. Halaman aktif datang dari URL. */
-export function useDashboard(activePage: PageId) {
-  const [role, setRole] = useState<UserRole>("superadmin");
+export function useDashboard(activePage: PageId, initialRole: UserRole) {
+  const [role, setRole] = useState<UserRole>(initialRole);
   const [selectedBranchId, setSelectedBranchId] = useState<string>("all");
   const [period, setPeriod] = useState<HeaderPeriod>("Harian");
   const [selectedDate, setSelectedDate] = useState<string>("27 Nov 2026");
