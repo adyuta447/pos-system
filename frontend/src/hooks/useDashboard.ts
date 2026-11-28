@@ -11,10 +11,9 @@ import { useDashboardScope } from "./store/useDashboardScope";
 import { useProductStore } from "./store/useProductStore";
 import { useTxnStore } from "./store/useTxnStore";
 
-/** Seluruh state halaman dashboard: navigasi, peran, filter, dan data per modul. */
-export function useDashboard() {
+/** Seluruh state dashboard: peran, filter, dan data per modul. Halaman aktif datang dari URL. */
+export function useDashboard(activePage: PageId) {
   const [role, setRole] = useState<UserRole>("superadmin");
-  const [activePage, setActivePage] = useState<PageId>("overview");
   const [selectedBranchId, setSelectedBranchId] = useState<string>("all");
   const [period, setPeriod] = useState<HeaderPeriod>("Harian");
   const [selectedDate, setSelectedDate] = useState<string>("27 Nov 2026");
@@ -42,8 +41,6 @@ export function useDashboard() {
     setRole(nextRole);
     // Superadmin memfilter per UMKM, owner per cabang: pilihan lama tidak berlaku lagi.
     setSelectedBranchId("all");
-    const hidden: PageId[] = nextRole === "branch_admin" ? ["branches", "users", "logs"] : nextRole === "owner" ? ["logs"] : [];
-    if (hidden.includes(activePage)) setActivePage("overview");
   }
 
   function exportCsv() {
@@ -64,7 +61,7 @@ export function useDashboard() {
         : `Menampilkan data ${scopeLabel(branchStore.branches, scope)} (${period}, ${selectedDate})`;
 
   return {
-    role, changeRole, activePage, setActivePage, selectedBranchId, setSelectedBranchId,
+    role, changeRole, selectedBranchId, setSelectedBranchId,
     period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, exportCsv,
     view, logs: audit.logs, branchStore, txnStore, cash, productStore, adminStore,
   };
