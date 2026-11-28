@@ -34,8 +34,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         branches={d.branchStore.branches}
         selectedBranchId={d.selectedBranchId}
         onBranchChange={d.setSelectedBranchId}
-        transactions={view.filteredTxns}
-        lowStockCount={view.lowStockCount}
+        // Notifications and palette results only offer pages this role can open.
+        transactions={canAccess(d.role, "transactions") ? view.filteredTxns : []}
+        lowStockCount={canAccess(d.role, "products") ? view.lowStockCount : 0}
         pendingLicenseCount={view.pendingLicenseCount}
       >
         {allowed && (
