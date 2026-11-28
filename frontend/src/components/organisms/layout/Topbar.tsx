@@ -4,7 +4,7 @@ import { Bell, ChevronRight, Inbox, Menu } from "lucide-react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { IconButton } from "@/components/atoms/IconButton";
 import { SearchTrigger } from "@/components/molecules/SearchTrigger";
-import { PAGE_TITLES, type PageId, type UserRole } from "@/config/nav";
+import { homeFor, PAGE_TITLES, type PageId, type UserRole } from "@/config/nav";
 import type { PosTxn } from "@/data/mock";
 import { useTopbar } from "@/hooks/useTopbar";
 import { AccountPopover } from "./AccountPopover";
@@ -39,7 +39,7 @@ export function Topbar(props: TopbarProps) {
           </IconButton>
         )}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px]">
-          <button type="button" onClick={() => onNavigate("overview")} className="cursor-pointer text-ink-3 hover:text-ink">
+          <button type="button" onClick={() => onNavigate(homeFor(role))} className="cursor-pointer text-ink-3 hover:text-ink">
             Panel Admin
           </button>
           <ChevronRight className="size-3.5 text-ink-4" />

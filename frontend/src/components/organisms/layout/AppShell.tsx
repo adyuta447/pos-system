@@ -22,7 +22,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ children, transactions, lowStockCount, pendingLicenseCount, ...nav }: AppShellProps) {
+export function AppShell({ children, transactions, lowStockCount, pendingLicenseCount, onNavigate, ...nav }: AppShellProps) {
   const drawer = useDisclosure();
 
   return (
@@ -34,7 +34,7 @@ export function AppShell({ children, transactions, lowStockCount, pendingLicense
           activePage={nav.activePage}
           role={nav.role}
           onRoleChange={nav.onRoleChange}
-          onNavigate={nav.onNavigate}
+          onNavigate={onNavigate}
           transactions={transactions}
           lowStockCount={lowStockCount}
           pendingLicenseCount={pendingLicenseCount}

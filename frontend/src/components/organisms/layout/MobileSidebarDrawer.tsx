@@ -7,7 +7,6 @@ import { SidebarContent } from "./SidebarContent";
 
 interface MobileSidebarDrawerProps {
   activePage: PageId;
-  onNavigate: (page: PageId) => void;
   role: UserRole;
   onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
