@@ -126,9 +126,9 @@ export const PAGE_TITLES: Record<PageId, string> = {
 
 const NAV_ITEMS = NAV.flatMap((g) => g.items);
 
-/** URL halaman: Ringkasan di "/", menu lain di "/<id>". */
+/** URL halaman: Ringkasan di "/dashboard", menu lain di "/<id>". "/" milik landing page. */
 export function pathFor(id: PageId): string {
-  return id === "overview" ? "/" : `/${id}`;
+  return id === "overview" ? "/dashboard" : `/${id}`;
 }
 
 /** Kebalikan pathFor; path yang tidak dikenal menghasilkan null. */

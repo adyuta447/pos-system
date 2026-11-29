@@ -128,6 +128,34 @@ export const INITIAL_BRANCHES: BranchItem[] = [
   },
 ];
 
+const DEMO_UMKMS = ["Kopi Laris Nusantara", "Warung Sambal Jaya", "Bakso Pak Kumis", "Roti Bakar 88", "Ayam Geprek Juara"];
+const DEMO_AREAS = [
+  ["Kemang Raya", "Jakarta Selatan"], ["Blok M", "Jakarta Selatan"], ["Cikini", "Jakarta Pusat"], ["Kelapa Gading", "Jakarta Utara"],
+  ["Rawamangun", "Jakarta Timur"], ["Puri Indah", "Jakarta Barat"], ["BSD", "Tangerang Selatan"], ["Bintaro", "Tangerang Selatan"],
+  ["Cibubur", "Bekasi"], ["Summarecon", "Bekasi"], ["Dago", "Bandung"], ["Buah Batu", "Bandung"], ["Malioboro", "Yogyakarta"],
+  ["Darmo", "Surabaya"], ["Sanur", "Denpasar"],
+] as const;
+
+/** Cabang tambahan untuk mencoba dashboard dengan banyak cabang (aktif lewat `?demo=banyak`). */
+export function demoBranches(count: number): BranchItem[] {
+  return Array.from({ length: count }, (_, i) => {
+    // Area digeser per UMKM supaya nama cabang tidak dobel dalam satu UMKM.
+    const [area, city] = DEMO_AREAS[(Math.floor(i / DEMO_UMKMS.length) + (i % DEMO_UMKMS.length) * 3) % DEMO_AREAS.length];
+    const status: BranchStatus = i % 9 === 4 ? "Menunggu Aktivasi" : i % 11 === 7 ? "Nonaktif" : "Aktif";
+    return {
+      id: `demo-${i + 1}`,
+      name: `Cabang ${area}`,
+      umkmName: DEMO_UMKMS[i % DEMO_UMKMS.length],
+      city,
+      adminName: "Admin Demo",
+      status,
+      licenseKey: `POS-DMO-2026-${String(1000 + i * 37).slice(-4)}`,
+      validUntil: status === "Aktif" ? "31 Des 2026" : status === "Nonaktif" ? "Dinonaktifkan" : "Menunggu konfirmasi",
+      monthlyFee: 30000,
+    };
+  });
+}
+
 export const INITIAL_TXNS: PosTxn[] = [
   {
     id: "trx-1",

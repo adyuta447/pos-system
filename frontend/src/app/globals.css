@@ -59,7 +59,72 @@
   --shadow-pop: 0 10px 28px rgba(17, 17, 16, 0.12), 0 0 0 1px var(--line);
 }
 
+/* Palet landing page dan login: layout dari Figma Imapos, warna memakai token dashboard. */
+:root {
+  --lp-primary: var(--btn-dark-bottom);
+  --lp-primary-dark: #2b2b29;
+  --lp-primary-darker: #232321;
+  --lp-primary-darkest: var(--ink);
+  --lp-primary-light: var(--bg-sidebar);
+  --lp-secondary: #3a3a37;
+  --lp-secondary-dark: #2f2f2c;
+  --lp-text: var(--ink);
+  --lp-supporting: var(--ink-2);
+  --lp-border: var(--line);
+  --lp-grey: var(--bg-muted);
+  --lp-shadow-tab: var(--shadow-card), 0 0 4px rgba(17, 17, 16, 0.06);
+  --lp-shadow-pricing: 0 30px 45px rgba(17, 17, 16, 0.12);
+  --lp-shadow-nav: 0 10px 80px rgba(17, 17, 16, 0.08);
+}
+
+/* Reveal saat scroll. Status tersembunyi hanya berlaku bila pengguna tidak meminta gerakan dikurangi. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal:not(.is-visible) {
+    opacity: 0;
+  }
+  /* `backwards`: gaya animasi hanya berlaku selama animasi, jadi hover/transform kartu tetap bekerja setelahnya. */
+  .reveal.is-visible {
+    animation: lpReveal 1200ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+  }
+  .animate-marquee {
+    animation: lpMarquee 40s linear infinite;
+  }
+}
+
+@keyframes lpReveal {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+@keyframes lpMarquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @theme inline {
+  --color-lp-primary: var(--lp-primary);
+  --color-lp-primary-dark: var(--lp-primary-dark);
+  --color-lp-primary-darker: var(--lp-primary-darker);
+  --color-lp-primary-darkest: var(--lp-primary-darkest);
+  --color-lp-primary-light: var(--lp-primary-light);
+  --color-lp-secondary: var(--lp-secondary);
+  --color-lp-secondary-dark: var(--lp-secondary-dark);
+  --color-lp-text: var(--lp-text);
+  --color-lp-supporting: var(--lp-supporting);
+  --color-lp-border: var(--lp-border);
+  --color-lp-grey: var(--lp-grey);
+  --shadow-lp-tab: var(--lp-shadow-tab);
+  --shadow-lp-pricing: var(--lp-shadow-pricing);
+  --shadow-lp-nav: var(--lp-shadow-nav);
   --color-canvas: var(--bg-canvas);
   --color-app: var(--bg-app);
   --color-sidebar: var(--bg-sidebar);

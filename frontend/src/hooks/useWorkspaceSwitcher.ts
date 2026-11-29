@@ -1,5 +1,6 @@
 import type { UserRole } from "@/config/nav";
 import type { BranchItem } from "@/data/mock";
+import type { PickerOption } from "@/hooks/useBranchPicker";
 import { UMKM_SCOPE } from "@/lib/scope";
 
 interface UseWorkspaceSwitcherProps {
@@ -17,16 +18,16 @@ export function useWorkspaceSwitcher({ role, branches, selectedBranchId }: UseWo
     ? selectedBranchId.slice(UMKM_SCOPE.length)
     : null;
 
-  const options =
+  const allOption: PickerOption =
     role === "superadmin"
-      ? [
-          { value: "all", label: `Semua UMKM (${umkms.length})` },
-          ...umkms.map((u) => ({ value: `${UMKM_SCOPE}${u}`, label: u, hint: `${branchCount(u)} cabang` })),
-        ]
-      : [
-          { value: "all", label: `Semua Cabang (${branches.length})` },
-          ...branches.map((b) => ({ value: b.id, label: b.umkmName, hint: b.name })),
-        ];
+      ? { value: "all", label: `Semua UMKM (${umkms.length})` }
+      : { value: "all", label: `Semua Cabang (${branches.length})` };
+
+  // Owner: cabang dikelompokkan per UMKM dengan kota dan status lisensi. Superadmin: cukup pilih UMKM.
+  const options: PickerOption[] =
+    role === "superadmin"
+      ? umkms.map((u) => ({ value: `${UMKM_SCOPE}${u}`, label: u, hint: `${branchCount(u)} cabang` }))
+      : branches.map((b) => ({ value: b.id, label: b.name, hint: b.city, group: b.umkmName, status: b.status }));
 
   const primaryTitle =
     role === "branch_admin"
@@ -41,8 +42,11 @@ export function useWorkspaceSwitcher({ role, branches, selectedBranchId }: UseWo
         : (activeBranch?.name ?? `${branches.length} Cabang Aktif`);
 
   return {
-    canFilterBranch: role === "superadmin" || role === "owner",
+    // Satu cabang saja tidak perlu pemilih.
+    canFilterBranch: (role === "superadmin" || role === "owner") && branches.length > 1,
     filterLabel: role === "superadmin" ? "Filter UMKM" : "Filter cabang",
+    searchPlaceholder: role === "superadmin" ? "Cari UMKM…" : "Cari cabang, UMKM, atau kota…",
+    allOption,
     options,
     primaryTitle,
     secondarySubtitle,

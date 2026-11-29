@@ -1,13 +1,27 @@
 import { useState } from "react";
-import { INITIAL_BRANCHES, type BranchItem } from "@/data/mock";
+import { demoBranches, INITIAL_BRANCHES, type BranchItem } from "@/data/mock";
 import type { AppendLog } from "./useAuditLog";
 
 interface UseBranchStoreProps {
   appendLog: AppendLog;
 }
 
+const DEMO_FLAG = "pos.demoBanyakCabang";
+
+/** `?demo=banyak` menambah 27 cabang contoh; diingat selama tab terbuka. */
+function wantsManyBranches(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).get("demo") === "banyak") sessionStorage.setItem(DEMO_FLAG, "1");
+    return sessionStorage.getItem(DEMO_FLAG) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function useBranchStore({ appendLog }: UseBranchStoreProps) {
-  const [branches, setBranches] = useState<BranchItem[]>(INITIAL_BRANCHES);
+  const [branches, setBranches] = useState<BranchItem[]>(() =>
+    wantsManyBranches() ? [...INITIAL_BRANCHES, ...demoBranches(27)] : INITIAL_BRANCHES,
+  );
 
   function toggleLicense(branchId: string) {
     const target = branches.find((b) => b.id === branchId);
