@@ -4,17 +4,19 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 // Module encapsulates branch license keys, subscriptions, and expiry notifications.
 type Module struct {
 	store     Store
+	lookup    tenancy.Lookup
 	jwtSecret string
 }
 
 // NewModule creates a new licensing module.
-func NewModule(store Store, jwtSecret string) *Module {
-	return &Module{store: store, jwtSecret: jwtSecret}
+func NewModule(store Store, lookup tenancy.Lookup, jwtSecret string) *Module {
+	return &Module{store: store, lookup: lookup, jwtSecret: jwtSecret}
 }
 
 // RegisterRoutes mounts licensing endpoints onto the given router group.

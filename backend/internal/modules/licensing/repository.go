@@ -81,8 +81,8 @@ type Store interface {
 	// ActivateLicense uses an unused key of the branch and extends the branch's active period.
 	ActivateLicense(ctx context.Context, umkmID, branchID, licenseKey string) (License, error)
 
-	ListNotifications(ctx context.Context, umkmID string) ([]Notification, error)
-	MarkNotificationRead(ctx context.Context, umkmID, id string) error
+	ListNotifications(ctx context.Context, umkmIDs []string) ([]Notification, error)
+	MarkNotificationRead(ctx context.Context, umkmIDs []string, id string) error
 }
 
 type pgStore struct {
@@ -329,13 +329,13 @@ func (s *pgStore) ActivateLicense(ctx context.Context, umkmID, branchID, license
 	return l, tx.Commit()
 }
 
-func (s *pgStore) ListNotifications(ctx context.Context, umkmID string) ([]Notification, error) {
+func (s *pgStore) ListNotifications(ctx context.Context, umkmIDs []string) ([]Notification, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, COALESCE(branch_id::text, ''), title, message, sent_at, read_at, created_at
 		FROM notifications
-		WHERE umkm_id = $1 AND channel = 'web' AND deleted_at IS NULL
+		WHERE umkm_id = ANY($1) AND channel = 'web' AND deleted_at IS NULL
 		ORDER BY created_at DESC
-		LIMIT 100`, umkmID)
+		LIMIT 100`, umkmIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -352,10 +352,10 @@ func (s *pgStore) ListNotifications(ctx context.Context, umkmID string) ([]Notif
 	return out, rows.Err()
 }
 
-func (s *pgStore) MarkNotificationRead(ctx context.Context, umkmID, id string) error {
+func (s *pgStore) MarkNotificationRead(ctx context.Context, umkmIDs []string, id string) error {
 	res, err := s.db.ExecContext(ctx, `
 		UPDATE notifications SET read_at = COALESCE(read_at, now()), updated_at = now()
-		WHERE id = $1 AND umkm_id = $2 AND channel = 'web' AND deleted_at IS NULL`, id, umkmID)
+		WHERE id = $1 AND umkm_id = ANY($2) AND channel = 'web' AND deleted_at IS NULL`, id, umkmIDs)
 	if err != nil {
 		return err
 	}

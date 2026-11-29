@@ -44,7 +44,7 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	modules := []ModuleRegistrar{
 		auth.NewModule(auth.NewPGStore(pool), cfg.JWTSecret, cfg.JWTExpiry),
 		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
-		licensing.NewModule(licensing.NewPGStore(pool), cfg.JWTSecret),
+		licensing.NewModule(licensing.NewPGStore(pool), lookup, cfg.JWTSecret),
 		catalog.NewModule(),
 		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
 		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),

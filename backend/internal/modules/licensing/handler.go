@@ -12,6 +12,7 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 const defaultDurationDays = 30
@@ -29,7 +30,7 @@ func generateLicenseKey() (string, error) {
 
 func writeStoreErr(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, ErrNotFound), errors.Is(err, tenancy.ErrNotFound):
 		apiresp.Err(c, http.StatusNotFound, "Resource not found")
 	case errors.Is(err, ErrInvalidState):
 		apiresp.Err(c, http.StatusConflict, "Resource is not in a valid state for this action")
@@ -117,8 +118,18 @@ func (m *Module) handleRevokeLicense(c *gin.Context) {
 
 // --- Owner Handlers ---
 
-func (m *Module) handleCreateSubscription(c *gin.Context) {
+// branchUMKM resolves the UMKM of a branch the caller owns; it writes the error response and returns false otherwise.
+func (m *Module) branchUMKM(c *gin.Context) (string, bool) {
 	claims, _ := authctx.GetClaims(c)
+	umkmID, err := tenancy.BranchScope(c.Request.Context(), m.lookup, claims, c.Param("id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return "", false
+	}
+	return umkmID, true
+}
+
+func (m *Module) handleCreateSubscription(c *gin.Context) {
 	var req struct {
 		PaymentMethod   string `json:"payment_method" binding:"required"`
 		PaymentProofURL string `json:"payment_proof_url" binding:"omitempty,url"`
@@ -127,8 +138,12 @@ func (m *Module) handleCreateSubscription(c *gin.Context) {
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	sub, err := m.store.CreateSubscription(c.Request.Context(), CreateSubscriptionInput{
-		UMKMID:          claims.UMKMID,
+		UMKMID:          umkmID,
 		BranchID:        c.Param("id"),
 		PaymentMethod:   strings.TrimSpace(req.PaymentMethod),
 		PaymentProofURL: strings.TrimSpace(req.PaymentProofURL),
@@ -142,8 +157,11 @@ func (m *Module) handleCreateSubscription(c *gin.Context) {
 }
 
 func (m *Module) handleListBranchSubscriptions(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	list, err := m.store.ListSubscriptions(c.Request.Context(), Filter{UMKMID: claims.UMKMID, BranchID: c.Param("id")})
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
+	list, err := m.store.ListSubscriptions(c.Request.Context(), Filter{UMKMID: umkmID, BranchID: c.Param("id")})
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -152,8 +170,11 @@ func (m *Module) handleListBranchSubscriptions(c *gin.Context) {
 }
 
 func (m *Module) handleListBranchLicenses(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	list, err := m.store.ListLicenses(c.Request.Context(), Filter{UMKMID: claims.UMKMID, BranchID: c.Param("id")})
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
+	list, err := m.store.ListLicenses(c.Request.Context(), Filter{UMKMID: umkmID, BranchID: c.Param("id")})
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -173,14 +194,17 @@ func activeUntil(list []License, now time.Time) *time.Time {
 }
 
 func (m *Module) handleActivateLicense(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
 	var req struct {
 		LicenseKey string `json:"license_key" binding:"required"`
 	}
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	l, err := m.store.ActivateLicense(c.Request.Context(), claims.UMKMID, c.Param("id"), strings.ToUpper(strings.TrimSpace(req.LicenseKey)))
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
+	l, err := m.store.ActivateLicense(c.Request.Context(), umkmID, c.Param("id"), strings.ToUpper(strings.TrimSpace(req.LicenseKey)))
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -190,7 +214,16 @@ func (m *Module) handleActivateLicense(c *gin.Context) {
 
 func (m *Module) handleListNotifications(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
-	list, err := m.store.ListNotifications(c.Request.Context(), claims.UMKMID)
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	if len(ids) == 0 {
+		apiresp.OK(c, "Notifications retrieved", []Notification{})
+		return
+	}
+	list, err := m.store.ListNotifications(c.Request.Context(), ids)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -200,7 +233,11 @@ func (m *Module) handleListNotifications(c *gin.Context) {
 
 func (m *Module) handleMarkNotificationRead(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
-	if err := m.store.MarkNotificationRead(c.Request.Context(), claims.UMKMID, c.Param("id")); err != nil {
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, "")
+	if err == nil {
+		err = m.store.MarkNotificationRead(c.Request.Context(), ids, c.Param("id"))
+	}
+	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
