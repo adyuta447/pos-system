@@ -46,7 +46,7 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 
 	list, total, err := m.store.ListTransactions(c.Request.Context(), ListFilter{
 		UMKMID:        claims.UMKMID,
-		BranchID:      c.Query("branch_id"),
+		BranchID:      scopedBranchID(c, claims),
 		CashierID:     c.Query("cashier_id"),
 		PaymentMethod: c.Query("payment_method"),
 		Status:        c.Query("status"),
@@ -65,9 +65,20 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 func (m *Module) handleGetTransaction(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
 	t, err := m.store.GetTransaction(c.Request.Context(), claims.UMKMID, c.Param("id"))
+	if err == nil && claims.Role == "branch_admin" && t.BranchID != claims.BranchID {
+		err = ErrNotFound
+	}
 	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
 	apiresp.OK(c, "Transaction retrieved", t)
+}
+
+// scopedBranchID pins branch admins to their own branch; owners may pick any branch via the query.
+func scopedBranchID(c *gin.Context, claims authctx.Claims) string {
+	if claims.Role == "branch_admin" {
+		return claims.BranchID
+	}
+	return c.Query("branch_id")
 }

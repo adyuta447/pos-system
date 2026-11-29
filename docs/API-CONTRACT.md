@@ -343,7 +343,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 ## 5. Transactions (`/api/v1/transactions`)
 
 ### `GET /api/v1/transactions`
-- **Auth:** Bearer (`owner`)
+- **Auth:** Bearer (`owner`, `branch_admin`) — untuk `branch_admin`, `branch_id` selalu diambil dari JWT (query `branch_id` diabaikan); token `branch_admin` tanpa cabang → `403`.
 - **Query:** `?page=1&limit=50&branch_id=&cashier_id=&payment_method=&status=&from=YYYY-MM-DD&to=YYYY-MM-DD`
 - **200 OK (Paginated):**
   ```json
@@ -380,7 +380,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
   ```
 
 ### `GET /api/v1/transactions/:id`
-- **Auth:** Bearer (`owner`)
+- **Auth:** Bearer (`owner`, `branch_admin`) — transaksi cabang lain → `404` untuk `branch_admin`.
 - **200 OK:** Detail transaksi beserta array `items` (`product_id`, `product_name`, `price`, `qty`, `line_total`) di dalam `data`.
 
 ---
@@ -388,7 +388,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 ## 6. Reports (`/api/v1/reports`)
 
 ### `GET /api/v1/reports/summary`
-- **Auth:** Bearer (`owner`)
+- **Auth:** Bearer (`owner`, `branch_admin`) — untuk `branch_admin`, `branch_id` selalu diambil dari JWT (query `branch_id` diabaikan); token `branch_admin` tanpa cabang → `403`.
 - **Query:** `?from=YYYY-MM-DD&to=YYYY-MM-DD&period=daily|monthly&branch_id=` (`from` & `to` wajib)
 - **200 OK:** Ringkasan agregat penjualan, jumlah transaksi, breakdown metode pembayaran, dan breakdown per cabang di dalam `data`.
 

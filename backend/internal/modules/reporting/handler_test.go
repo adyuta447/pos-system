@@ -59,3 +59,38 @@ func TestSummaryValidationAndScope(t *testing.T) {
 		t.Fatalf("summary must be scoped to the caller's umkm, got %q", store.got.UMKMID)
 	}
 }
+
+func TestSummaryBranchAdminForcedToOwnBranch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	store := &memStore{}
+	r := gin.New()
+	NewModule(store, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", BranchID: "br-1", Role: "branch_admin"}, time.Hour)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/reports/summary?from=2026-11-01&to=2026-11-30&branch_id=br-2", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if store.got.BranchID != "br-1" {
+		t.Fatalf("branch_admin summary must be forced to own branch, got %q", store.got.BranchID)
+	}
+}
+
+func TestSummaryBranchAdminWithoutBranchForbidden(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	r := gin.New()
+	NewModule(&memStore{}, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", Role: "branch_admin"}, time.Hour)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/reports/summary?from=2026-11-01&to=2026-11-30", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d", rec.Code)
+	}
+}

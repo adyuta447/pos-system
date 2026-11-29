@@ -19,7 +19,7 @@ func NewModule(store Store, jwtSecret string) *Module {
 
 // RegisterRoutes mounts pos endpoints onto the given router group.
 func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
-	tx := rg.Group("/transactions", authctx.RequireAuth(m.jwtSecret), authctx.RequireRole("owner"))
+	tx := rg.Group("/transactions", authctx.RequireAuth(m.jwtSecret), authctx.RequireRole("owner", "branch_admin"), authctx.RequireBranchForBranchAdmin())
 	tx.GET("", m.handleListTransactions)
 	tx.GET("/:id", m.handleGetTransaction)
 }

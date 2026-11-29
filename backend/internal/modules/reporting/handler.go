@@ -41,7 +41,7 @@ func (m *Module) handleSummary(c *gin.Context) {
 	}
 	sum, err := m.store.Summary(c.Request.Context(), SummaryFilter{
 		UMKMID:   claims.UMKMID,
-		BranchID: c.Query("branch_id"),
+		BranchID: scopedBranchID(c, claims),
 		From:     from.Format(dateLayout),
 		To:       to.Format(dateLayout),
 		Period:   period,
@@ -51,4 +51,12 @@ func (m *Module) handleSummary(c *gin.Context) {
 		return
 	}
 	apiresp.OK(c, "Report summary retrieved", sum)
+}
+
+// scopedBranchID pins branch admins to their own branch; owners may pick any branch via the query.
+func scopedBranchID(c *gin.Context, claims authctx.Claims) string {
+	if claims.Role == "branch_admin" {
+		return claims.BranchID
+	}
+	return c.Query("branch_id")
 }

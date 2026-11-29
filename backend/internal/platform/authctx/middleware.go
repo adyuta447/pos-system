@@ -54,3 +54,15 @@ func GetClaims(c *gin.Context) (Claims, bool) {
 	claims, ok := val.(Claims)
 	return claims, ok
 }
+
+// RequireBranchForBranchAdmin rejects branch_admin tokens with no branch, so they can never read UMKM-wide data.
+func RequireBranchForBranchAdmin() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if claims, ok := GetClaims(c); ok && claims.Role == "branch_admin" && claims.BranchID == "" {
+			apiresp.Err(c, http.StatusForbidden, "You do not have permission to perform this action")
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}

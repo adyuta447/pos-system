@@ -72,3 +72,53 @@ func TestTransactionHistory(t *testing.T) {
 		t.Fatalf("page=2&limit=10 should map to offset 10, got %+v", store.got)
 	}
 }
+
+func TestBranchAdminScopedToOwnBranch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	store := &memStore{
+		txs: map[string]Transaction{
+			"tx-own":   {ID: "tx-own", BranchID: "br-1"},
+			"tx-other": {ID: "tx-other", BranchID: "br-2"},
+		},
+		own: map[string]string{"tx-own": "umkm-1", "tx-other": "umkm-1"},
+	}
+	r := gin.New()
+	NewModule(store, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", BranchID: "br-1", Role: "branch_admin"}, time.Hour)
+
+	get := func(path string) int {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Authorization", "Bearer "+tok)
+		r.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := get("/api/v1/transactions?branch_id=br-2"); code != http.StatusOK {
+		t.Fatalf("list: expected 200, got %d", code)
+	}
+	if store.got.BranchID != "br-1" {
+		t.Fatalf("branch_admin list must be forced to own branch, got %q", store.got.BranchID)
+	}
+	if code := get("/api/v1/transactions/tx-own"); code != http.StatusOK {
+		t.Fatalf("own tx: expected 200, got %d", code)
+	}
+	if code := get("/api/v1/transactions/tx-other"); code != http.StatusNotFound {
+		t.Fatalf("other branch tx: expected 404, got %d", code)
+	}
+}
+
+func TestBranchAdminWithoutBranchForbidden(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	r := gin.New()
+	NewModule(&memStore{}, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", Role: "branch_admin"}, time.Hour)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/transactions", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d", rec.Code)
+	}
+}

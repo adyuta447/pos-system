@@ -19,6 +19,6 @@ func NewModule(store Store, jwtSecret string) *Module {
 
 // RegisterRoutes mounts reporting endpoints onto the given router group.
 func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
-	reports := rg.Group("/reports", authctx.RequireAuth(m.jwtSecret), authctx.RequireRole("owner"))
+	reports := rg.Group("/reports", authctx.RequireAuth(m.jwtSecret), authctx.RequireRole("owner", "branch_admin"), authctx.RequireBranchForBranchAdmin())
 	reports.GET("/summary", m.handleSummary)
 }
