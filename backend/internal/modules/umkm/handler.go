@@ -12,6 +12,7 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 func hashPIN(pin string) string {
@@ -22,7 +23,7 @@ func hashPIN(pin string) string {
 
 func writeStoreErr(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, ErrNotFound), errors.Is(err, tenancy.ErrNotFound):
 		apiresp.Err(c, http.StatusNotFound, "Resource not found")
 	case errors.Is(err, ErrConflict):
 		apiresp.Err(c, http.StatusConflict, "Resource already exists")
@@ -31,40 +32,67 @@ func writeStoreErr(c *gin.Context, err error) {
 	}
 }
 
-// --- Superadmin Handlers ---
-
-type createUMKMRequest struct {
-	Name          string `json:"name" binding:"required"`
-	Phone         string `json:"phone"`
-	Address       string `json:"address"`
-	OwnerName     string `json:"owner_name" binding:"required"`
-	OwnerEmail    string `json:"owner_email" binding:"required,email"`
-	OwnerPassword string `json:"owner_password" binding:"required,min=6"`
+// branchUMKM resolves the UMKM of the :id branch for the caller, writing 404 when it is not accessible.
+func (m *Module) branchUMKM(c *gin.Context) (string, bool) {
+	claims, _ := authctx.GetClaims(c)
+	umkmID, err := tenancy.BranchScope(c.Request.Context(), m.lookup, claims, c.Param("id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return "", false
+	}
+	return umkmID, true
 }
 
-func (m *Module) handleCreateUMKM(c *gin.Context) {
-	var req createUMKMRequest
+// listScope resolves the UMKM IDs the caller may access, narrowed to requested when set.
+func (m *Module) listScope(c *gin.Context, requested string) ([]string, bool) {
+	claims, _ := authctx.GetClaims(c)
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, requested)
+	if err != nil {
+		writeStoreErr(c, err)
+		return nil, false
+	}
+	return ids, true
+}
+
+func trimPtr(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	return &t
+}
+
+// --- Superadmin Handlers ---
+
+func (m *Module) handleCreateOwner(c *gin.Context) {
+	var req struct {
+		Name     string `json:"name" binding:"required"`
+		Email    string `json:"email" binding:"required,email"`
+		Password string `json:"password" binding:"required,min=6"`
+	}
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.OwnerPassword), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
 		return
 	}
-	u, ownerID, err := m.store.CreateUMKMWithOwner(c.Request.Context(), CreateUMKMInput{
-		Name:              strings.TrimSpace(req.Name),
-		Phone:             strings.TrimSpace(req.Phone),
-		Address:           strings.TrimSpace(req.Address),
-		OwnerName:         strings.TrimSpace(req.OwnerName),
-		OwnerEmail:        strings.TrimSpace(req.OwnerEmail),
-		OwnerPasswordHash: string(hash),
-	})
+	o, err := m.store.CreateOwner(c.Request.Context(), strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), string(hash))
 	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
-	apiresp.Created(c, "UMKM created", gin.H{"umkm": u, "owner_id": ownerID})
+	apiresp.Created(c, "Owner created", gin.H{"id": o.ID, "name": o.Name, "email": o.Email, "role": "owner", "is_active": o.IsActive})
+}
+
+func (m *Module) handleListOwners(c *gin.Context) {
+	list, err := m.store.ListOwners(c.Request.Context())
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "Owners retrieved", list)
 }
 
 func (m *Module) handleListUMKMs(c *gin.Context) {
@@ -91,22 +119,12 @@ func (m *Module) handleAdminListBranches(c *gin.Context) {
 		writeStoreErr(c, err)
 		return
 	}
-	list, err := m.store.ListBranches(c.Request.Context(), umkmID)
+	list, err := m.store.ListBranches(c.Request.Context(), []string{umkmID})
 	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
 	apiresp.OK(c, "Branches retrieved", list)
-}
-
-func (m *Module) handleGetMyUMKM(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	u, err := m.store.GetUMKM(c.Request.Context(), claims.UMKMID)
-	if err != nil {
-		writeStoreErr(c, err)
-		return
-	}
-	apiresp.OK(c, "UMKM retrieved", u)
 }
 
 func (m *Module) handleSetUMKMStatus(c *gin.Context) {
@@ -123,11 +141,78 @@ func (m *Module) handleSetUMKMStatus(c *gin.Context) {
 	apiresp.OK(c, "UMKM status updated", nil)
 }
 
+// --- Owner UMKM Handlers ---
+
+func (m *Module) handleGetMyUMKM(c *gin.Context) {
+	claims, _ := authctx.GetClaims(c)
+	if claims.Role == "owner" {
+		apiresp.Err(c, http.StatusBadRequest, "use GET /umkms")
+		return
+	}
+	u, err := m.store.GetUMKM(c.Request.Context(), claims.UMKMID)
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "UMKM retrieved", u)
+}
+
+func (m *Module) handleCreateOwnUMKM(c *gin.Context) {
+	claims, _ := authctx.GetClaims(c)
+	var req struct {
+		Name    string `json:"name" binding:"required"`
+		Phone   string `json:"phone"`
+		Address string `json:"address"`
+	}
+	if !apiresp.BindJSON(c, &req) {
+		return
+	}
+	u, err := m.store.CreateUMKM(c.Request.Context(), claims.UserID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Phone), strings.TrimSpace(req.Address))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.Created(c, "UMKM created", u)
+}
+
+func (m *Module) handleListOwnUMKMs(c *gin.Context) {
+	ids, ok := m.listScope(c, "")
+	if !ok {
+		return
+	}
+	list, err := m.store.ListOwnerUMKMs(c.Request.Context(), ids)
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "UMKMs retrieved", list)
+}
+
+func (m *Module) handleUpdateOwnUMKM(c *gin.Context) {
+	if _, ok := m.listScope(c, c.Param("id")); !ok {
+		return
+	}
+	var req struct {
+		Name    *string `json:"name" binding:"omitempty,min=1"`
+		Phone   *string `json:"phone"`
+		Address *string `json:"address"`
+	}
+	if !apiresp.BindJSON(c, &req) {
+		return
+	}
+	u, err := m.store.UpdateUMKM(c.Request.Context(), c.Param("id"), trimPtr(req.Name), trimPtr(req.Phone), trimPtr(req.Address))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "UMKM updated", u)
+}
+
 // --- Owner & Branch Admin Handlers ---
 
 func (m *Module) handleCreateBranch(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
 	var req struct {
+		UMKMID  string `json:"umkm_id" binding:"required,uuid"`
 		Name    string `json:"name" binding:"required"`
 		Address string `json:"address"`
 		Phone   string `json:"phone"`
@@ -135,7 +220,10 @@ func (m *Module) handleCreateBranch(c *gin.Context) {
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	b, err := m.store.CreateBranch(c.Request.Context(), claims.UMKMID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone))
+	if _, ok := m.listScope(c, req.UMKMID); !ok {
+		return
+	}
+	b, err := m.store.CreateBranch(c.Request.Context(), req.UMKMID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone))
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -144,8 +232,11 @@ func (m *Module) handleCreateBranch(c *gin.Context) {
 }
 
 func (m *Module) handleListBranches(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	list, err := m.store.ListBranches(c.Request.Context(), claims.UMKMID)
+	ids, ok := m.listScope(c, c.Query("umkm_id"))
+	if !ok {
+		return
+	}
+	list, err := m.store.ListBranches(c.Request.Context(), ids)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -154,7 +245,10 @@ func (m *Module) handleListBranches(c *gin.Context) {
 }
 
 func (m *Module) handleUpdateBranch(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	var req struct {
 		Name     string `json:"name"`
 		Address  string `json:"address"`
@@ -164,7 +258,7 @@ func (m *Module) handleUpdateBranch(c *gin.Context) {
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	b, err := m.store.UpdateBranch(c.Request.Context(), claims.UMKMID, c.Param("id"), strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone), req.IsActive)
+	b, err := m.store.UpdateBranch(c.Request.Context(), umkmID, c.Param("id"), strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone), req.IsActive)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -172,21 +266,12 @@ func (m *Module) handleUpdateBranch(c *gin.Context) {
 	apiresp.OK(c, "Branch updated", b)
 }
 
-func canAccessBranch(claims authctx.Claims, branchID string) bool {
-	if claims.Role == "owner" {
-		return claims.UMKMID != ""
-	}
-	return claims.Role == "branch_admin" && claims.BranchID == branchID
-}
-
 func (m *Module) handleGetBranchSettings(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	branchID := c.Param("id")
-	if !canAccessBranch(claims, branchID) {
-		apiresp.Err(c, http.StatusForbidden, "You do not have permission to perform this action")
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
 		return
 	}
-	st, err := m.store.GetBranchSettings(c.Request.Context(), claims.UMKMID, branchID)
+	st, err := m.store.GetBranchSettings(c.Request.Context(), umkmID, c.Param("id"))
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -195,24 +280,22 @@ func (m *Module) handleGetBranchSettings(c *gin.Context) {
 }
 
 func (m *Module) handleUpdateBranchSettings(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	branchID := c.Param("id")
-	if !canAccessBranch(claims, branchID) {
-		apiresp.Err(c, http.StatusForbidden, "You do not have permission to perform this action")
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
 		return
 	}
 	var st BranchSettings
 	if !apiresp.BindJSON(c, &st) {
 		return
 	}
-	st.BranchID = branchID
+	st.BranchID = c.Param("id")
 	if st.ReceiptPrefix == "" {
 		st.ReceiptPrefix = "INV"
 	}
 	if st.TaxName == "" {
 		st.TaxName = "PPN"
 	}
-	updated, err := m.store.UpsertBranchSettings(c.Request.Context(), claims.UMKMID, st)
+	updated, err := m.store.UpsertBranchSettings(c.Request.Context(), umkmID, st)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -221,7 +304,10 @@ func (m *Module) handleUpdateBranchSettings(c *gin.Context) {
 }
 
 func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	var req struct {
 		Name     string `json:"name" binding:"required"`
 		Email    string `json:"email" binding:"required,email"`
@@ -236,7 +322,7 @@ func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
 		return
 	}
 	id, err := m.store.CreateBranchWebUser(c.Request.Context(), CreateBranchWebUserInput{
-		UMKMID:       claims.UMKMID,
+		UMKMID:       umkmID,
 		BranchID:     c.Param("id"),
 		Name:         strings.TrimSpace(req.Name),
 		Email:        strings.TrimSpace(req.Email),
@@ -250,7 +336,10 @@ func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
 }
 
 func (m *Module) handleCreateStaff(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	var req struct {
 		Name string `json:"name" binding:"required"`
 		Role string `json:"role" binding:"required,oneof=branch_admin cashier"`
@@ -260,7 +349,7 @@ func (m *Module) handleCreateStaff(c *gin.Context) {
 		return
 	}
 	st, err := m.store.CreateStaff(c.Request.Context(), CreateStaffInput{
-		UMKMID:   claims.UMKMID,
+		UMKMID:   umkmID,
 		BranchID: c.Param("id"),
 		Name:     strings.TrimSpace(req.Name),
 		Role:     req.Role,
@@ -274,8 +363,11 @@ func (m *Module) handleCreateStaff(c *gin.Context) {
 }
 
 func (m *Module) handleListStaff(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
-	list, err := m.store.ListStaff(c.Request.Context(), claims.UMKMID, c.Param("id"))
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
+	list, err := m.store.ListStaff(c.Request.Context(), umkmID, c.Param("id"))
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -284,7 +376,10 @@ func (m *Module) handleListStaff(c *gin.Context) {
 }
 
 func (m *Module) handleUpdateStaff(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	var req struct {
 		Name     string `json:"name"`
 		Role     string `json:"role" binding:"omitempty,oneof=branch_admin cashier"`
@@ -293,7 +388,7 @@ func (m *Module) handleUpdateStaff(c *gin.Context) {
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	st, err := m.store.UpdateStaff(c.Request.Context(), claims.UMKMID, c.Param("id"), c.Param("staffId"), strings.TrimSpace(req.Name), req.Role, req.IsActive)
+	st, err := m.store.UpdateStaff(c.Request.Context(), umkmID, c.Param("id"), c.Param("staffId"), strings.TrimSpace(req.Name), req.Role, req.IsActive)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
@@ -302,14 +397,17 @@ func (m *Module) handleUpdateStaff(c *gin.Context) {
 }
 
 func (m *Module) handleResetStaffPIN(c *gin.Context) {
-	claims, _ := authctx.GetClaims(c)
+	umkmID, ok := m.branchUMKM(c)
+	if !ok {
+		return
+	}
 	var req struct {
 		PIN string `json:"pin" binding:"required,min=4,max=8"`
 	}
 	if !apiresp.BindJSON(c, &req) {
 		return
 	}
-	if err := m.store.UpdateStaffPIN(c.Request.Context(), claims.UMKMID, c.Param("id"), c.Param("staffId"), hashPIN(req.PIN)); err != nil {
+	if err := m.store.UpdateStaffPIN(c.Request.Context(), umkmID, c.Param("id"), c.Param("staffId"), hashPIN(req.PIN)); err != nil {
 		writeStoreErr(c, err)
 		return
 	}

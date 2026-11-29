@@ -18,6 +18,7 @@ import (
 	"pos-system/backend/internal/modules/umkm"
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/config"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 // ModuleRegistrar is implemented by each domain module to register its HTTP routes.
@@ -39,9 +40,10 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	})
 
 	v1 := r.Group("/api/v1")
+	lookup := tenancy.NewPGLookup(pool)
 	modules := []ModuleRegistrar{
 		auth.NewModule(auth.NewPGStore(pool), cfg.JWTSecret, cfg.JWTExpiry),
-		umkm.NewModule(umkm.NewPGStore(pool), cfg.JWTSecret),
+		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
 		licensing.NewModule(licensing.NewPGStore(pool), cfg.JWTSecret),
 		catalog.NewModule(),
 		pos.NewModule(pos.NewPGStore(pool), cfg.JWTSecret),

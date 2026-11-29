@@ -3,15 +3,18 @@ package umkm
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 type memStore struct {
@@ -40,15 +43,51 @@ func (m *memStore) nextID(prefix string) string {
 	return fmt.Sprintf("%s-%d", prefix, m.seq)
 }
 
-func (m *memStore) CreateUMKMWithOwner(_ context.Context, in CreateUMKMInput) (UMKM, string, error) {
-	if m.emails[in.OwnerEmail] {
-		return UMKM{}, "", ErrConflict
+func (m *memStore) CreateOwner(_ context.Context, name, email, _ string) (Owner, error) {
+	if m.emails[email] {
+		return Owner{}, ErrConflict
 	}
-	m.emails[in.OwnerEmail] = true
+	m.emails[email] = true
+	return Owner{ID: m.nextID("user"), Name: name, Email: email, IsActive: true}, nil
+}
+
+func (m *memStore) ListOwners(_ context.Context) ([]Owner, error) {
+	return []Owner{}, nil
+}
+
+func (m *memStore) CreateUMKM(_ context.Context, ownerID, name, phone, address string) (UMKM, error) {
 	id := m.nextID("umkm")
-	u := UMKM{ID: id, Name: in.Name, Phone: in.Phone, Address: in.Address, IsActive: true}
+	u := UMKM{ID: id, OwnerID: ownerID, Name: name, Phone: phone, Address: address, IsActive: true}
 	m.umkms[id] = u
-	return u, m.nextID("user"), nil
+	return u, nil
+}
+
+func (m *memStore) ListOwnerUMKMs(_ context.Context, umkmIDs []string) ([]UMKM, error) {
+	out := []UMKM{}
+	for _, id := range umkmIDs {
+		if u, ok := m.umkms[id]; ok {
+			out = append(out, u)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) UpdateUMKM(_ context.Context, umkmID string, name, phone, address *string) (UMKM, error) {
+	u, ok := m.umkms[umkmID]
+	if !ok {
+		return UMKM{}, ErrNotFound
+	}
+	if name != nil {
+		u.Name = *name
+	}
+	if phone != nil {
+		u.Phone = *phone
+	}
+	if address != nil {
+		u.Address = *address
+	}
+	m.umkms[umkmID] = u
+	return u, nil
 }
 
 func (m *memStore) ListUMKMs(_ context.Context) ([]UMKM, error) {
@@ -85,10 +124,10 @@ func (m *memStore) CreateBranch(_ context.Context, umkmID, name, address, phone 
 	return b, nil
 }
 
-func (m *memStore) ListBranches(_ context.Context, umkmID string) ([]Branch, error) {
-	var out []Branch
+func (m *memStore) ListBranches(_ context.Context, umkmIDs []string) ([]Branch, error) {
+	out := []Branch{}
 	for _, b := range m.branches {
-		if b.UMKMID == umkmID {
+		if slices.Contains(umkmIDs, b.UMKMID) {
 			out = append(out, b)
 		}
 	}
@@ -207,13 +246,31 @@ func (m *memStore) UpdateStaffPIN(_ context.Context, umkmID, branchID, staffID, 
 	return nil
 }
 
+// UMKM IDs are UUIDs because POST /branches validates umkm_id as one.
+const (
+	m1 = "00000000-0000-0000-0000-000000000001"
+	m2 = "00000000-0000-0000-0000-000000000002"
+	m3 = "00000000-0000-0000-0000-000000000003"
+)
+
+func testLookup() tenancy.FakeLookup {
+	return tenancy.FakeLookup{
+		Owned: map[string][]string{"o-A": {m1, m2}, "o-B": {m3}, "o-1": {"umkm-1"}, "o-2": {"umkm-2"}},
+		Branches: map[string][2]string{
+			"b-3":      {m3, "o-B"},
+			"branch-1": {"umkm-1", "o-1"},
+			"branch-2": {"umkm-2", "o-2"},
+		},
+	}
+}
+
 func setupUMKMTest(t *testing.T) (*gin.Engine, *memStore, string) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	secret := "test-secret"
 	store := newMemStore()
 	r := gin.New()
-	NewModule(store, secret).RegisterRoutes(r.Group("/api/v1"))
+	NewModule(store, testLookup(), secret).RegisterRoutes(r.Group("/api/v1"))
 	return r, store, secret
 }
 
@@ -226,57 +283,160 @@ func tok(t *testing.T, secret string, c authctx.Claims) string {
 	return s
 }
 
-func TestSuperadminCreateUMKM(t *testing.T) {
+func do(t *testing.T, r *gin.Engine, token, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	r.ServeHTTP(rec, req)
+	return rec
+}
+
+func decodeData(t *testing.T, rec *httptest.ResponseRecorder, dst any) {
+	t.Helper()
+	var env struct {
+		Data json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(env.Data, dst); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAdminCreatesOwner(t *testing.T) {
 	r, _, secret := setupUMKMTest(t)
 	adminTok := tok(t, secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"})
-	ownerTok := tok(t, secret, authctx.Claims{UserID: "o-1", UMKMID: "m-1", Role: "owner"})
+	ownerTok := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+	body := `{"name":"Budi","email":"budi@maju.id","password":"secret123"}`
 
-	body := `{"name":"Warung Maju","owner_name":"Budi","owner_email":"budi@maju.id","owner_password":"secret123"}`
-
-	// Owner forbidden -> 403
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/umkms", bytes.NewBufferString(body))
-	req.Header.Set("Authorization", "Bearer "+ownerTok)
-	r.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("expected 403, got %d", rec.Code)
-	}
-
-	// Superadmin creates -> 201
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/admin/umkms", bytes.NewBufferString(body))
-	req.Header.Set("Authorization", "Bearer "+adminTok)
-	r.ServeHTTP(rec, req)
+	rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", body)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
 	}
+	var got struct{ Role string }
+	decodeData(t, rec, &got)
+	if got.Role != "owner" {
+		t.Fatalf("expected role owner, got %q", got.Role)
+	}
+	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", body); rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate email: expected 409, got %d", rec.Code)
+	}
+	short := `{"name":"Ani","email":"ani@maju.id","password":"123"}`
+	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", short); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("short password: expected 422, got %d", rec.Code)
+	}
+	if rec := do(t, r, ownerTok, http.MethodPost, "/api/v1/admin/owners", body); rec.Code != http.StatusForbidden {
+		t.Fatalf("owner caller: expected 403, got %d", rec.Code)
+	}
+	if rec := do(t, r, adminTok, http.MethodGet, "/api/v1/admin/owners", ""); rec.Code != http.StatusOK {
+		t.Fatalf("list owners: expected 200, got %d", rec.Code)
+	}
+}
 
-	// Duplicate email -> 409
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/admin/umkms", bytes.NewBufferString(body))
-	req.Header.Set("Authorization", "Bearer "+adminTok)
-	r.ServeHTTP(rec, req)
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("expected 409, got %d", rec.Code)
+func TestOwnerUMKMs(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	for _, id := range []string{m1, m2} {
+		store.umkms[id] = UMKM{ID: id, OwnerID: "o-A", Name: "A", IsActive: true}
+	}
+	store.umkms[m3] = UMKM{ID: m3, OwnerID: "o-B", Name: "B", IsActive: true}
+	ownerA := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+
+	rec := do(t, r, ownerA, http.MethodPost, "/api/v1/umkms", `{"name":"Kopi"}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var created UMKM
+	decodeData(t, rec, &created)
+	if created.OwnerID != "o-A" {
+		t.Fatalf("expected owner_id o-A, got %q", created.OwnerID)
 	}
 
-	// Superadmin GET /admin/umkms/umkm-1 -> 200
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/api/v1/admin/umkms/umkm-1", nil)
-	req.Header.Set("Authorization", "Bearer "+adminTok)
-	r.ServeHTTP(rec, req)
+	rec = do(t, r, ownerA, http.MethodGet, "/api/v1/umkms", "")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("expected 200 on superadmin get umkm, got %d", rec.Code)
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	var list []UMKM
+	decodeData(t, rec, &list)
+	if len(list) != 2 {
+		t.Fatalf("expected the 2 UMKMs the lookup grants o-A, got %d", len(list))
+	}
+	for _, u := range list {
+		if u.OwnerID != "o-A" {
+			t.Fatalf("listed foreign UMKM %s", u.ID)
+		}
 	}
 
-	// Owner GET /umkm -> 200
-	ownerOfUMKM1 := tok(t, secret, authctx.Claims{UserID: "o-1", UMKMID: "umkm-1", Role: "owner"})
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/api/v1/umkm", nil)
-	req.Header.Set("Authorization", "Bearer "+ownerOfUMKM1)
-	r.ServeHTTP(rec, req)
+	if rec := do(t, r, ownerA, http.MethodPatch, "/api/v1/umkms/"+m3, `{"name":"X"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("foreign PATCH: expected 404, got %d", rec.Code)
+	}
+	if rec := do(t, r, ownerA, http.MethodPatch, "/api/v1/umkms/"+m1, `{"name":"Baru"}`); rec.Code != http.StatusOK {
+		t.Fatalf("own PATCH: expected 200, got %d", rec.Code)
+	}
+	if store.umkms[m1].Name != "Baru" {
+		t.Fatalf("expected name updated, got %q", store.umkms[m1].Name)
+	}
+}
+
+func TestOwnerBranchesScoped(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	ctx := context.Background()
+	_, _ = store.CreateBranch(ctx, m1, "Cabang 1", "", "")
+	_, _ = store.CreateBranch(ctx, m2, "Cabang 2", "", "")
+	_, _ = store.CreateBranch(ctx, m3, "Cabang 3", "", "")
+	ownerA := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+
+	rec := do(t, r, ownerA, http.MethodGet, "/api/v1/branches", "")
+	var list []Branch
+	decodeData(t, rec, &list)
+	if rec.Code != http.StatusOK || len(list) != 2 {
+		t.Fatalf("expected 200 with 2 branches, got %d with %d", rec.Code, len(list))
+	}
+	for _, b := range list {
+		if b.UMKMID == m3 {
+			t.Fatal("listed branch of foreign UMKM")
+		}
+	}
+
+	for _, tc := range []struct {
+		method, path, body string
+		want               int
+	}{
+		{http.MethodGet, "/api/v1/branches?umkm_id=" + m3, "", http.StatusNotFound},
+		{http.MethodGet, "/api/v1/branches?umkm_id=" + m1, "", http.StatusOK},
+		{http.MethodPost, "/api/v1/branches", `{"umkm_id":"` + m3 + `","name":"X"}`, http.StatusNotFound},
+		{http.MethodPost, "/api/v1/branches", `{"umkm_id":"bukan-uuid","name":"X"}`, http.StatusUnprocessableEntity},
+		{http.MethodPost, "/api/v1/branches", `{"umkm_id":"` + m1 + `","name":"X"}`, http.StatusCreated},
+		{http.MethodGet, "/api/v1/branches/b-3/settings", "", http.StatusNotFound},
+	} {
+		if rec := do(t, r, ownerA, tc.method, tc.path, tc.body); rec.Code != tc.want {
+			t.Fatalf("%s %s: expected %d, got %d: %s", tc.method, tc.path, tc.want, rec.Code, rec.Body.String())
+		}
+	}
+
+	noUMKM := tok(t, secret, authctx.Claims{UserID: "o-C", Role: "owner"})
+	rec = do(t, r, noUMKM, http.MethodGet, "/api/v1/branches", "")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("expected 200 on owner get my umkm, got %d", rec.Code)
+		t.Fatalf("owner without UMKM: expected 200, got %d", rec.Code)
+	}
+	list = nil
+	decodeData(t, rec, &list)
+	if list == nil || len(list) != 0 {
+		t.Fatalf("expected empty array, got %s", rec.Body.String())
+	}
+}
+
+func TestOwnerGetsUMKMHint(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	store.umkms["umkm-1"] = UMKM{ID: "umkm-1", Name: "Warung", IsActive: true}
+	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
+	admin := tok(t, secret, authctx.Claims{UserID: "ba-1", UMKMID: "umkm-1", BranchID: "branch-1", Role: "branch_admin"})
+	if rec := do(t, r, owner, http.MethodGet, "/api/v1/umkm", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("owner: expected 400, got %d", rec.Code)
+	}
+	if rec := do(t, r, admin, http.MethodGet, "/api/v1/umkm", ""); rec.Code != http.StatusOK {
+		t.Fatalf("branch_admin: expected 200, got %d", rec.Code)
 	}
 }
 

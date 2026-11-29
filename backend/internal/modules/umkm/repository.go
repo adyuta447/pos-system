@@ -16,11 +16,20 @@ var (
 
 type UMKM struct {
 	ID          string `json:"id"`
+	OwnerID     string `json:"owner_id,omitempty"`
 	Name        string `json:"name"`
 	Phone       string `json:"phone"`
 	Address     string `json:"address"`
 	IsActive    bool   `json:"is_active"`
 	BranchCount int    `json:"branch_count,omitempty"`
+}
+
+type Owner struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	IsActive  bool   `json:"is_active"`
+	UMKMCount int    `json:"umkm_count"`
 }
 
 type Branch struct {
@@ -59,15 +68,6 @@ type Staff struct {
 	IsActive bool   `json:"is_active"`
 }
 
-type CreateUMKMInput struct {
-	Name              string
-	Phone             string
-	Address           string
-	OwnerName         string
-	OwnerEmail        string
-	OwnerPasswordHash string
-}
-
 type CreateBranchWebUserInput struct {
 	UMKMID       string
 	BranchID     string
@@ -86,13 +86,17 @@ type CreateStaffInput struct {
 
 // Store defines persistence operations for the umkm module.
 type Store interface {
-	CreateUMKMWithOwner(ctx context.Context, in CreateUMKMInput) (UMKM, string, error)
+	CreateOwner(ctx context.Context, name, email, passwordHash string) (Owner, error)
+	ListOwners(ctx context.Context) ([]Owner, error)
+	CreateUMKM(ctx context.Context, ownerID, name, phone, address string) (UMKM, error)
+	ListOwnerUMKMs(ctx context.Context, umkmIDs []string) ([]UMKM, error)
+	UpdateUMKM(ctx context.Context, umkmID string, name, phone, address *string) (UMKM, error)
 	ListUMKMs(ctx context.Context) ([]UMKM, error)
 	GetUMKM(ctx context.Context, id string) (UMKM, error)
 	SetUMKMStatus(ctx context.Context, id string, active bool) error
 
 	CreateBranch(ctx context.Context, umkmID, name, address, phone string) (Branch, error)
-	ListBranches(ctx context.Context, umkmID string) ([]Branch, error)
+	ListBranches(ctx context.Context, umkmIDs []string) ([]Branch, error)
 	GetBranch(ctx context.Context, umkmID, branchID string) (Branch, error)
 	UpdateBranch(ctx context.Context, umkmID, branchID, name, address, phone string, isActive *bool) (Branch, error)
 
@@ -126,55 +130,92 @@ func isUniqueViolation(err error) bool {
 	return err != nil && (strings.Contains(err.Error(), "23505") || strings.Contains(strings.ToLower(err.Error()), "duplicate key"))
 }
 
-func (s *pgStore) CreateUMKMWithOwner(ctx context.Context, in CreateUMKMInput) (UMKM, string, error) {
-	umkmID, err := newID()
+func (s *pgStore) CreateOwner(ctx context.Context, name, email, passwordHash string) (Owner, error) {
+	id, err := newID()
 	if err != nil {
-		return UMKM{}, "", err
+		return Owner{}, err
 	}
-	ownerID, err := newID()
-	if err != nil {
-		return UMKM{}, "", err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return UMKM{}, "", err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	_, err = tx.ExecContext(ctx,
-		`INSERT INTO umkms (id, name, phone, address) VALUES ($1, $2, $3, $4)`,
-		umkmID, in.Name, in.Phone, in.Address,
-	)
-	if err != nil {
-		return UMKM{}, "", err
-	}
-
-	_, err = tx.ExecContext(ctx,
+	_, err = s.db.ExecContext(ctx,
 		`INSERT INTO web_users (id, name, email, password_hash, role) VALUES ($1, $2, $3, $4, 'owner')`,
-		ownerID, in.OwnerName, in.OwnerEmail, in.OwnerPasswordHash,
+		id, name, email, passwordHash,
 	)
 	if isUniqueViolation(err) {
-		return UMKM{}, "", ErrConflict
+		return Owner{}, ErrConflict
 	}
 	if err != nil {
-		return UMKM{}, "", err
+		return Owner{}, err
 	}
-
-	if err := tx.Commit(); err != nil {
-		return UMKM{}, "", err
-	}
-	return UMKM{ID: umkmID, Name: in.Name, Phone: in.Phone, Address: in.Address, IsActive: true}, ownerID, nil
+	return Owner{ID: id, Name: name, Email: email, IsActive: true}, nil
 }
 
-func (s *pgStore) ListUMKMs(ctx context.Context) ([]UMKM, error) {
+func (s *pgStore) ListOwners(ctx context.Context) ([]Owner, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT m.id, m.name, COALESCE(m.phone, ''), COALESCE(m.address, ''), m.is_active, COUNT(b.id)
+		SELECT w.id, w.name, w.email, w.is_active, COUNT(m.id)
+		FROM web_users w
+		LEFT JOIN umkms m ON m.owner_id = w.id AND m.deleted_at IS NULL
+		WHERE w.role = 'owner' AND w.deleted_at IS NULL
+		GROUP BY w.id
+		ORDER BY w.created_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []Owner{}
+	for rows.Next() {
+		var o Owner
+		if err := rows.Scan(&o.ID, &o.Name, &o.Email, &o.IsActive, &o.UMKMCount); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+func (s *pgStore) CreateUMKM(ctx context.Context, ownerID, name, phone, address string) (UMKM, error) {
+	id, err := newID()
+	if err != nil {
+		return UMKM{}, err
+	}
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO umkms (id, owner_id, name, phone, address) VALUES ($1, $2, $3, $4, $5)`,
+		id, ownerID, name, phone, address,
+	)
+	if err != nil {
+		return UMKM{}, err
+	}
+	return UMKM{ID: id, OwnerID: ownerID, Name: name, Phone: phone, Address: address, IsActive: true}, nil
+}
+
+func (s *pgStore) ListOwnerUMKMs(ctx context.Context, umkmIDs []string) ([]UMKM, error) {
+	return s.queryUMKMs(ctx, `WHERE m.id = ANY($1) AND m.deleted_at IS NULL`, umkmIDs)
+}
+
+func (s *pgStore) UpdateUMKM(ctx context.Context, umkmID string, name, phone, address *string) (UMKM, error) {
+	res, err := s.db.ExecContext(ctx, `
+		UPDATE umkms SET name = COALESCE($1, name), phone = COALESCE($2, phone),
+		    address = COALESCE($3, address), updated_at = now()
+		WHERE id = $4 AND deleted_at IS NULL`,
+		name, phone, address, umkmID,
+	)
+	if err != nil {
+		return UMKM{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return UMKM{}, ErrNotFound
+	}
+	return s.GetUMKM(ctx, umkmID)
+}
+
+// queryUMKMs lists UMKMs with their branch count; where filters alias m (umkms).
+func (s *pgStore) queryUMKMs(ctx context.Context, where string, args ...any) ([]UMKM, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT m.id, COALESCE(m.owner_id::text, ''), m.name, COALESCE(m.phone, ''), COALESCE(m.address, ''), m.is_active, COUNT(b.id)
 		FROM umkms m
 		LEFT JOIN branches b ON b.umkm_id = m.id AND b.deleted_at IS NULL
-		WHERE m.deleted_at IS NULL
+		`+where+`
 		GROUP BY m.id
-		ORDER BY m.created_at DESC`)
+		ORDER BY m.created_at DESC`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +224,7 @@ func (s *pgStore) ListUMKMs(ctx context.Context) ([]UMKM, error) {
 	out := []UMKM{}
 	for rows.Next() {
 		var u UMKM
-		if err := rows.Scan(&u.ID, &u.Name, &u.Phone, &u.Address, &u.IsActive, &u.BranchCount); err != nil {
+		if err := rows.Scan(&u.ID, &u.OwnerID, &u.Name, &u.Phone, &u.Address, &u.IsActive, &u.BranchCount); err != nil {
 			return nil, err
 		}
 		out = append(out, u)
@@ -191,19 +232,19 @@ func (s *pgStore) ListUMKMs(ctx context.Context) ([]UMKM, error) {
 	return out, rows.Err()
 }
 
+func (s *pgStore) ListUMKMs(ctx context.Context) ([]UMKM, error) {
+	return s.queryUMKMs(ctx, `WHERE m.deleted_at IS NULL`)
+}
+
 func (s *pgStore) GetUMKM(ctx context.Context, id string) (UMKM, error) {
-	var u UMKM
-	err := s.db.QueryRowContext(ctx, `
-		SELECT m.id, m.name, COALESCE(m.phone, ''), COALESCE(m.address, ''), m.is_active, COUNT(b.id)
-		FROM umkms m
-		LEFT JOIN branches b ON b.umkm_id = m.id AND b.deleted_at IS NULL
-		WHERE m.id = $1 AND m.deleted_at IS NULL
-		GROUP BY m.id`, id,
-	).Scan(&u.ID, &u.Name, &u.Phone, &u.Address, &u.IsActive, &u.BranchCount)
-	if errors.Is(err, sql.ErrNoRows) {
+	list, err := s.queryUMKMs(ctx, `WHERE m.id = $1 AND m.deleted_at IS NULL`, id)
+	if err != nil {
+		return UMKM{}, err
+	}
+	if len(list) == 0 {
 		return UMKM{}, ErrNotFound
 	}
-	return u, err
+	return list[0], nil
 }
 
 func (s *pgStore) SetUMKMStatus(ctx context.Context, id string, active bool) error {
@@ -258,11 +299,11 @@ func (s *pgStore) CreateBranch(ctx context.Context, umkmID, name, address, phone
 	return Branch{ID: branchID, UMKMID: umkmID, Name: name, Address: address, Phone: phone, IsActive: true}, nil
 }
 
-func (s *pgStore) ListBranches(ctx context.Context, umkmID string) ([]Branch, error) {
+func (s *pgStore) ListBranches(ctx context.Context, umkmIDs []string) ([]Branch, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, umkm_id, name, COALESCE(address, ''), COALESCE(phone, ''), is_active
-		 FROM branches WHERE umkm_id = $1 AND deleted_at IS NULL ORDER BY created_at ASC`,
-		umkmID,
+		 FROM branches WHERE umkm_id = ANY($1) AND deleted_at IS NULL ORDER BY created_at ASC`,
+		umkmIDs,
 	)
 	if err != nil {
 		return nil, err
