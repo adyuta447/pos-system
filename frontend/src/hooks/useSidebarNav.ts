@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { NAV, type UserRole } from "@/config/nav";
+import { canAccess, NAV, type UserRole } from "@/config/nav";
 
 interface UseSidebarNavProps {
   role: UserRole;
@@ -9,7 +9,7 @@ interface UseSidebarNavProps {
 export function useSidebarNav({ role }: UseSidebarNavProps) {
   return useMemo(
     () =>
-      NAV.map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) })).filter(
+      NAV.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.id)) })).filter(
         (group) => group.items.length > 0,
       ),
     [role],

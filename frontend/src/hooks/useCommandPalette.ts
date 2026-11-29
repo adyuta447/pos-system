@@ -1,5 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
-import { NAV, type PageId, type UserRole } from "@/config/nav";
+import { canAccess, NAV, type PageId, type UserRole } from "@/config/nav";
 import type { PosTxn } from "@/data/mock";
 
 interface UseCommandPaletteProps {
@@ -13,7 +13,7 @@ export function useCommandPalette({ role, transactions, onNavigate, onClose }: U
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
 
-  const navItems = useMemo(() => NAV.flatMap((g) => g.items).filter((i) => i.roles.includes(role)), [role]);
+  const navItems = useMemo(() => NAV.flatMap((g) => g.items).filter((i) => canAccess(role, i.id)), [role]);
   const q = query.trim().toLowerCase();
   const filteredNav = q ? navItems.filter((n) => n.label.toLowerCase().includes(q)) : navItems;
   const filteredTxns = q

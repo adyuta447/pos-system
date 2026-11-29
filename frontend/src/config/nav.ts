@@ -31,6 +31,8 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   roles: UserRole[];
+  /** false selama backend belum punya endpoint halaman ini; disembunyikan dari semua peran. */
+  available?: false;
 };
 
 export type NavGroup = {
@@ -59,12 +61,14 @@ export const NAV: NavGroup[] = [
         label: "Pemasukan",
         icon: HandCoins,
         roles: ["owner", "branch_admin"],
+        available: false,
       },
       {
         id: "expenses",
         label: "Pengeluaran",
         icon: Wallet,
         roles: ["owner", "branch_admin"],
+        available: false,
       },
       {
         id: "reports",
@@ -77,6 +81,7 @@ export const NAV: NavGroup[] = [
         label: "Produk & Stok",
         icon: Package,
         roles: ["owner", "branch_admin"],
+        available: false,
       },
     ],
   },
@@ -88,6 +93,7 @@ export const NAV: NavGroup[] = [
         label: "Manajemen Admin",
         icon: ShieldCheck,
         roles: ["superadmin", "owner"],
+        available: false,
       },
       {
         id: "branches",
@@ -100,6 +106,7 @@ export const NAV: NavGroup[] = [
         label: "Log Aktivitas",
         icon: Activity,
         roles: ["superadmin"],
+        available: false,
       },
       {
         id: "settings",
@@ -139,12 +146,12 @@ export function pageIdFromPath(pathname: string): PageId | null {
 
 /** Hak akses halaman mengikuti daftar roles di NAV. */
 export function canAccess(role: UserRole, id: PageId): boolean {
-  return NAV_ITEMS.some((item) => item.id === id && item.roles.includes(role));
+  return NAV_ITEMS.some((item) => item.id === id && item.available !== false && item.roles.includes(role));
 }
 
 /** Halaman awal peran: menu pertama (urutan NAV) yang boleh dibuka. */
 export function homeFor(role: UserRole): PageId {
-  const item = NAV_ITEMS.find((i) => i.roles.includes(role));
+  const item = NAV_ITEMS.find((i) => canAccess(role, i.id));
   if (!item) throw new Error(`no page for role ${role}`);
   return item.id;
 }

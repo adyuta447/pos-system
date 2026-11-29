@@ -19,15 +19,23 @@ test("pageIdFromPath inverts pathFor for every NAV item", () => {
 
 test("canAccess follows NAV roles", () => {
   assert.equal(canAccess("superadmin", "overview"), false);
-  assert.equal(canAccess("superadmin", "users"), true);
+  assert.equal(canAccess("superadmin", "branches"), true);
   assert.equal(canAccess("owner", "logs"), false);
   assert.equal(canAccess("branch_admin", "branches"), false);
   assert.equal(canAccess("branch_admin", "settings"), true);
 });
 
 test("homeFor is reachable for every role (no redirect loop)", () => {
-  assert.equal(homeFor("superadmin"), "users");
+  assert.equal(homeFor("superadmin"), "branches");
   assert.equal(homeFor("owner"), "overview");
   assert.equal(homeFor("branch_admin"), "overview");
   for (const role of ["superadmin", "owner", "branch_admin"]) assert.equal(canAccess(role, homeFor(role)), true);
+});
+
+test("halaman tanpa API tidak bisa dibuka siapa pun", () => {
+  for (const role of ["superadmin", "owner", "branch_admin"]) {
+    for (const id of ["incomes", "expenses", "products", "users", "logs"]) assert.equal(canAccess(role, id), false, `${role} ${id}`);
+  }
+  assert.equal(canAccess("owner", "transactions"), true);
+  assert.equal(canAccess("branch_admin", "reports"), true);
 });
