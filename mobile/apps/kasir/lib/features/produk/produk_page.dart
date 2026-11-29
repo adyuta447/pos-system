@@ -97,6 +97,7 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
             PosColumn('Nama'),
             PosColumn('Kategori', width: 100),
             PosColumn('Harga', width: 92, alignEnd: true),
+            PosColumn('HPP', width: 92, alignEnd: true),
             PosColumn('Stok', width: 60, alignEnd: true),
             PosColumn('', width: 16),
             PosColumn('Status', width: 84),
@@ -122,6 +123,10 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                 ),
                 Text(p.categoryName, style: PosText.bodyMuted),
                 Text(formatRupiah(p.price), style: PosText.bodyStrong),
+                switch (p.hpp) {
+                  final h? => Text(formatRupiah(h), style: PosText.bodyMuted),
+                  null => const PosBadge('Belum', tone: PosBadgeTone.warning),
+                },
                 Text('${p.stock}', style: PosText.bodyStrong),
                 const SizedBox.shrink(),
                 StockBadge(product: p),
@@ -231,6 +236,20 @@ class _ProductDetail extends ConsumerWidget {
             spacing: 8,
             children: [
               SummaryRow('Harga', formatRupiah(p.price)),
+              switch (p.hpp) {
+                final h? => SummaryRow(
+                  'HPP / margin',
+                  '${formatRupiah(h)} · ${formatRupiah(p.price - h)}',
+                  valueColor: p.price - h <= 0 ? PosColors.red : null,
+                ),
+                null => Row(
+                  children: [
+                    Text('HPP', style: PosText.bodyMuted),
+                    const Spacer(),
+                    const PosBadge('HPP belum diatur', tone: PosBadgeTone.warning),
+                  ],
+                ),
+              },
               SummaryRow('Stok', '${p.stock}'),
               SummaryRow('Batas minimum', '${p.minStock}'),
               Row(

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
@@ -149,7 +150,17 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                         onTap: () => _openForm(e),
                         cells: [
                           Text(formatTime(e.createdAt), style: PosText.bodyMuted),
-                          Text(e.category, style: PosText.bodyStrong),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(e.category, style: PosText.bodyStrong),
+                              Text(
+                                e.isPlnBill ? 'Tagihan PLN' : e.costType.label,
+                                style: PosText.caption,
+                              ),
+                            ],
+                          ),
                           Text(
                             e.item ?? '—',
                             style: e.item == null ? PosText.bodyMuted : PosText.bodyStrong,
@@ -180,7 +191,11 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                               ),
                               IconButton(
                                 tooltip: 'Hapus',
-                                icon: const Icon(LucideIcons.trash2, size: 16, color: PosColors.red),
+                                icon: const Icon(
+                                  LucideIcons.trash2,
+                                  size: 16,
+                                  color: PosColors.red,
+                                ),
                                 onPressed: () => _confirmDelete(e),
                               ),
                             ],
@@ -215,6 +230,13 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
   late final TextEditingController _amount;
   late final TextEditingController _note;
   late ExpensePaymentSource _source;
+  late CostType _costType;
+  String? _consumableId;
+
+  /// Nominal terakhir yang diisi otomatis dari harga bahan; diketik manual = berhenti ikut.
+  int? _autoAmount;
+  late final TextEditingController _qty;
+  late bool _isPln;
   List<String> _recentItems = const [];
   var _saving = false;
 
@@ -235,6 +257,10 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
     _note = TextEditingController(text: e?.note ?? '');
     _amount = TextEditingController(text: e != null ? formatThousands(e.amount) : '');
     _source = e?.source ?? ExpensePaymentSource.cash;
+    _costType = e?.costType ?? defaultCostType(_category);
+    _consumableId = e?.consumableId;
+    _qty = TextEditingController(text: '${e?.qty ?? 1}');
+    _isPln = e?.isPlnBill ?? false;
     _loadRecentItems(_category);
   }
 
@@ -249,6 +275,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
     _item.dispose();
     _amount.dispose();
     _note.dispose();
+    _qty.dispose();
     super.dispose();
   }
 
@@ -256,7 +283,9 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
     if (!_form.currentState!.validate() || _saving) return;
     setState(() => _saving = true);
     try {
-      await ref.read(expenseRepositoryProvider).save(
+      await ref
+          .read(expenseRepositoryProvider)
+          .save(
             id: widget.existing?.id,
             category: _category,
             amount: parseFormattedInt(_amount.text) ?? 0,
@@ -264,12 +293,96 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
             date: widget.day,
             item: _item.text.trim(),
             note: _note.text.trim(),
+            costType: _costType,
+            // Field yang tersembunyi untuk jenis biaya terpilih tidak ikut tersimpan.
+            consumableId: _costType == CostType.variable ? _consumableId : null,
+            qty: int.tryParse(_qty.text) ?? 1,
+            isPlnBill: _plnRelevant && _isPln,
           );
       if (mounted) Navigator.pop(context, true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  static final _plnWord = RegExp('listrik|pln|token', caseSensitive: false);
+
+  /// Tanda tagihan PLN hanya relevan untuk biaya tetap yang item-nya listrik.
+  bool get _plnRelevant => _costType == CostType.fixed && (_isPln || _plnWord.hasMatch(_item.text));
+
+  /// Tautan ke gas/minyak/bahan baku; hanya untuk biaya variabel.
+  List<Widget> _linkFields() {
+    if (_costType == CostType.fixed) return const [];
+    final options = [
+      for (final c in ref.watch(consumablesProvider).value ?? const <ConsumableView>[])
+        if (c.kind.purchased) c,
+    ];
+    if (options.isEmpty) return const [];
+    final selected = options.where((c) => c.id == _consumableId).firstOrNull;
+    final unit = selected?.kind == ConsumableKind.ingredient || (selected?.unitLabel ?? '').isEmpty
+        ? 'kemasan'
+        : selected!.unitLabel;
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Expanded(
+            flex: 2,
+            child: DropdownButtonFormField<String?>(
+              // Key: chip saran bisa mengganti pilihan dari luar dropdown.
+              key: ValueKey(selected?.id),
+              initialValue: selected?.id,
+              decoration: const InputDecoration(
+                labelText: 'Pembelian bahan (opsional)',
+                helperText: 'Harga terakhir bahan ikut diperbarui',
+              ),
+              dropdownColor: PosColors.surface,
+              items: [
+                const DropdownMenuItem<String?>(child: Text('Tidak ditautkan')),
+                for (final c in options) DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (id) => setState(() {
+                _consumableId = id;
+                final c = options.where((c) => c.id == id).firstOrNull;
+                if (c != null && _item.text.trim().isEmpty) _item.text = c.name;
+                _prefillAmount();
+              }),
+            ),
+          ),
+          if (selected != null)
+            Expanded(
+              child: TextFormField(
+                controller: _qty,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                decoration: InputDecoration(labelText: 'Jumlah', suffixText: unit),
+                validator: (v) => (int.tryParse(v ?? '') ?? 0) < 1 ? 'Minimal 1' : null,
+                onChanged: (_) => setState(_prefillAmount),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  /// Isi nominal = harga terakhir bahan × jumlah, selama nominal kosong atau masih hasil isi otomatis.
+  void _prefillAmount() {
+    final c = _purchasable.where((c) => c.id == _consumableId).firstOrNull;
+    final current = parseFormattedInt(_amount.text);
+    if (c == null || c.lastPrice <= 0 || (current != null && current != _autoAmount)) return;
+    _autoAmount = c.lastPrice * (int.tryParse(_qty.text) ?? 1);
+    _amount.text = formatThousands(_autoAmount!);
+  }
+
+  List<ConsumableView> get _purchasable => [
+    for (final c in ref.watch(consumablesProvider).value ?? const <ConsumableView>[])
+      if (c.kind.purchased) c,
+  ];
 
   List<String> _buildSuggestions() {
     final seen = <String>{};
@@ -282,10 +395,8 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
       }
     }
 
-    if (_category == 'Bahan baku') {
-      final products = ref.watch(productsProvider).value ?? const <ProductView>[];
-      addAll(products.where((p) => p.active).map((p) => p.name));
-    }
+    // Biaya variabel: sarankan bahan baku dan gas/minyak yang terdaftar, bukan produk jadi.
+    if (_costType == CostType.variable) addAll(_purchasable.map((c) => c.name));
     addAll(_recentItems);
 
     final query = _item.text.trim().toLowerCase();
@@ -313,9 +424,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
           children: [
             DropdownButtonFormField<String>(
               initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Kategori / variabel pengeluaran',
-              ),
+              decoration: const InputDecoration(labelText: 'Kategori / variabel pengeluaran'),
               dropdownColor: PosColors.surface,
               items: [
                 for (final preset in categories)
@@ -325,6 +434,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                 if (v == null || v == _category) return;
                 setState(() {
                   _category = v;
+                  _costType = defaultCostType(v);
                   _recentItems = const [];
                 });
                 _loadRecentItems(v);
@@ -332,14 +442,27 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
               validator: (v) => (v ?? '').trim().isEmpty ? 'Kategori wajib diisi' : null,
             ),
             const SizedBox(height: 16),
+            Text('Jenis biaya', style: PosText.subtitle),
+            const SizedBox(height: 8),
+            PosSegmented(
+              labels: [for (final t in CostType.values) t.label],
+              selected: _costType.index,
+              onChanged: (i) => setState(() => _costType = CostType.values[i]),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _costType == CostType.variable
+                  ? 'Dihitung per porsi lewat HPP. Di laporan laba tidak dihitung dua kali.'
+                  : 'Overhead bulanan: sewa, gaji tetap, internet, air, listrik.',
+              style: PosText.caption,
+            ),
+            const SizedBox(height: 16),
+            ..._linkFields(),
             TextFormField(
               controller: _item,
               autofocus: widget.existing == null,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: itemLabel,
-                hintText: itemHint,
-              ),
+              decoration: InputDecoration(labelText: itemLabel, hintText: itemHint),
               onChanged: (_) => setState(() {}),
               validator: (v) => (v ?? '').trim().isEmpty ? '$itemLabel wajib diisi' : null,
             ),
@@ -356,10 +479,34 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                     return ChoiceChip(
                       label: Text(suggestion),
                       selected: _item.text.trim().toLowerCase() == suggestion.toLowerCase(),
-                      onSelected: (_) => setState(() => _item.text = suggestion),
+                      onSelected: (_) => setState(() {
+                        _item.text = suggestion;
+                        // Pilih bahan terdaftar = sekalian tautkan supaya harganya ikut terbarui.
+                        final c = _purchasable
+                            .where((c) => c.name.toLowerCase() == suggestion.toLowerCase())
+                            .firstOrNull;
+                        if (c != null && _costType == CostType.variable) {
+                          _consumableId = c.id;
+                          _prefillAmount();
+                        }
+                      }),
                     );
                   },
                 ),
+              ),
+            ],
+            if (_plnRelevant) ...[
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _isPln,
+                title: Text('Ini tagihan listrik PLN bulanan', style: PosText.body),
+                subtitle: Text(
+                  'Supaya listrik alat yang sudah dihitung di HPP tidak terhitung dua kali.',
+                  style: PosText.caption,
+                ),
+                onChanged: (v) => setState(() => _isPln = v ?? false),
               ),
             ],
             const SizedBox(height: 16),
@@ -367,10 +514,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
               controller: _amount,
               keyboardType: TextInputType.number,
               inputFormatters: [ThousandsInputFormatter()],
-              decoration: const InputDecoration(
-                labelText: 'Nominal (Rp)',
-                prefixText: 'Rp ',
-              ),
+              decoration: const InputDecoration(labelText: 'Nominal (Rp)', prefixText: 'Rp '),
               validator: (v) {
                 final n = parseFormattedInt(v) ?? 0;
                 return n <= 0 ? 'Nominal harus lebih dari 0' : null;
