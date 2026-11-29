@@ -25,6 +25,7 @@ Semua tabel menggunakan standar berikut (kolom ini ada di setiap tabel dan tidak
 | `name` | `TEXT` | Nama usaha UMKM (`NOT NULL`) |
 | `phone` | `TEXT` | Nomor telepon UMKM |
 | `address` | `TEXT` | Alamat pusat UMKM |
+| `owner_id` | `UUID` | FK → `web_users(id)` (owner pemilik UMKM; nullable, satu owner dapat memiliki banyak UMKM) |
 | `is_active` | `BOOLEAN` | Status aktif UMKM (default `TRUE`) |
 
 ### `branches`
@@ -42,12 +43,11 @@ Semua tabel menggunakan standar berikut (kolom ini ada di setiap tabel dan tidak
 
 ### `web_users`
 - **Fungsi:** Menyimpan akun pengguna aplikasi web (`superadmin`, `owner`, `branch_admin`) yang login menggunakan email dan password.
-- **Alasan muncul:** Akses web membutuhkan autentikasi email + password berbasis JWT. Dipisah dari staf tablet karena mekanisme kredensialnya berbeda; `umkm_id` dan `branch_id` dibuat nullable agar mendukung `superadmin` (lintas UMKM), `owner` (lintas cabang dalam 1 UMKM), dan `branch_admin` (khusus 1 cabang).
+- **Alasan muncul:** Akses web membutuhkan autentikasi email + password berbasis JWT. Dipisah dari staf tablet karena mekanisme kredensialnya berbeda; tabel ini tidak menyimpan `umkm_id`: UMKM milik `owner` ditentukan lewat `umkms.owner_id` (satu owner dapat memiliki banyak UMKM), sedangkan UMKM `branch_admin` diturunkan lewat `branch_id → branches.umkm_id`. `branch_id` nullable agar mendukung `superadmin` dan `owner`.
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | `id` | `UUID` | Primary key |
-| `umkm_id` | `UUID` | FK → `umkms(id)` (nullable untuk `superadmin`) |
 | `branch_id` | `UUID` | FK → `branches(id)` (diisi khusus `branch_admin`) |
 | `name` | `TEXT` | Nama lengkap pengguna (`NOT NULL`) |
 | `email` | `TEXT` | Email login, unik saat `deleted_at IS NULL` (`NOT NULL`) |

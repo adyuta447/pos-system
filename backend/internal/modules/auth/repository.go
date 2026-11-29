@@ -40,7 +40,7 @@ func NewPGStore(db *sql.DB) Store {
 const selectUserQuery = `
 SELECT
 	u.id,
-	COALESCE(u.umkm_id::text, ''),
+	COALESCE(b.umkm_id::text, ''),
 	COALESCE(u.branch_id::text, ''),
 	u.name,
 	u.email,
@@ -50,8 +50,8 @@ SELECT
 	COALESCE(m.is_active, true),
 	COALESCE(b.is_active, true)
 FROM web_users u
-LEFT JOIN umkms m ON m.id = u.umkm_id AND m.deleted_at IS NULL
 LEFT JOIN branches b ON b.id = u.branch_id AND b.deleted_at IS NULL
+LEFT JOIN umkms m ON m.id = b.umkm_id AND m.deleted_at IS NULL
 WHERE u.deleted_at IS NULL`
 
 func (s *pgStore) FindByEmail(ctx context.Context, email string) (WebUser, error) {

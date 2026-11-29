@@ -56,14 +56,14 @@ func main() {
 			[]any{seedSuperadminID, "Superadmin POS", "admin@posumkm.id", string(pwHash)},
 		},
 		{
-			`INSERT INTO umkms (id, name, phone, address)
-			 VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-			[]any{seedUMKMID, "Warung Maju Jaya", "08123456789", "Jl. Merdeka No. 10, Jakarta"},
+			`INSERT INTO web_users (id, name, email, password_hash, role)
+			 VALUES ($1, $2, $3, $4, 'owner') ON CONFLICT DO NOTHING`,
+			[]any{seedOwnerID, "Budi Owner", "owner@warung.id", string(pwHash)},
 		},
 		{
-			`INSERT INTO web_users (id, umkm_id, name, email, password_hash, role)
-			 VALUES ($1, $2, $3, $4, $5, 'owner') ON CONFLICT DO NOTHING`,
-			[]any{seedOwnerID, seedUMKMID, "Budi Owner", "owner@warung.id", string(pwHash)},
+			`INSERT INTO umkms (id, owner_id, name, phone, address)
+			 VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+			[]any{seedUMKMID, seedOwnerID, "Warung Maju Jaya", "08123456789", "Jl. Merdeka No. 10, Jakarta"},
 		},
 		{
 			`INSERT INTO branches (id, umkm_id, name, address, phone)
@@ -76,9 +76,9 @@ func main() {
 			[]any{seedSettingsID, seedUMKMID, seedBranchID, "Warung Maju - Sudirman", "Jl. Sudirman No. 5", "08129998887", "Terima kasih telah berbelanja"},
 		},
 		{
-			`INSERT INTO web_users (id, umkm_id, branch_id, name, email, password_hash, role)
-			 VALUES ($1, $2, $3, $4, $5, $6, 'branch_admin') ON CONFLICT DO NOTHING`,
-			[]any{seedBranchAdmID, seedUMKMID, seedBranchID, "Siti Admin Cabang", "branch@warung.id", string(pwHash)},
+			`INSERT INTO web_users (id, branch_id, name, email, password_hash, role)
+			 VALUES ($1, $2, $3, $4, $5, 'branch_admin') ON CONFLICT DO NOTHING`,
+			[]any{seedBranchAdmID, seedBranchID, "Siti Admin Cabang", "branch@warung.id", string(pwHash)},
 		},
 		{
 			`INSERT INTO branch_staff (id, umkm_id, branch_id, name, pin_hash, role)
@@ -99,7 +99,7 @@ func main() {
 
 	log.Println("Seed complete:")
 	log.Println("  Superadmin   : admin@posumkm.id / secret123")
-	log.Println("  Owner        : owner@warung.id / secret123 (umkm_id=" + seedUMKMID + ")")
+	log.Println("  Owner        : owner@warung.id / secret123 (owns umkm_id=" + seedUMKMID + ")")
 	log.Println("  Branch Admin : branch@warung.id / secret123 (branch_id=" + seedBranchID + ")")
 	log.Println("  Tablet Staff : Andi Kasir (role=cashier, pin=1234, id=" + seedStaffID + ")")
 }

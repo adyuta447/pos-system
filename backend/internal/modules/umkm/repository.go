@@ -151,8 +151,8 @@ func (s *pgStore) CreateUMKMWithOwner(ctx context.Context, in CreateUMKMInput) (
 	}
 
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO web_users (id, umkm_id, name, email, password_hash, role) VALUES ($1, $2, $3, $4, $5, 'owner')`,
-		ownerID, umkmID, in.OwnerName, in.OwnerEmail, in.OwnerPasswordHash,
+		`INSERT INTO web_users (id, name, email, password_hash, role) VALUES ($1, $2, $3, $4, 'owner')`,
+		ownerID, in.OwnerName, in.OwnerEmail, in.OwnerPasswordHash,
 	)
 	if isUniqueViolation(err) {
 		return UMKM{}, "", ErrConflict
@@ -373,9 +373,9 @@ func (s *pgStore) CreateBranchWebUser(ctx context.Context, in CreateBranchWebUse
 		return "", err
 	}
 	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO web_users (id, umkm_id, branch_id, name, email, password_hash, role)
-		 VALUES ($1, $2, $3, $4, $5, $6, 'branch_admin')`,
-		id, in.UMKMID, in.BranchID, in.Name, in.Email, in.PasswordHash,
+		`INSERT INTO web_users (id, branch_id, name, email, password_hash, role)
+		 VALUES ($1, $2, $3, $4, $5, 'branch_admin')`,
+		id, in.BranchID, in.Name, in.Email, in.PasswordHash,
 	)
 	if isUniqueViolation(err) {
 		return "", ErrConflict
