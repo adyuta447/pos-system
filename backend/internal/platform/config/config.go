@@ -32,7 +32,7 @@ func Load() Config {
 	}
 	return Config{
 		Port:               getEnv("PORT", "8080"),
-		AppEnv:             getEnv("APP_ENV", "development"),
+		AppEnv:             os.Getenv("APP_ENV"), // unset is not development: no dev signing-key fallback
 		DatabaseURL:        getEnv("DATABASE_URL", "postgres://pos:pos_secret@localhost:5433/pos_umkm?sslmode=disable"),
 		JWTSecret:          getEnv("JWT_SECRET", "dev-secret-change-in-production"),
 		JWTExpiry:          time.Duration(mins) * time.Minute,

@@ -3,6 +3,8 @@ package app
 import (
 	"crypto/ed25519"
 	"database/sql"
+	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -30,20 +32,20 @@ type ModuleRegistrar interface {
 }
 
 // signingKey loads the license signing key; only development may fall back to the public dev seed.
-func signingKey(cfg config.Config) ed25519.PrivateKey {
+func signingKey(cfg config.Config) (ed25519.PrivateKey, error) {
 	seed := cfg.LicenseSigningKey
 	if seed == "" {
 		if cfg.AppEnv != "development" {
-			log.Fatal("LICENSE_SIGNING_KEY is required outside development")
+			return nil, errors.New("LICENSE_SIGNING_KEY is not set: set LICENSE_SIGNING_KEY, or APP_ENV=development for local dev")
 		}
 		log.Println("WARNING: LICENSE_SIGNING_KEY not set; using the public development seed")
 		seed = licensekey.DevSeed
 	}
 	key, err := licensekey.PrivateKeyFromSeed(seed)
 	if err != nil {
-		log.Fatalf("invalid LICENSE_SIGNING_KEY: %v", err)
+		return nil, fmt.Errorf("invalid LICENSE_SIGNING_KEY: %w", err)
 	}
-	return key
+	return key, nil
 }
 
 // NewRouter wires all domain modules and Gin middleware into an http.Handler.
@@ -59,13 +61,18 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 		apiresp.OK(c, "Service healthy", gin.H{"status": "ok"})
 	})
 
+	key, err := signingKey(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	v1 := r.Group("/api/v1")
 	lookup := tenancy.NewPGLookup(pool)
 	modules := []ModuleRegistrar{
 		auth.NewModule(auth.NewPGStore(pool), cfg.JWTSecret, cfg.JWTExpiry),
 		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
 		licensing.NewModule(licensing.NewPGStore(pool), lookup, cfg.JWTSecret,
-			licensing.ModuleConfig{UploadDir: cfg.UploadDir, SigningKey: signingKey(cfg)}),
+			licensing.ModuleConfig{UploadDir: cfg.UploadDir, SigningKey: key}),
 		catalog.NewModule(),
 		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
 		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),
