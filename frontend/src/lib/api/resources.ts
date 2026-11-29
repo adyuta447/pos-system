@@ -1,5 +1,5 @@
-import { get, send, type PageMeta } from "./index";
-import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
+import { get, getBlob, send, upload, type PageMeta } from "./index";
+import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -40,3 +40,22 @@ export async function listTransactions(q: TxnQuery): Promise<{ items: TxnDto[]; 
 export async function getSummary(q: ApiRange & { branch_id?: string }): Promise<SummaryDto> {
   return (await get<SummaryDto>("/reports/summary", q)).data;
 }
+
+export async function submitPayment(branchId: string, p: { method: "transfer" | "qris"; proof: File; notes?: string }) {
+  const form = new FormData();
+  form.append("proof", p.proof);
+  form.append("payment_method", p.method);
+  if (p.notes) form.append("notes", p.notes);
+  return (await upload<PaymentDto>(`/branches/${branchId}/subscriptions`, form)).data;
+}
+export const listBranchPayments = async (branchId: string) =>
+  (await get<PaymentDto[]>(`/branches/${branchId}/subscriptions`)).data;
+export const listAdminPayments = async (status?: "pending" | "confirmed" | "rejected") =>
+  (await get<PaymentDto[]>("/admin/subscriptions", { status })).data;
+export const getPaymentProof = (id: string) => getBlob(`/subscriptions/${id}/proof`);
+export const getDefaultExpiry = async (id: string) =>
+  (await get<{ expires_at: string }>(`/admin/subscriptions/${id}/default-expiry`)).data.expires_at;
+export const confirmPayment = async (id: string, expiresAt: string, notes?: string) =>
+  (await send<LicenseDto>("patch", `/admin/subscriptions/${id}/confirm`, { expires_at: expiresAt, notes })).data;
+export const rejectPayment = (id: string, notes: string) =>
+  send<null>("patch", `/admin/subscriptions/${id}/reject`, { notes });

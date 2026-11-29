@@ -17,3 +17,11 @@ export async function get<T>(url: string, params?: Record<string, unknown>): Pro
 export async function send<T>(method: "post" | "put" | "patch", url: string, body?: unknown): Promise<Envelope<T>> {
   return (await api.request<Envelope<T>>({ method, url, data: body })).data;
 }
+
+export async function upload<T>(url: string, form: FormData): Promise<Envelope<T>> {
+  return (await api.post<Envelope<T>>(url, form)).data;
+}
+
+export async function getBlob(url: string): Promise<Blob> {
+  return (await api.get<Blob>(url, { responseType: "blob" })).data;
+}
