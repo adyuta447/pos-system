@@ -16,6 +16,10 @@ type Config struct {
 	JWTExpiry   time.Duration
 	// CORSAllowedOrigins lists browser origins allowed to call the API.
 	CORSAllowedOrigins []string
+	// LicenseSigningKey is the base64-encoded Ed25519 seed used to sign/verify license keys.
+	LicenseSigningKey string
+	// UploadDir is the directory on disk where uploaded files are stored.
+	UploadDir string
 }
 
 // Load reads configuration from environment variables with sensible defaults.
@@ -33,6 +37,8 @@ func Load() Config {
 		JWTSecret:          getEnv("JWT_SECRET", "dev-secret-change-in-production"),
 		JWTExpiry:          time.Duration(mins) * time.Minute,
 		CORSAllowedOrigins: splitList(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
+		LicenseSigningKey:  getEnv("LICENSE_SIGNING_KEY", ""),
+		UploadDir:          getEnv("UPLOAD_DIR", "./uploads"),
 	}
 }
 
