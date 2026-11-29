@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
@@ -27,7 +28,11 @@ type ModuleRegistrar interface {
 // NewRouter wires all domain modules and Gin middleware into an http.Handler.
 func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), requireUUIDs)
+	r.Use(gin.Logger(), gin.Recovery(), cors.New(cors.Config{
+		AllowOrigins: cfg.CORSAllowedOrigins,
+		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders: []string{"Authorization", "Content-Type"},
+	}), requireUUIDs)
 
 	r.GET("/health", func(c *gin.Context) {
 		apiresp.OK(c, "Service healthy", gin.H{"status": "ok"})

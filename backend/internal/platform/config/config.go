@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -13,6 +14,8 @@ type Config struct {
 	DatabaseURL string
 	JWTSecret   string
 	JWTExpiry   time.Duration
+	// CORSAllowedOrigins lists browser origins allowed to call the API.
+	CORSAllowedOrigins []string
 }
 
 // Load reads configuration from environment variables with sensible defaults.
@@ -24,11 +27,12 @@ func Load() Config {
 		}
 	}
 	return Config{
-		Port:        getEnv("PORT", "8080"),
-		AppEnv:      getEnv("APP_ENV", "development"),
-		DatabaseURL: getEnv("DATABASE_URL", "postgres://pos:pos_secret@localhost:5433/pos_umkm?sslmode=disable"),
-		JWTSecret:   getEnv("JWT_SECRET", "dev-secret-change-in-production"),
-		JWTExpiry:   time.Duration(mins) * time.Minute,
+		Port:               getEnv("PORT", "8080"),
+		AppEnv:             getEnv("APP_ENV", "development"),
+		DatabaseURL:        getEnv("DATABASE_URL", "postgres://pos:pos_secret@localhost:5433/pos_umkm?sslmode=disable"),
+		JWTSecret:          getEnv("JWT_SECRET", "dev-secret-change-in-production"),
+		JWTExpiry:          time.Duration(mins) * time.Minute,
+		CORSAllowedOrigins: splitList(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
 	}
 }
 
@@ -37,4 +41,14 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func splitList(v string) []string {
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
