@@ -31,6 +31,7 @@ type Subscription struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	LicenseKey      string     `json:"license_key,omitempty"`
 	ExpiresAt       *time.Time `json:"expires_at,omitempty"`
+	LicenseStatus   string     `json:"license_status,omitempty"`
 }
 
 type License struct {
@@ -178,7 +179,7 @@ func (s *pgStore) HasPendingSubscription(ctx context.Context, branchID string) (
 const subscriptionSelect = `
 		SELECT t.id, t.umkm_id, m.name, t.branch_id, b.name, t.amount, COALESCE(t.payment_method, ''),
 		       COALESCE(t.payment_proof_url, ''), t.status, t.confirmed_at, COALESCE(t.notes, ''), t.created_at,
-		       COALESCE(l.license_key, ''), l.expires_at
+		       COALESCE(l.license_key, ''), l.expires_at, COALESCE(l.status, '')
 		FROM subscription_transactions t
 		JOIN umkms m ON m.id = t.umkm_id
 		JOIN branches b ON b.id = t.branch_id
@@ -189,7 +190,7 @@ func scanSubscription(row interface{ Scan(...any) error }) (Subscription, error)
 	var sub Subscription
 	err := row.Scan(&sub.ID, &sub.UMKMID, &sub.UMKMName, &sub.BranchID, &sub.BranchName, &sub.Amount, &sub.PaymentMethod,
 		&sub.PaymentProofURL, &sub.Status, &sub.ConfirmedAt, &sub.Notes, &sub.CreatedAt,
-		&sub.LicenseKey, &sub.ExpiresAt)
+		&sub.LicenseKey, &sub.ExpiresAt, &sub.LicenseStatus)
 	sub.HasProof = sub.PaymentProofURL != ""
 	return sub, err
 }

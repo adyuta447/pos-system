@@ -117,7 +117,7 @@ func (m *memStore) ListSubscriptions(_ context.Context, f Filter) ([]Subscriptio
 		if (f.UMKMID == "" || s.UMKMID == f.UMKMID) && (f.BranchID == "" || s.BranchID == f.BranchID) && (f.Status == "" || s.Status == f.Status) {
 			for _, l := range m.licenses { // mirrors the LEFT JOIN on branch_licenses
 				if l.SubscriptionID == s.ID {
-					s.LicenseKey, s.ExpiresAt = l.LicenseKey, l.ExpiresAt
+					s.LicenseKey, s.ExpiresAt, s.LicenseStatus = l.LicenseKey, l.ExpiresAt, l.Status
 				}
 			}
 			out = append(out, s)
@@ -440,6 +440,9 @@ func TestSubscriptionConfirmFlow(t *testing.T) {
 		hist.Data[0].ExpiresAt == nil || !hist.Data[0].ExpiresAt.Equal(wantExp) {
 		t.Fatalf("history missing key/expiry: %d %s", rec.Code, rec.Body.String())
 	}
+	if hist.Data[0].LicenseStatus != "active" {
+		t.Fatalf("license_status: want active, got %q", hist.Data[0].LicenseStatus)
+	}
 
 	// Branch licenses report the active period
 	rec = do(t, r, owner, http.MethodGet, "/api/v1/branches/"+b1+"/licenses", "")
@@ -456,6 +459,16 @@ func TestSubscriptionConfirmFlow(t *testing.T) {
 	// The owner activation route is gone.
 	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/licenses/activate", `{"license_key":"x"}`); rec.Code != http.StatusNotFound {
 		t.Fatalf("activate route: expected 404, got %d", rec.Code)
+	}
+
+	// After revocation the owner's history shows the key as revoked.
+	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/licenses/"+l.ID+"/revoke", ""); rec.Code != http.StatusOK {
+		t.Fatalf("revoke: expected 200, got %d", rec.Code)
+	}
+	rec = do(t, r, owner, http.MethodGet, "/api/v1/branches/"+b1+"/subscriptions", "")
+	_ = json.Unmarshal(rec.Body.Bytes(), &hist)
+	if len(hist.Data) != 1 || hist.Data[0].LicenseStatus != "revoked" {
+		t.Fatalf("history after revoke: %s", rec.Body.String())
 	}
 }
 
