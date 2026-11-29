@@ -39,3 +39,11 @@ test("halaman tanpa API tidak bisa dibuka siapa pun", () => {
   assert.equal(canAccess("owner", "transactions"), true);
   assert.equal(canAccess("branch_admin", "reports"), true);
 });
+
+test("initialsOf mengambil dua huruf awal nama", async () => {
+  const { initialsOf } = await import(new URL("./nav.ts", import.meta.url));
+  assert.equal(initialsOf("Budi Owner"), "BO");
+  assert.equal(initialsOf("siti"), "S");
+  assert.equal(initialsOf("Andi Budi Citra"), "AB");
+  assert.equal(initialsOf("  "), "?");
+});

@@ -156,24 +156,13 @@ export function homeFor(role: UserRole): PageId {
   return item.id;
 }
 
-export const ROLE_META: Record<
-  UserRole,
-  { name: string; title: string; initials: string; branchId?: string }
-> = {
-  superadmin: {
-    name: "Farel Ramadhan",
-    title: "Superadmin Platform",
-    initials: "FR",
-  },
-  owner: {
-    name: "Yuta Pratama",
-    title: "Admin Pusat (Owner)",
-    initials: "YP",
-  },
-  branch_admin: {
-    name: "Siti Rahmawati",
-    title: "Admin Cabang Kemang",
-    initials: "SR",
-    branchId: "cab-kemang",
-  },
+export const ROLE_TITLES: Record<UserRole, string> = {
+  superadmin: "Superadmin Platform",
+  owner: "Admin Pusat (Owner)",
+  branch_admin: "Admin Cabang",
 };
+
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words.length ? words.slice(0, 2).map((w) => w[0].toUpperCase()).join("") : "?";
+}

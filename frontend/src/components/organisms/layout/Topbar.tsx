@@ -4,9 +4,10 @@ import { Bell, ChevronRight, Inbox, Menu } from "lucide-react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { IconButton } from "@/components/atoms/IconButton";
 import { SearchTrigger } from "@/components/molecules/SearchTrigger";
-import { homeFor, PAGE_TITLES, type PageId, type UserRole } from "@/config/nav";
+import { homeFor, initialsOf, PAGE_TITLES, type PageId, type UserRole } from "@/config/nav";
 import type { PosTxn } from "@/data/mock";
 import { useTopbar } from "@/hooks/useTopbar";
+import { useSessionUser } from "@/lib/session";
 import { AccountPopover } from "./AccountPopover";
 import { CommandPalette } from "./CommandPalette";
 import { InboxPopover } from "./InboxPopover";
@@ -15,7 +16,6 @@ import { NotificationPopover } from "./NotificationPopover";
 interface TopbarProps {
   activePage: PageId;
   role: UserRole;
-  onRoleChange: (role: UserRole) => void;
   onNavigate: (page: PageId) => void;
   transactions: PosTxn[];
   lowStockCount: number;
@@ -26,9 +26,10 @@ interface TopbarProps {
 export function Topbar(props: TopbarProps) {
   const { activePage, role, onNavigate, transactions, onOpenMenu } = props;
   const {
-    meta, popoverRef, activePopover, togglePopover, paletteOpen, openPalette, closePalette,
-    alertCount, showLicenseAlert, navigateFromPopover, changeRole,
+    popoverRef, activePopover, togglePopover, paletteOpen, openPalette, closePalette,
+    alertCount, showLicenseAlert, navigateFromPopover,
   } = useTopbar(props);
+  const user = useSessionUser();
 
   return (
     <header className="flex h-[var(--topbar-h)] shrink-0 items-center justify-between gap-4 border-b border-line px-5">
@@ -69,7 +70,7 @@ export function Topbar(props: TopbarProps) {
           className="cursor-pointer rounded-sm2 focus-visible:ring-2 focus-visible:ring-ink"
           aria-label="Menu akun"
         >
-          <Avatar alt={meta.name} initials={meta.initials} />
+          <Avatar alt={user.name} initials={initialsOf(user.name)} />
         </button>
 
         {activePopover === "bell" && (
@@ -82,7 +83,7 @@ export function Topbar(props: TopbarProps) {
           />
         )}
         {activePopover === "inbox" && <InboxPopover />}
-        {activePopover === "avatar" && <AccountPopover role={role} onRoleChange={changeRole} />}
+        {activePopover === "avatar" && <AccountPopover />}
       </div>
 
       {paletteOpen && (

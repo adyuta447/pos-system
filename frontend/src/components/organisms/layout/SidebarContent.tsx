@@ -11,14 +11,13 @@ import { cn } from "@/lib/cn";
 interface SidebarContentProps {
   activePage: PageId;
   role: UserRole;
-  onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
   selectedBranchId: string;
   onBranchChange: (branchId: string) => void;
   onCloseMobile?: () => void;
 }
 
-export function SidebarContent({ activePage, role, onRoleChange, onCloseMobile, ...ws }: SidebarContentProps) {
+export function SidebarContent({ activePage, role, onCloseMobile, ...ws }: SidebarContentProps) {
   const groups = useSidebarNav({ role });
 
   return (
@@ -59,7 +58,7 @@ export function SidebarContent({ activePage, role, onRoleChange, onCloseMobile, 
         ))}
       </nav>
       <div className="pt-3">
-        <UserCard role={role} onRoleChange={onRoleChange} />
+        <UserCard />
       </div>
     </>
   );

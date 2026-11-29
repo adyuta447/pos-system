@@ -8,7 +8,6 @@ import { SidebarContent } from "./SidebarContent";
 interface MobileSidebarDrawerProps {
   activePage: PageId;
   role: UserRole;
-  onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
   selectedBranchId: string;
   onBranchChange: (branchId: string) => void;

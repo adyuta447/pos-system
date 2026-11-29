@@ -5,7 +5,6 @@ import { SidebarContent } from "./SidebarContent";
 interface SidebarProps {
   activePage: PageId;
   role: UserRole;
-  onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
   selectedBranchId: string;
   onBranchChange: (branchId: string) => void;

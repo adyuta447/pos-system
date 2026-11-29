@@ -12,7 +12,6 @@ interface AppShellProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
   role: UserRole;
-  onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
   selectedBranchId: string;
   onBranchChange: (branchId: string) => void;
@@ -33,7 +32,6 @@ export function AppShell({ children, transactions, lowStockCount, pendingLicense
         <Topbar
           activePage={nav.activePage}
           role={nav.role}
-          onRoleChange={nav.onRoleChange}
           onNavigate={onNavigate}
           transactions={transactions}
           lowStockCount={lowStockCount}

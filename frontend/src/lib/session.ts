@@ -77,3 +77,16 @@ export const signIn = (session: Session) => write(session);
 export const signOut = () => write(null);
 
 export const getToken = (): string | null => read()?.accessToken ?? null;
+
+/** Pengguna yang login; hanya dipakai di dalam dashboard, yang tampil setelah sesi tervalidasi. */
+export function useSessionUser(): ApiUser {
+  const session = useSession();
+  if (!session) throw new Error("useSessionUser dipakai di luar sesi login");
+  return session.user;
+}
+
+/** Keluar lalu kembali ke halaman login. */
+export function logout(replace: (href: string) => void) {
+  signOut();
+  replace("/login");
+}

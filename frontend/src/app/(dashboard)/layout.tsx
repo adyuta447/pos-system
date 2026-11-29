@@ -62,7 +62,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
   const pathname = usePathname();
   const router = useRouter();
   const pageId = pageIdFromPath(pathname);
-  const d = useDashboard(pageId ?? "overview", session.user.role);
+  const d = useDashboard(pageId ?? "overview", session.user);
   const allowed = pageId !== null && canAccess(d.role, pageId);
 
   // shortcut: role guard runs on the client only, move it server-side once roles come from a login session.
@@ -79,7 +79,6 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
         activePage={pageId ?? homeFor(d.role)}
         onNavigate={navigate}
         role={d.role}
-        onRoleChange={d.changeRole}
         branches={d.branchStore.branches}
         selectedBranchId={d.selectedBranchId}
         onBranchChange={d.setSelectedBranchId}

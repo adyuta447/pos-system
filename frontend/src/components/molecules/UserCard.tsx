@@ -1,40 +1,32 @@
 "use client";
 
+import { LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/atoms/Avatar";
-import { ROLE_META, type UserRole } from "@/config/nav";
-import { Select } from "./Select";
+import { initialsOf } from "@/config/nav";
+import { logout, useSessionUser } from "@/lib/session";
 
-interface UserCardProps {
-  role: UserRole;
-  onRoleChange: (role: UserRole) => void;
-}
-
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: "superadmin", label: "Superadmin" },
-  { value: "owner", label: "Admin Pusat (Owner)" },
-  { value: "branch_admin", label: "Admin Cabang" },
-];
-
-export function UserCard({ role, onRoleChange }: UserCardProps) {
-  const meta = ROLE_META[role];
+export function UserCard() {
+  const user = useSessionUser();
+  const router = useRouter();
 
   return (
     <div className="rounded-ctrl border border-line bg-card p-2 shadow-card">
       <div className="flex items-center gap-2.5">
-        <Avatar alt={meta.name} initials={meta.initials} online />
+        <Avatar alt={user.name} initials={initialsOf(user.name)} online />
         <div className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13px] font-semibold text-ink">{meta.name}</span>
-          <span className="block truncate text-[11px] text-ink-3">{meta.title}</span>
+          <span className="block truncate text-[13px] font-semibold text-ink">{user.name}</span>
+          <span className="block truncate text-[11px] text-ink-3">{user.email}</span>
         </div>
-      </div>
-      <div className="mt-2">
-        <Select
-          size="sm"
-          ariaLabel="Pilih peran simulasi"
-          value={role}
-          options={ROLE_OPTIONS}
-          onChange={(v) => onRoleChange(v as UserRole)}
-        />
+        <button
+          type="button"
+          onClick={() => logout(router.replace)}
+          aria-label="Logout"
+          title="Logout"
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-sm2 text-ink-3 hover:bg-hover hover:text-ink"
+        >
+          <LogOut className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </button>
       </div>
     </div>
   );
