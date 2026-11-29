@@ -3,7 +3,7 @@
 import type { UserRole } from "@/config/nav";
 import type { BranchItem } from "@/data/mock";
 import { useWorkspaceSwitcher } from "@/hooks/useWorkspaceSwitcher";
-import { Select } from "./Select";
+import { BranchPicker } from "./BranchPicker";
 
 interface WorkspaceSwitcherProps {
   role: UserRole;
@@ -29,12 +29,14 @@ export function WorkspaceSwitcher({ role, branches, selectedBranchId, onBranchCh
 
       {ws.canFilterBranch && (
         <div className="mt-2">
-          <Select
-            size="sm"
+          <BranchPicker
             ariaLabel={ws.filterLabel}
             value={selectedBranchId}
+            allOption={ws.allOption}
             options={ws.options}
             onChange={onBranchChange}
+            recentKey={`pos.recentScope.${role}`}
+            searchPlaceholder={ws.searchPlaceholder}
           />
         </div>
       )}
