@@ -1,5 +1,5 @@
 import { get, send, type PageMeta } from "./index";
-import type { BranchDto, LicenseDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchDto, LicenseDto, OwnerDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -9,7 +9,16 @@ export const notifyUnavailable = () => window.alert(UNAVAILABLE);
 
 export type TxnQuery = ApiRange & { page: number; limit: number; branch_id?: string };
 
+/** Khusus admin cabang; owner memakai listMyUmkms. */
 export const getMyUmkm = async () => (await get<UmkmDto>("/umkm")).data;
+export const listMyUmkms = async () => (await get<UmkmDto[]>("/umkms")).data;
+export const createUmkm = async (body: { name: string; phone?: string; address?: string }) =>
+  (await send<UmkmDto>("post", "/umkms", body)).data;
+export const createBranch = async (body: { umkm_id: string; name: string; address?: string; phone?: string }) =>
+  (await send<BranchDto>("post", "/branches", body)).data;
+export const listOwners = async () => (await get<OwnerDto[]>("/admin/owners")).data;
+export const createOwner = async (body: { name: string; email: string; password: string }) =>
+  (await send<OwnerDto>("post", "/admin/owners", body)).data;
 export const listBranches = async () => (await get<BranchDto[]>("/branches")).data;
 export const listUmkms = async () => (await get<UmkmDto[]>("/admin/umkms")).data;
 export const listUmkmBranches = async (umkmId: string) => (await get<BranchDto[]>(`/admin/umkms/${umkmId}/branches`)).data;

@@ -1,4 +1,4 @@
-import type { BranchItem, PosTxn, PosTxnStatus } from "../../data/mock";
+import type { AdminAccount, BranchItem, PosTxn, PosTxnStatus } from "../../data/mock";
 import { formatDisplayDate } from "../date.ts";
 
 export type TxnDto = {
@@ -154,4 +154,21 @@ export function settingsInfo(
   const rate = (s.tax_rate_bp / 100).toLocaleString("id-ID", { maximumFractionDigits: 2 });
   const tax = s.tax_enabled ? `${s.tax_name} ${rate}%${s.tax_inclusive ? " (termasuk harga)" : ""}` : "Tidak dikenakan";
   return { tax, methods: s.qris_image_url ? "Tunai, QRIS" : "Tunai" };
+}
+
+export type OwnerDto = { id: string; name: string; email: string; is_active: boolean; umkm_count: number };
+
+/** Owner dari `GET /admin/owners` sebagai baris tabel Manajemen Admin. */
+export function toOwnerAccount(dto: OwnerDto): AdminAccount {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    role: "owner",
+    branchId: "all",
+    branchLabel: `${dto.umkm_count} UMKM`,
+    status: dto.is_active ? "Aktif" : "Nonaktif",
+    // API belum mencatat waktu login terakhir.
+    lastLogin: "—",
+  };
 }

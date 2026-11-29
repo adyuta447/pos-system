@@ -7,6 +7,7 @@ import {
   listAllLicenses,
   listBranchLicenses,
   listBranches,
+  listMyUmkms,
   listUmkmBranches,
   listUmkms,
   notifyUnavailable,
@@ -14,25 +15,33 @@ import {
 } from "@/lib/api/resources";
 import type { ApiUser } from "@/lib/session";
 
-async function loadBranches(user: ApiUser): Promise<{ branches: BranchItem[]; umkmName: string }> {
+type UmkmOption = { id: string; name: string };
+
+async function loadBranches(user: ApiUser): Promise<{ branches: BranchItem[]; umkmName: string; umkms: UmkmOption[] }> {
   if (user.role === "superadmin") {
     const [umkms, licenses] = await Promise.all([listUmkms(), listAllLicenses()]);
     const perUmkm = await Promise.all(
       umkms.map(async (u) => (await listUmkmBranches(u.id)).map((b) => withLicense(toBranchItem(b, u.name), licenses))),
     );
-    return { branches: perUmkm.flat(), umkmName: "" };
+    return { branches: perUmkm.flat(), umkmName: "", umkms: umkms.map((u) => ({ id: u.id, name: u.name })) };
   }
-  const umkm = await getMyUmkm();
   if (user.role === "branch_admin") {
+    const umkm = await getMyUmkm();
     // /branches khusus owner; nama cabang admin diambil dari pengaturan cabangnya.
     const id = user.branch_id ?? "";
     const settings = await getSettings(id);
     const name = settings.store_name || "Cabang";
-    return { branches: [{ ...toBranchItem({ id, umkm_id: umkm.id, name, address: settings.address, phone: settings.phone, is_active: true }, umkm.name) }], umkmName: umkm.name };
+    return { branches: [{ ...toBranchItem({ id, umkm_id: umkm.id, name, address: settings.address, phone: settings.phone, is_active: true }, umkm.name) }], umkmName: umkm.name, umkms: [{ id: umkm.id, name: umkm.name }] };
   }
-  const list = await listBranches();
+  // Owner bisa punya beberapa UMKM: cabang dari semua UMKM miliknya, diberi nama UMKM masing-masing.
+  const [umkms, list] = await Promise.all([listMyUmkms(), listBranches()]);
+  const umkmName = new Map(umkms.map((u) => [u.id, u.name]));
   const licenses = await Promise.all(list.map((b) => listBranchLicenses(b.id)));
-  return { branches: list.map((b) => withLicense(toBranchItem(b, umkm.name), licenses.flat())), umkmName: umkm.name };
+  return {
+    branches: list.map((b) => withLicense(toBranchItem(b, umkmName.get(b.umkm_id) ?? ""), licenses.flat())),
+    umkmName: umkms.length === 1 ? umkms[0].name : "",
+    umkms: umkms.map((u) => ({ id: u.id, name: u.name })),
+  };
 }
 
 export function useBranchStore({ user }: { user: ApiUser }) {
@@ -51,5 +60,5 @@ export function useBranchStore({ user }: { user: ApiUser }) {
     }
   }
 
-  return { branches, umkmName: q.data?.umkmName ?? "", loading: q.loading, error: q.error, reload: q.reload, toggleLicense };
+  return { branches, umkms: q.data?.umkms ?? [], umkmName: q.data?.umkmName ?? "", loading: q.loading, error: q.error, reload: q.reload, toggleLicense };
 }

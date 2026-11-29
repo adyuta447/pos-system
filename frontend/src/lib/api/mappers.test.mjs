@@ -110,3 +110,14 @@ test("settingsInfo: pajak dan metode bayar dari pengaturan cabang", async () => 
   assert.deepEqual(settingsInfo({ ...base, tax_enabled: true, tax_rate_bp: 1050, tax_inclusive: true }).tax, "PPN 10,5% (termasuk harga)");
   assert.equal(settingsInfo(null), null);
 });
+
+test("toOwnerAccount: owner dari API jadi baris tabel admin", async () => {
+  const { toOwnerAccount } = await import(new URL("./mappers.ts", import.meta.url));
+  const a = toOwnerAccount({ id: "o-1", name: "Budi", email: "budi@x.id", is_active: true, umkm_count: 2 });
+  assert.equal(a.role, "owner");
+  assert.equal(a.branchId, "all");
+  assert.equal(a.branchLabel, "2 UMKM");
+  assert.equal(a.status, "Aktif");
+  assert.equal(a.lastLogin, "—");
+  assert.equal(toOwnerAccount({ id: "o-2", name: "X", email: "x@x.id", is_active: false, umkm_count: 0 }).status, "Nonaktif");
+});

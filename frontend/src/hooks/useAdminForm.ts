@@ -35,7 +35,7 @@ export function useAdminForm({ editing, branches, currentRole, onSave, onClose }
   const [name, setName] = useState(editing?.name ?? "");
   const [email, setEmail] = useState(editing?.email ?? "");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>(editing?.role ?? "branch_admin");
+  const [role, setRole] = useState<UserRole>(editing?.role ?? (currentRole === "superadmin" ? "owner" : "branch_admin"));
   const [umkm, setUmkmValue] = useState(editingBranch?.umkmName ?? umkms[0] ?? "");
   const branchesOfUmkm = branches.filter((b) => b.umkmName === umkm);
   const [branchId, setBranchId] = useState(editingBranch?.id ?? branchesOfUmkm[0]?.id ?? "");
@@ -72,7 +72,8 @@ export function useAdminForm({ editing, branches, currentRole, onSave, onClose }
     isNew: !editing,
     role,
     setRole: (v: string) => setRole(v as UserRole),
-    roleOptions: currentRole === "superadmin" ? ALL_ROLE_OPTIONS : ALL_ROLE_OPTIONS.slice(0, 1),
+    // Superadmin mendaftarkan owner; owner membuat admin cabang.
+    roleOptions: currentRole === "superadmin" ? ALL_ROLE_OPTIONS.filter((o) => o.value === "owner") : ALL_ROLE_OPTIONS.slice(0, 1),
     branchId,
     setBranchId,
     umkm,

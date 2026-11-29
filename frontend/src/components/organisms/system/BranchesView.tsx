@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Copy } from "lucide-react";
+import { Check, ChevronRight, Copy, Plus } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
@@ -12,10 +12,13 @@ interface BranchesViewProps {
   branches: BranchItem[];
   role: UserRole;
   onToggleLicense: (branchId: string) => void;
+  /** Owner saja: membuat UMKM dan cabang baru. */
+  onAddUmkm?: () => void;
+  onAddBranch?: () => void;
 }
 
 /** Satu baris per UMKM; klik baris untuk membuka daftar cabangnya. */
-export function BranchesView({ branches, role, onToggleLicense }: BranchesViewProps) {
+export function BranchesView({ branches, role, onToggleLicense, onAddUmkm, onAddBranch }: BranchesViewProps) {
   const canManage = role === "superadmin";
   const { groups, isOpen, toggle, copied, copyKey } = useBranchesView(branches);
   const columns = [
@@ -29,7 +32,24 @@ export function BranchesView({ branches, role, onToggleLicense }: BranchesViewPr
   const colSpan = canManage ? 6 : 5;
 
   return (
-    <Panel title="MANAJEMEN CABANG DAN LISENSI LANGGANAN" bodyClassName="overflow-hidden">
+    <Panel
+      title="MANAJEMEN CABANG DAN LISENSI LANGGANAN"
+      bodyClassName="overflow-hidden"
+      actions={
+        <>
+          {onAddUmkm && (
+            <Button size="sm" variant="outline" onClick={onAddUmkm}>
+              <Plus className="size-3.5" /> Tambah UMKM
+            </Button>
+          )}
+          {onAddBranch && (
+            <Button size="sm" onClick={onAddBranch}>
+              <Plus className="size-3.5" /> Tambah Cabang
+            </Button>
+          )}
+        </>
+      }
+    >
       <DataTable columns={columns} minWidth="min-w-[840px]">
         {groups.length === 0 && (
           <tr>
