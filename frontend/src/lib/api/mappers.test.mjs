@@ -48,3 +48,56 @@ test("filter UI dipetakan balik ke query API", () => {
   assert.equal(txnMethodParam("QRIS"), "qris");
   assert.equal(txnMethodParam("Semua"), undefined);
 });
+
+const { withLicense, reportFromSummary } = await import(new URL("./mappers.ts", import.meta.url));
+const branch = { id: "b-1", name: "Sudirman", umkmName: "Warung", city: "", adminName: "", status: "Aktif", licenseKey: "", validUntil: "", monthlyFee: 0 };
+const lic = (o) => ({ id: "l-1", branch_id: "b-1", license_key: "ABCD-1234", status: "active", expires_at: "2026-12-28T00:00:00Z", ...o });
+
+test("withLicense: lisensi aktif mengisi kunci dan masa aktif", () => {
+  const b = withLicense(branch, [lic({})]);
+  assert.equal(b.licenseKey, "ABCD-1234");
+  assert.equal(b.licenseId, "l-1");
+  assert.equal(b.validUntil, "28 Des 2026");
+  assert.equal(b.status, "Aktif");
+});
+
+test("withLicense: hanya lisensi unused berarti menunggu aktivasi", () => {
+  assert.equal(withLicense(branch, [lic({ status: "unused", expires_at: null })]).status, "Menunggu Aktivasi");
+});
+
+test("withLicense: tanpa lisensi atau cabang nonaktif berarti Nonaktif", () => {
+  assert.equal(withLicense(branch, []).status, "Nonaktif");
+  assert.equal(withLicense({ ...branch, status: "Nonaktif" }, [lic({})]).status, "Nonaktif");
+  assert.equal(withLicense(branch, [lic({ status: "revoked" })]).status, "Nonaktif");
+});
+
+test("withLicense: lisensi cabang lain diabaikan", () => {
+  assert.equal(withLicense(branch, [lic({ branch_id: "b-2" })]).licenseKey, "");
+});
+
+const summary = {
+  from: "2026-11-01", to: "2026-11-30", period: "daily",
+  totals: { revenue: 75000, transactions: 3, tax_amount: 0 },
+  payment_methods: [{ payment_method: "cash", revenue: 50000, transactions: 2 }, { payment_method: "qris", revenue: 25000, transactions: 1 }],
+  branches: [{ branch_id: "b-1", branch_name: "Sudirman", revenue: 75000, transactions: 3 }],
+  series: [],
+};
+
+test("reportFromSummary: pemasukan dari API, pengeluaran belum ada data", () => {
+  const r = reportFromSummary(summary, [branch]);
+  assert.equal(r.pemasukan, 75000);
+  assert.equal(r.validTxnCount, 3);
+  assert.equal(r.qrisMasuk, 25000);
+  assert.equal(r.tunaiMasuk, 50000);
+  assert.equal(r.pengeluaran, null);
+  assert.equal(r.selisihBersih, null);
+  assert.equal(r.branchRows[0].income, 75000);
+  assert.equal(r.branchRows[0].expense, null);
+  assert.equal(r.branchRows[0].branch.name, "Sudirman");
+});
+
+test("reportFromSummary: summary belum dimuat menghasilkan null", () => {
+  const r = reportFromSummary(null, []);
+  assert.equal(r.pemasukan, null);
+  assert.deepEqual(r.branchRows, []);
+});

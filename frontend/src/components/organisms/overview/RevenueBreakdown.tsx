@@ -1,20 +1,17 @@
 "use client";
 
 import { ArrowRight, Wallet } from "lucide-react";
-import { BreakdownChart } from "@/components/molecules/BreakdownChart";
 import { DateRangePill } from "@/components/molecules/DateRangePill";
 import { Panel } from "@/components/molecules/Panel";
-import { formatRupiah } from "@/data/mock";
+import { formatRupiahOrDash } from "@/data/mock";
 import { useRevenueBreakdown } from "@/hooks/useRevenueBreakdown";
 
 interface RevenueBreakdownProps {
-  totalIncome: number;
-  totalExpense: number;
   onOpenReports?: () => void;
 }
 
-export function RevenueBreakdown({ totalIncome, totalExpense, onOpenReports }: RevenueBreakdownProps) {
-  const rb = useRevenueBreakdown({ totalIncome, totalExpense });
+export function RevenueBreakdown({ onOpenReports }: RevenueBreakdownProps) {
+  const rb = useRevenueBreakdown();
 
   return (
     <Panel
@@ -25,7 +22,7 @@ export function RevenueBreakdown({ totalIncome, totalExpense, onOpenReports }: R
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
         <div className="min-w-0">
           <p className="text-[12px] text-ink-3">Selisih Bersih (Pemasukan - Pengeluaran)</p>
-          <p className="mt-1.5 font-mono text-[22px] font-bold leading-6 text-ink">{formatRupiah(rb.netProfit)}</p>
+          <p className="mt-1.5 font-mono text-[22px] font-bold leading-6 text-ink">{formatRupiahOrDash(rb.netProfit)}</p>
         </div>
         <DateRangePill label={rb.rangeLabel} onChange={rb.setRangeLabel} />
       </div>
@@ -42,9 +39,7 @@ export function RevenueBreakdown({ totalIncome, totalExpense, onOpenReports }: R
         <ArrowRight className="size-3.5 shrink-0 text-ink-3" />
       </button>
 
-      <div className="px-4 pt-5 pb-4">
-        <BreakdownChart main={rb.expenseBars} ghost={rb.incomeBars} />
-      </div>
+      <p className="px-4 pt-5 pb-4 text-center text-[13px] text-ink-3">Belum ada data</p>
     </Panel>
   );
 }

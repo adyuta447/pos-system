@@ -31,12 +31,12 @@ export function useWorkspaceSwitcher({ role, branches, selectedBranchId }: UseWo
 
   const primaryTitle =
     role === "branch_admin"
-      ? "Kopi Laris Nusantara"
+      ? (branches[0]?.umkmName ?? "")
       : activeUmkm || activeBranch?.umkmName || (role === "superadmin" ? "Semua UMKM" : "Semua Cabang");
 
   const secondarySubtitle =
     role === "branch_admin"
-      ? "Cabang Kemang"
+      ? (branches[0]?.name ?? "")
       : activeUmkm
         ? `${branchCount(activeUmkm)} Cabang Aktif`
         : (activeBranch?.name ?? `${branches.length} Cabang Aktif`);

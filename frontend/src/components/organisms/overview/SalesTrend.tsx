@@ -1,11 +1,12 @@
 "use client";
 
 import { Chip } from "@/components/atoms/Chip";
+import { LoadState } from "@/components/molecules/LoadState";
 import { Panel } from "@/components/molecules/Panel";
 import { SalesLineChart } from "@/components/molecules/SalesLineChart";
 import { Segmented } from "@/components/molecules/Segmented";
 import { Select } from "@/components/molecules/Select";
-import { formatRupiah, SALES_CATEGORIES, type SalesRange } from "@/data/mock";
+import { formatRupiahOrDash, SALES_CATEGORIES, type SalesRange } from "@/data/mock";
 import {
   SALES_RANGES,
   useSalesTrend,
@@ -14,11 +15,11 @@ import {
 } from "@/hooks/useSalesTrend";
 
 interface SalesTrendProps {
-  branchFactor?: number;
+  branchId?: string;
 }
 
-export function SalesTrend({ branchFactor = 1 }: SalesTrendProps) {
-  const trend = useSalesTrend({ branchFactor });
+export function SalesTrend({ branchId }: SalesTrendProps) {
+  const trend = useSalesTrend({ branchId });
 
   return (
     <Panel
@@ -29,7 +30,7 @@ export function SalesTrend({ branchFactor = 1 }: SalesTrendProps) {
         <div className="flex items-baseline gap-2.5">
           <span className="text-[12px] text-ink-3">Total Pemasukan :</span>
           <span className="font-mono text-[22px] font-bold leading-6 text-ink">
-            {formatRupiah(trend.seriesTotal)}
+            {formatRupiahOrDash(trend.seriesTotal)}
           </span>
         </div>
 
@@ -58,7 +59,9 @@ export function SalesTrend({ branchFactor = 1 }: SalesTrendProps) {
       </div>
 
       <div className="px-4 pt-4 pb-2">
-        <SalesLineChart data={trend.data} />
+        <LoadState loading={trend.loading} error={trend.error} onRetry={trend.reload} empty={trend.data.length === 0}>
+          <SalesLineChart data={trend.data} />
+        </LoadState>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line-subtle px-4 py-3">

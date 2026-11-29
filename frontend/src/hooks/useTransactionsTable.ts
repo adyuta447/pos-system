@@ -1,24 +1,24 @@
 import { useMemo, useState } from "react";
 import type { PosTxn } from "@/data/mock";
+import type { TxnPaging } from "@/components/organisms/transactions/TransactionsTable";
 
 export type TxnSortKey = "receiptNo" | "branchName" | "itemsSummary" | "status" | "method" | "orderType" | "total";
 
 interface UseTransactionsTableProps {
   transactions: PosTxn[];
   fadeBottom: boolean;
+  paging: TxnPaging;
 }
 
 const PREVIEW_LIMIT = 5;
-const PAGE_SIZE = 8;
 
-export function useTransactionsTable({ transactions, fadeBottom }: UseTransactionsTableProps) {
+export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTransactionsTableProps) {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [sortKey, setSortKey] = useState<TxnSortKey>("receiptNo");
   const [sortAsc, setSortAsc] = useState(false);
   const [detailTxn, setDetailTxn] = useState<PosTxn | null>(null);
   const [expanded, setExpanded] = useState(!fadeBottom);
-  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -32,11 +32,10 @@ export function useTransactionsTable({ transactions, fadeBottom }: UseTransactio
     });
   }, [query, sortAsc, sortKey, transactions]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
+  // Halaman datang dari API; pencarian dan urutan berlaku pada transaksi di halaman yang dimuat.
   const showBlurredPreview = fadeBottom && !expanded && filtered.length > PREVIEW_LIMIT;
-  const start = (safePage - 1) * PAGE_SIZE;
-  const visibleRows = showBlurredPreview ? filtered.slice(0, PREVIEW_LIMIT) : filtered.slice(start, start + PAGE_SIZE);
+  const visibleRows = showBlurredPreview ? filtered.slice(0, PREVIEW_LIMIT) : filtered;
+  const start = (paging.page - 1) * paging.pageSize;
   const allSelected = visibleRows.length > 0 && visibleRows.every((t) => selectedIds.includes(t.id));
 
   function toggleSort(key: TxnSortKey) {
@@ -45,31 +44,30 @@ export function useTransactionsTable({ transactions, fadeBottom }: UseTransactio
       setSortKey(key);
       setSortAsc(true);
     }
-    setPage(1);
   }
 
   function setExpandedAndReset(next: boolean) {
     setExpanded(next);
-    setPage(1);
+    paging.onPageChange(1);
   }
 
   return {
     query,
     changeQuery: (v: string) => {
       setQuery(v);
-      setPage(1);
     },
     sortKey,
     toggleSort,
     filtered,
     visibleRows,
     showBlurredPreview,
-    showPagination: (!fadeBottom || expanded) && filtered.length > 0,
-    page: safePage,
-    totalPages,
-    setPage,
-    startItem: filtered.length === 0 ? 0 : start + 1,
-    endItem: Math.min(safePage * PAGE_SIZE, filtered.length),
+    showPagination: (!fadeBottom || expanded) && paging.total > 0,
+    total: paging.total,
+    page: paging.page,
+    totalPages: paging.totalPages,
+    setPage: paging.onPageChange,
+    startItem: transactions.length === 0 ? 0 : start + 1,
+    endItem: start + transactions.length,
     expand: () => setExpandedAndReset(true),
     collapse: () => setExpandedAndReset(false),
     allSelected,

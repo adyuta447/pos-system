@@ -97,3 +97,51 @@ export function txnStatusParam(status: string): string | undefined {
 export function txnMethodParam(method: string): string | undefined {
   return { Tunai: "cash", QRIS: "qris" }[method];
 }
+
+export type LicenseDto = {
+  id: string;
+  branch_id: string;
+  license_key: string;
+  status: "unused" | "active" | "expired" | "revoked" | string;
+  expires_at: string | null;
+};
+
+/** Status cabang di UI mengikuti lisensi: aktif → Aktif, hanya unused → Menunggu Aktivasi, lainnya Nonaktif. */
+export function withLicense(branch: BranchItem, licenses: LicenseDto[]): BranchItem {
+  const own = licenses.filter((l) => l.branch_id === branch.id);
+  const active = own.find((l) => l.status === "active");
+  const pending = own.find((l) => l.status === "unused");
+  const shown = active ?? pending ?? own[0];
+  const status = branch.status === "Nonaktif" ? "Nonaktif" : active ? "Aktif" : pending ? "Menunggu Aktivasi" : "Nonaktif";
+  return {
+    ...branch,
+    status,
+    licenseKey: shown?.license_key ?? "",
+    licenseId: shown?.id,
+    validUntil: shown?.expires_at ? formatDisplayDate(new Date(shown.expires_at)) : "",
+  };
+}
+
+/** Angka Laporan Keuangan. Pengeluaran belum punya API, jadi bernilai null ("Belum ada data"). */
+export function reportFromSummary(summary: SummaryDto | null, branches: BranchItem[]) {
+  const method = (m: string) => summary?.payment_methods.find((p) => p.payment_method === m)?.revenue ?? 0;
+  return {
+    validTxnCount: summary?.totals.transactions ?? null,
+    pemasukan: summary?.totals.revenue ?? null,
+    pengeluaran: null as number | null,
+    selisihBersih: null as number | null,
+    tunaiMasuk: summary ? method("cash") : null,
+    qrisMasuk: summary ? method("qris") : null,
+    branchRows: (summary?.branches ?? []).map((row) => ({
+      branch: branches.find((b) => b.id === row.branch_id) ?? {
+        id: row.branch_id, name: row.branch_name, umkmName: "", city: "", adminName: "",
+        status: "Aktif" as const, licenseKey: "", validUntil: "", monthlyFee: 0,
+      },
+      income: row.revenue,
+      expense: null as number | null,
+      net: null as number | null,
+    })),
+  };
+}
+
+export type ReportData = ReturnType<typeof reportFromSummary>;

@@ -1,42 +1,55 @@
-import { useState } from "react";
-import { demoBranches, INITIAL_BRANCHES, type BranchItem } from "@/data/mock";
-import type { AppendLog } from "./useAuditLog";
+import type { BranchItem } from "@/data/mock";
+import { useApi } from "@/hooks/useApi";
+import { toBranchItem, withLicense } from "@/lib/api/mappers";
+import {
+  getMyUmkm,
+  getSettings,
+  listAllLicenses,
+  listBranchLicenses,
+  listBranches,
+  listUmkmBranches,
+  listUmkms,
+  notifyUnavailable,
+  revokeLicense,
+} from "@/lib/api/resources";
+import type { ApiUser } from "@/lib/session";
 
-interface UseBranchStoreProps {
-  appendLog: AppendLog;
-}
-
-const DEMO_FLAG = "pos.demoBanyakCabang";
-
-/** `?demo=banyak` menambah 27 cabang contoh; diingat selama tab terbuka. */
-function wantsManyBranches(): boolean {
-  try {
-    if (new URLSearchParams(window.location.search).get("demo") === "banyak") sessionStorage.setItem(DEMO_FLAG, "1");
-    return sessionStorage.getItem(DEMO_FLAG) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function useBranchStore({ appendLog }: UseBranchStoreProps) {
-  const [branches, setBranches] = useState<BranchItem[]>(() =>
-    wantsManyBranches() ? [...INITIAL_BRANCHES, ...demoBranches(27)] : INITIAL_BRANCHES,
-  );
-
-  function toggleLicense(branchId: string) {
-    const target = branches.find((b) => b.id === branchId);
-    setBranches((prev) =>
-      prev.map((b) => {
-        if (b.id !== branchId) return b;
-        const activate = b.status !== "Aktif";
-        return { ...b, status: activate ? "Aktif" : "Nonaktif", validUntil: activate ? "27 Des 2026" : "Dinonaktifkan" };
-      }),
+async function loadBranches(user: ApiUser): Promise<{ branches: BranchItem[]; umkmName: string }> {
+  if (user.role === "superadmin") {
+    const [umkms, licenses] = await Promise.all([listUmkms(), listAllLicenses()]);
+    const perUmkm = await Promise.all(
+      umkms.map(async (u) => (await listUmkmBranches(u.id)).map((b) => withLicense(toBranchItem(b, u.name), licenses))),
     );
-    if (target) {
-      const nextState = target.status !== "Aktif" ? "Aktif" : "Nonaktif";
-      appendLog("Ubah Status Lisensi", target.name, `Lisensi ${target.licenseKey} -> ${nextState}`);
+    return { branches: perUmkm.flat(), umkmName: "" };
+  }
+  const umkm = await getMyUmkm();
+  if (user.role === "branch_admin") {
+    // /branches khusus owner; nama cabang admin diambil dari pengaturan cabangnya.
+    const id = user.branch_id ?? "";
+    const settings = await getSettings(id);
+    const name = settings.store_name || "Cabang";
+    return { branches: [{ ...toBranchItem({ id, umkm_id: umkm.id, name, address: settings.address, phone: settings.phone, is_active: true }, umkm.name) }], umkmName: umkm.name };
+  }
+  const list = await listBranches();
+  const licenses = await Promise.all(list.map((b) => listBranchLicenses(b.id)));
+  return { branches: list.map((b) => withLicense(toBranchItem(b, umkm.name), licenses.flat())), umkmName: umkm.name };
+}
+
+export function useBranchStore({ user }: { user: ApiUser }) {
+  const q = useApi(`branches:${user.id}`, () => loadBranches(user));
+  const branches = q.data?.branches ?? [];
+
+  async function toggleLicense(branchId: string) {
+    const target = branches.find((b) => b.id === branchId);
+    // Mencabut lisensi aktif punya endpoint; mengaktifkan lisensi lewat alur langganan owner, belum dari sini.
+    if (target?.status !== "Aktif" || !target.licenseId) return notifyUnavailable();
+    try {
+      await revokeLicense(target.licenseId);
+      q.reload();
+    } catch (err) {
+      window.alert((err as Error).message);
     }
   }
 
-  return { branches, toggleLicense };
+  return { branches, umkmName: q.data?.umkmName ?? "", loading: q.loading, error: q.error, reload: q.reload, toggleLicense };
 }

@@ -11,6 +11,8 @@ export function periodRange(period: HeaderPeriod, selectedDate: string): ApiRang
   const picked = parseDateFilter(selectedDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  // "Semua Tanggal": API mewajibkan from/to, jadi pakai batas bawah yang jauh sebelum data pertama.
+  if (selectedDate === "Semua Tanggal") return { from: "2000-01-01", to: iso(today), period: "daily" };
   // Label rentang dari pemilih tanggal sudah menentukan batasnya sendiri.
   if (picked && picked.start.getTime() !== picked.end.getTime()) {
     return { from: iso(picked.start), to: iso(picked.end), period: "daily" };

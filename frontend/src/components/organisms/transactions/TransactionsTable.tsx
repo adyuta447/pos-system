@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Panel } from "@/components/molecules/Panel";
+import { LoadState } from "@/components/molecules/LoadState";
 import { SearchInput } from "@/components/molecules/SearchInput";
 import type { PosTxn, PosTxnStatus } from "@/data/mock";
 import { useTransactionsTable } from "@/hooks/useTransactionsTable";
@@ -11,8 +12,21 @@ import { TransactionRow } from "./TransactionRow";
 import { TransactionsFooter } from "./TransactionsFooter";
 import { TransactionsHeadRow } from "./TransactionsHeadRow";
 
+/** Halaman transaksi dari API beserta status pemuatannya. */
+export interface TxnPaging {
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+}
+
 interface TransactionsTableProps {
   transactions: PosTxn[];
+  paging: TxnPaging;
   title?: string;
   fadeBottom?: boolean;
   onAddExpense?: () => void;
@@ -21,12 +35,13 @@ interface TransactionsTableProps {
 
 export function TransactionsTable({
   transactions,
+  paging,
   title = "TRANSAKSI TERBARU",
   fadeBottom = true,
   onAddExpense,
   onUpdateStatus,
 }: TransactionsTableProps) {
-  const table = useTransactionsTable({ transactions, fadeBottom });
+  const table = useTransactionsTable({ transactions, fadeBottom, paging });
 
   return (
     <>
@@ -64,6 +79,7 @@ export function TransactionsTable({
                 table.showBlurredPreview ? "[mask-image:linear-gradient(to_bottom,#000_62%,transparent_100%)]" : undefined
               }
             >
+              <LoadState loading={paging.loading} error={paging.error} onRetry={paging.onRetry} empty={paging.total === 0}>
               {table.visibleRows.length === 0 ? (
                 <div className="px-4 py-8 text-center text-[13px] text-ink-3">
                   Tidak ada transaksi yang sesuai dengan pencarian.
@@ -79,10 +95,11 @@ export function TransactionsTable({
                   />
                 ))
               )}
+              </LoadState>
             </div>
           </div>
         </div>
-        <TransactionsFooter table={table} fadeBottom={fadeBottom} />
+        {!paging.loading && !paging.error && <TransactionsFooter table={table} fadeBottom={fadeBottom} />}
       </Panel>
 
       {table.detailTxn && (

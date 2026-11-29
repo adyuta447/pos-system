@@ -16,7 +16,7 @@ export function TransactionsFooter({ table, fadeBottom }: TransactionsFooterProp
         <div className="flex justify-center border-t border-line-subtle bg-card px-4 py-2.5">
           <Button size="sm" variant="outline" onClick={table.expand}>
             <ChevronDown className="size-3.5" />
-            Muat lebih banyak ({table.filtered.length} transaksi)
+            Muat lebih banyak ({table.total} transaksi)
           </Button>
         </div>
       )}
@@ -29,7 +29,7 @@ export function TransactionsFooter({ table, fadeBottom }: TransactionsFooterProp
               <strong className="font-mono font-medium text-ink">
                 {table.startItem}-{table.endItem}
               </strong>{" "}
-              dari <strong className="font-mono font-medium text-ink">{table.filtered.length}</strong> transaksi
+              dari <strong className="font-mono font-medium text-ink">{table.total}</strong> transaksi
             </span>
             {fadeBottom && (
               <button

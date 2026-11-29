@@ -73,3 +73,10 @@ export function buildMonthGrid(year: number, month: number): (DayCell | null)[] 
   }
   return cells;
 }
+
+/** Nilai preset pemilih tanggal "Hari Ini" dan "7 Hari" dari tanggal sekarang. */
+export function todayPresets(now = new Date()): { today: string; last7: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+  return { today: formatDisplayDate(end), last7: formatRangeLabel(start, end) };
+}

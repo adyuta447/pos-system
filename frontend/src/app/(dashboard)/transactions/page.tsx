@@ -1,20 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { TransactionsTable } from "@/components/organisms/transactions/TransactionsTable";
-import { pathFor } from "@/config/nav";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
+import { notifyUnavailable } from "@/lib/api/resources";
 
 export default function TransactionsPage() {
   const d = useDashboardContext();
-  const router = useRouter();
 
   return (
     <TransactionsTable
       transactions={d.view.filteredTxns}
+      paging={d.txnPaging}
       title="SEMUA TRANSAKSI"
       fadeBottom={false}
-      onAddExpense={() => router.push(pathFor("expenses"))}
+      onAddExpense={notifyUnavailable}
       onUpdateStatus={d.txnStore.updateStatus}
     />
   );

@@ -10,7 +10,7 @@ interface SettingsViewProps {
 const SCOPE_LABELS: Record<UserRole, string> = {
   superadmin: "Seluruh UMKM, Lisensi, Admin, dan Log",
   owner: "Seluruh Cabang UMKM Milik Sendiri",
-  branch_admin: "Khusus Cabang Kemang",
+  branch_admin: "Khusus Cabang Sendiri",
 };
 
 const DEVICE_INFO = [

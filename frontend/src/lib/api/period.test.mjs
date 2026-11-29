@@ -26,3 +26,9 @@ test("tanggal tak terbaca jatuh ke hari ini", () => {
   assert.match(r.from, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(r.from, r.to);
 });
+
+test("Semua Tanggal: dari 2000-01-01 sampai hari ini", () => {
+  const r = periodRange("Bulanan", "Semua Tanggal");
+  assert.equal(r.from, "2000-01-01");
+  assert.equal(r.to, periodRange("Harian", "???").to);
+});

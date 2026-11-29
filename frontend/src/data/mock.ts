@@ -10,6 +10,8 @@ export type BranchItem = {
   adminName: string;
   status: BranchStatus;
   licenseKey: string;
+  /** Id lisensi di backend; hanya ada pada data dari API. */
+  licenseId?: string;
   validUntil: string;
   monthlyFee: number;
 };
@@ -735,3 +737,8 @@ export const BREAKDOWN_SERIES = {
   income: [0.6, 0.62, 0.46, 0.9, 0.62, 0.4, 0.55, 0.45, 0.97, 0.52, 0.5, 0.8, 0.42, 0.66, 0.38, 0.6],
   expense: [0.28, 0.35, 0.22, 0.45, 0.3, 0.18, 0.27, 0.22, 0.48, 0.25, 0.26, 0.38, 0.2, 0.31, 0.19, 0.29],
 };
+
+/** Angka yang belum punya sumber data dari API ditampilkan "—". */
+export function formatRupiahOrDash(amount: number | null): string {
+  return amount === null ? "—" : formatRupiah(amount);
+}

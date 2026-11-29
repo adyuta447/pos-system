@@ -4,21 +4,20 @@ import { useRouter } from "next/navigation";
 import { OverviewView } from "@/components/organisms/overview/OverviewView";
 import { pathFor } from "@/config/nav";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
+import { notifyUnavailable } from "@/lib/api/resources";
 
 export default function OverviewPage() {
   const d = useDashboardContext();
   const router = useRouter();
-  const { view } = d;
 
   return (
     <OverviewView
-      totalIncome={view.totalIncome}
-      totalExpense={view.totalExpense}
-      expenseCount={view.filteredExpenses.length}
-      validTxnCount={view.validTxnCount}
-      branchFactor={view.branchFactor}
-      transactions={view.filteredTxns}
+      report={d.view.report}
+      branchId={d.branchId}
+      transactions={d.view.filteredTxns}
+      paging={d.txnPaging}
       onNavigate={(id) => router.push(pathFor(id))}
+      onAddExpense={notifyUnavailable}
       onUpdateStatus={d.txnStore.updateStatus}
     />
   );

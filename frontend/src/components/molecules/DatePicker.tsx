@@ -2,6 +2,7 @@
 
 import { useDatePicker } from "@/hooks/useDatePicker";
 import { cn } from "@/lib/cn";
+import { todayPresets } from "@/lib/date";
 import { DatePickerCalendar } from "./DatePickerCalendar";
 
 interface DatePickerProps {
@@ -15,16 +16,19 @@ const MODES = [
   { id: "range", label: "Rentang" },
 ] as const;
 
-const PRESETS = [
-  { label: "Hari Ini", value: "27 Nov 2026", resetView: true, activeClass: "bg-muted text-ink" },
-  { label: "7 Hari", value: "21 - 27 Nov 2026", resetView: true, activeClass: "bg-muted text-ink" },
-  { label: "Semua", value: "Semua Tanggal", resetView: false, activeClass: "bg-ink text-white" },
-] as const;
+function presets() {
+  const { today, last7 } = todayPresets();
+  return [
+    { label: "Hari Ini", value: today, resetView: true, activeClass: "bg-muted text-ink" },
+    { label: "7 Hari", value: last7, resetView: true, activeClass: "bg-muted text-ink" },
+    { label: "Semua", value: "Semua Tanggal", resetView: false, activeClass: "bg-ink text-white" },
+  ] as const;
+}
 
 export function DatePicker({
   value,
   onChange,
-  highlightedDates = ["27 Nov 2026", "26 Nov 2026"],
+  highlightedDates = [],
 }: DatePickerProps) {
   const picker = useDatePicker({ value, onChange });
 
@@ -54,7 +58,7 @@ export function DatePicker({
         )}
 
         <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-line-subtle pt-2.5">
-          {PRESETS.map((p) => (
+          {presets().map((p) => (
             <button
               key={p.label}
               type="button"
