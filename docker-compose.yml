@@ -41,8 +41,12 @@ services:
       PORT: ${PORT:-8080}
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgres://${POSTGRES_USER:-pos}:${POSTGRES_PASSWORD:-pos_secret}@postgres:5432/${POSTGRES_DB:-pos_umkm}?sslmode=disable
+      UPLOAD_DIR: /app/uploads
     ports:
       - "${PORT:-8080}:8080"
+    volumes:
+      - uploads:/app/uploads
 
 volumes:
   pgdata:
+  uploads:
