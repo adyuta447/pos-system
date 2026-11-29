@@ -134,37 +134,32 @@
       ]
     },
     {
-      "name": "UMKM (Superadmin)",
+      "name": "Owners & UMKM (Superadmin)",
       "item": [
         {
-          "name": "Create UMKM & Owner",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.umkm && data.umkm.id) {",
-                  "    pm.collectionVariables.set('umkm_id', data.umkm.id);",
-                  "  }",
-                  "}"
-                ]
-              }
-            }
-          ],
+          "name": "Create Owner",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\",\n  \"owner_name\": \"Budi Santoso\",\n  \"owner_email\": \"budi@warungmaju.id\",\n  \"owner_password\": \"secret123\"\n}"
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@warungmaju.id\",\n  \"password\": \"secret123\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/admin/umkms",
+              "raw": "{{base_url}}/api/v1/admin/owners",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "admin", "umkms"]
+              "path": ["api", "v1", "admin", "owners"]
+            }
+          }
+        },
+        {
+          "name": "List Owners",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/owners",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "owners"]
             }
           }
         },
@@ -220,10 +215,69 @@
       ]
     },
     {
-      "name": "Branches & Settings (Owner / Branch Admin)",
+      "name": "UMKMs, Branches & Settings (Owner / Branch Admin)",
       "item": [
         {
-          "name": "Get My UMKM",
+          "name": "Create UMKM (Owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('umkm_id', data.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/umkms",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "umkms"]
+            }
+          }
+        },
+        {
+          "name": "List My UMKMs (Owner)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/umkms",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "umkms"]
+            }
+          }
+        },
+        {
+          "name": "Update UMKM (Owner)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Warung Maju Jaya 2\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 12, Jakarta\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/umkms/{{umkm_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "umkms", "{{umkm_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get My UMKM (Branch Admin)",
           "request": {
             "method": "GET",
             "url": {
@@ -256,7 +310,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
+              "raw": "{\n  \"umkm_id\": \"{{umkm_id}}\",\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/branches",
@@ -272,7 +326,8 @@
             "url": {
               "raw": "{{base_url}}/api/v1/branches",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches"]
+              "path": ["api", "v1", "branches"],
+              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
             }
           }
         },
@@ -613,7 +668,8 @@
               "query": [
                 { "key": "from", "value": "2026-11-01" },
                 { "key": "to", "value": "2026-11-30" },
-                { "key": "period", "value": "daily" }
+                { "key": "period", "value": "daily" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
           }
@@ -630,7 +686,8 @@
                 { "key": "from", "value": "2026-01-01" },
                 { "key": "to", "value": "2026-12-31" },
                 { "key": "period", "value": "monthly" },
-                { "key": "branch_id", "value": "{{branch_id}}" }
+                { "key": "branch_id", "value": "{{branch_id}}" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
           }
@@ -669,7 +726,8 @@
                 { "key": "from", "value": "2026-11-01" },
                 { "key": "to", "value": "2026-11-30" },
                 { "key": "page", "value": "1" },
-                { "key": "limit", "value": "50" }
+                { "key": "limit", "value": "50" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
           }
@@ -701,7 +759,8 @@
               "query": [
                 { "key": "from", "value": "2026-11-01" },
                 { "key": "to", "value": "2026-11-30" },
-                { "key": "branch_id", "value": "{{branch_id}}" }
+                { "key": "branch_id", "value": "{{branch_id}}" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
           }
@@ -734,7 +793,8 @@
             "url": {
               "raw": "{{base_url}}/api/v1/notifications",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications"]
+              "path": ["api", "v1", "notifications"],
+              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
             }
           }
         },

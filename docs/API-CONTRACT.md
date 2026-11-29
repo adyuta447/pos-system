@@ -63,7 +63,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
       "token_type": "Bearer",
       "user": {
         "id": "01900000-0000-7000-8000-000000000002",
-        "umkm_id": "01900000-0000-7000-8000-000000000010",
+        "umkm_id": null,
         "branch_id": null,
         "name": "Budi Owner",
         "email": "owner@warung.id",
@@ -74,7 +74,8 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
     "status": 200
   }
   ```
-- **Errors:** `401` (kredensial salah), `403` (akun/UMKM/cabang nonaktif), `422` (validasi gagal).
+- **Catatan `umkm_id`:** Owner bisa memiliki banyak UMKM, sehingga `umkm_id` selalu `null` untuk `owner` (daftar UMKM-nya diambil lewat `GET /api/v1/umkms`). Untuk `branch_admin`, `umkm_id` berisi UMKM cabangnya. `superadmin` → `null`.
+- **Errors:** `401` (kredensial salah), `403` (akun/UMKM/cabang nonaktif), `422` (validasi gagal). Owner hanya dicek status akunnya (`is_active`); UMKM owner yang nonaktif tidak memblokir login.
 
 ### `POST /api/v1/auth/refresh`
 - **Auth:** Bearer (`superadmin`, `owner`, `branch_admin`)
@@ -106,7 +107,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
     "message": "Profile retrieved",
     "data": {
       "id": "01900000-0000-7000-8000-000000000002",
-      "umkm_id": "01900000-0000-7000-8000-000000000010",
+      "umkm_id": null,
       "branch_id": null,
       "name": "Budi Owner",
       "email": "owner@warung.id",
@@ -116,54 +117,73 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
     "status": 200
   }
   ```
+- Aturan `umkm_id` sama dengan login: `null` untuk `owner`, UMKM cabangnya untuk `branch_admin`.
 
 ---
 
 ## 3. UMKM & Cabang
 
-### 3.1 Superadmin (`/api/v1/admin/umkms`)
+**Model kepemilikan:** Superadmin hanya mendaftarkan akun owner. Owner membuat dan mengelola UMKM-nya sendiri, dan satu owner bisa memiliki banyak UMKM (`umkms.owner_id`). Setiap cabang milik tepat satu UMKM.
 
-#### `POST /api/v1/admin/umkms`
+**Aturan akses (404 kepemilikan):**
+- UMKM, cabang, atau data turunannya (staf, settings, langganan, lisensi, transaksi, notifikasi) yang bukan milik pemanggil → `404` (bukan `403`), agar keberadaan data tenant lain tidak bocor. Berlaku untuk `:id` di path, `umkm_id` di body, maupun query `?umkm_id=`.
+- Owner hanya mengakses UMKM yang `owner_id`-nya miliknya; `branch_admin` hanya cabang miliknya (`branch_id` dari JWT).
+- UMKM yang dinonaktifkan superadmin hilang dari akses owner: tidak muncul di `GET /api/v1/umkms` maupun list gabungan, dan `/branches/:id/*` atau `?umkm_id=` ke UMKM tersebut → `404`.
+- Endpoint list owner (`GET /branches`, `/transactions`, `/reports/summary`, `/attendances`, `/notifications`) menerima query **`umkm_id` opsional**: tanpa query → data gabungan semua UMKM milik owner; dengan query → hanya UMKM tersebut (harus milik owner, selain itu `404`). Owner tanpa UMKM → `200` dengan list kosong. Untuk `branch_admin`, query `umkm_id` diabaikan.
+
+### 3.1 Superadmin (`/api/v1/admin/owners`, `/api/v1/admin/umkms`)
+
+#### `POST /api/v1/admin/owners`
 - **Auth:** Bearer (`superadmin`)
-- **Request:**
+- **Request:** (`password` minimal 6 karakter)
   ```json
-  {
-    "name": "Warung Maju Jaya",
-    "phone": "08123456789",
-    "address": "Jl. Merdeka No. 10, Jakarta",
-    "owner_name": "Budi Santoso",
-    "owner_email": "budi@warungmaju.id",
-    "owner_password": "secret123"
-  }
+  { "name": "Budi Santoso", "email": "budi@warungmaju.id", "password": "secret123" }
   ```
 - **201 Created:**
   ```json
   {
-    "message": "UMKM created",
+    "message": "Owner created",
     "data": {
-      "umkm": {
-        "id": "01900000-0000-7000-8000-000000000010",
-        "name": "Warung Maju Jaya",
-        "phone": "08123456789",
-        "address": "Jl. Merdeka No. 10, Jakarta",
-        "is_active": true
-      },
-      "owner_id": "01900000-0000-7000-8000-000000000002"
+      "id": "01900000-0000-7000-8000-000000000002",
+      "name": "Budi Santoso",
+      "email": "budi@warungmaju.id",
+      "role": "owner",
+      "is_active": true
     },
     "status": 201
   }
   ```
-- **Errors:** `409` (email owner sudah terdaftar).
+- **Errors:** `409` (email sudah terdaftar), `422` (validasi gagal).
+
+#### `GET /api/v1/admin/owners`
+- **Auth:** Bearer (`superadmin`)
+- **200 OK:**
+  ```json
+  {
+    "message": "Owners retrieved",
+    "data": [
+      {
+        "id": "01900000-0000-7000-8000-000000000002",
+        "name": "Budi Santoso",
+        "email": "budi@warungmaju.id",
+        "is_active": true,
+        "umkm_count": 2
+      }
+    ],
+    "status": 200
+  }
+  ```
 
 #### `GET /api/v1/admin/umkms`
 - **Auth:** Bearer (`superadmin`)
-- **200 OK:**
+- **200 OK:** (`owner_id` tidak disertakan bila UMKM belum punya owner)
   ```json
   {
     "message": "UMKMs retrieved",
     "data": [
       {
         "id": "01900000-0000-7000-8000-000000000010",
+        "owner_id": "01900000-0000-7000-8000-000000000002",
         "name": "Warung Maju Jaya",
         "phone": "08123456789",
         "address": "Jl. Merdeka No. 10, Jakarta",
@@ -187,16 +207,57 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 - **Auth:** Bearer (`superadmin`)
 - **Request:** `{ "is_active": false }`
 - **200 OK:** `{ "message": "UMKM status updated", "data": null, "status": 200 }`
+- UMKM nonaktif hilang dari akses owner (lihat aturan akses di atas); owner tetap bisa login dan memakai UMKM lain miliknya.
 
-### 3.2 Owner & Branch Admin (`/api/v1/umkm`, `/api/v1/branches`)
+### 3.2 Owner & Branch Admin (`/api/v1/umkms`, `/api/v1/umkm`, `/api/v1/branches`)
+
+#### `POST /api/v1/umkms`
+- **Auth:** Bearer (`owner`)
+- **Request:** (`name` wajib; `phone`, `address` opsional)
+  ```json
+  { "name": "Warung Maju Jaya", "phone": "08123456789", "address": "Jl. Merdeka No. 10, Jakarta" }
+  ```
+- **201 Created:** UMKM langsung aktif dengan `owner_id` = owner pemanggil.
+  ```json
+  {
+    "message": "UMKM created",
+    "data": {
+      "id": "01900000-0000-7000-8000-000000000010",
+      "owner_id": "01900000-0000-7000-8000-000000000002",
+      "name": "Warung Maju Jaya",
+      "phone": "08123456789",
+      "address": "Jl. Merdeka No. 10, Jakarta",
+      "is_active": true
+    },
+    "status": 201
+  }
+  ```
+- **Errors:** `422` (validasi gagal).
+
+#### `GET /api/v1/umkms`
+- **Auth:** Bearer (`owner`)
+- **200 OK:** Array of `UMKM` aktif milik owner (beserta `owner_id` dan `branch_count`) di dalam `data`; `[]` bila owner belum punya UMKM.
+
+#### `PATCH /api/v1/umkms/:id`
+- **Auth:** Bearer (`owner`)
+- **Request:** `{ "name": "...", "phone": "...", "address": "..." }` (semua field opsional; `name` bila dikirim tidak boleh kosong)
+- **200 OK:** Updated `UMKM` di dalam `data` (`"message": "UMKM updated"`).
+- **Errors:** `404` (UMKM bukan milik owner atau nonaktif), `422` (validasi gagal).
 
 #### `GET /api/v1/umkm`
-- **Auth:** Bearer (`owner`, `branch_admin`)
-- **200 OK:** Mengembalikan detail UMKM milik user dari JWT (`data` = `UMKM` object).
+- **Auth:** Bearer (`branch_admin`)
+- **200 OK:** Mengembalikan detail UMKM cabang milik `branch_admin` (`data` = `UMKM` object).
+- **Errors:** `400` untuk `owner` — owner memakai `GET /api/v1/umkms`:
+  ```json
+  { "message": "use GET /umkms", "data": null, "status": 400 }
+  ```
 
 #### `POST /api/v1/branches`
 - **Auth:** Bearer (`owner`)
-- **Request:** `{ "name": "Cabang Sudirman", "address": "Jl. Sudirman No. 5", "phone": "08129998887" }`
+- **Request:** (`umkm_id` wajib, UUID UMKM milik owner; `name` wajib)
+  ```json
+  { "umkm_id": "01900000-0000-7000-8000-000000000010", "name": "Cabang Sudirman", "address": "Jl. Sudirman No. 5", "phone": "08129998887" }
+  ```
 - **201 Created:**
   ```json
   {
@@ -212,13 +273,16 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
     "status": 201
   }
   ```
+- **Errors:** `404` (`umkm_id` bukan milik owner atau nonaktif), `422` (validasi gagal, termasuk `umkm_id` kosong/bukan UUID).
 
 #### `GET /api/v1/branches`
 - **Auth:** Bearer (`owner`)
+- **Query:** `?umkm_id=` (opsional; tanpa query → cabang dari semua UMKM milik owner)
 - **200 OK:** Array of `Branch` di dalam `data`.
+- **Errors:** `404` (`umkm_id` bukan milik owner).
 
 #### `PATCH /api/v1/branches/:id`
-- **Auth:** Bearer (`owner`)
+- **Auth:** Bearer (`owner`) — berlaku juga untuk seluruh `/branches/:id/*`: cabang harus milik salah satu UMKM owner, selain itu `404`.
 - **Request:** `{ "name": "...", "address": "...", "phone": "...", "is_active": true }` (semua field opsional)
 - **200 OK:** Updated `Branch` di dalam `data`.
 
@@ -302,6 +366,8 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 ### 4.2 Owner (`/api/v1/branches/:id/*`, `/api/v1/notifications`)
 
+Langganan dan lisensi tetap per cabang; cabang `:id` harus milik salah satu UMKM owner, selain itu `404`.
+
 #### `POST /api/v1/branches/:id/subscriptions`
 - **Auth:** Bearer (`owner`)
 - **Request:** `{ "payment_method": "BCA Transfer", "payment_proof_url": "https://...", "notes": "Bayar bulan Desember" }`
@@ -332,10 +398,12 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 #### `GET /api/v1/notifications`
 - **Auth:** Bearer (`owner`)
+- **Query:** `?umkm_id=` (opsional; tanpa query → notifikasi dari semua UMKM milik owner)
 - **200 OK:** Array of `Notification` di dalam `data`.
+- **Errors:** `404` (`umkm_id` bukan milik owner).
 
 #### `PATCH /api/v1/notifications/:id/read`
-- **Auth:** Bearer (`owner`)
+- **Auth:** Bearer (`owner`) — notifikasi harus milik salah satu UMKM owner, selain itu `404`.
 - **200 OK:** `{ "message": "Notification marked as read", "data": null, "status": 200 }`
 
 ---
@@ -344,7 +412,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 ### `GET /api/v1/transactions`
 - **Auth:** Bearer (`owner`, `branch_admin`) — untuk `branch_admin`, `branch_id` selalu diambil dari JWT (query `branch_id` diabaikan); token `branch_admin` tanpa cabang → `403`.
-- **Query:** `?page=1&limit=50&branch_id=&cashier_id=&payment_method=&status=&from=YYYY-MM-DD&to=YYYY-MM-DD`
+- **Query:** `?page=1&limit=50&umkm_id=&branch_id=&cashier_id=&payment_method=&status=&from=YYYY-MM-DD&to=YYYY-MM-DD` — `umkm_id` opsional untuk `owner` (tanpa query → semua UMKM milik owner; bukan milik → `404`).
 - **200 OK (Paginated):**
   ```json
   {
@@ -380,7 +448,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
   ```
 
 ### `GET /api/v1/transactions/:id`
-- **Auth:** Bearer (`owner`, `branch_admin`) — transaksi cabang lain → `404` untuk `branch_admin`.
+- **Auth:** Bearer (`owner`, `branch_admin`) — transaksi cabang lain → `404` untuk `branch_admin`; transaksi di luar UMKM milik owner → `404` untuk `owner`.
 - **200 OK:** Detail transaksi beserta array `items` (`product_id`, `product_name`, `price`, `qty`, `line_total`) di dalam `data`.
 
 ---
@@ -389,8 +457,8 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 ### `GET /api/v1/reports/summary`
 - **Auth:** Bearer (`owner`, `branch_admin`) — untuk `branch_admin`, `branch_id` selalu diambil dari JWT (query `branch_id` diabaikan); token `branch_admin` tanpa cabang → `403`.
-- **Query:** `?from=YYYY-MM-DD&to=YYYY-MM-DD&period=daily|monthly&branch_id=` (`from` & `to` wajib)
-- **200 OK:** Ringkasan agregat penjualan, jumlah transaksi, breakdown metode pembayaran, dan breakdown per cabang di dalam `data`.
+- **Query:** `?from=YYYY-MM-DD&to=YYYY-MM-DD&period=daily|monthly&umkm_id=&branch_id=` (`from` & `to` wajib; `umkm_id` opsional untuk `owner`: tanpa query → gabungan semua UMKM milik owner, bukan milik → `404`)
+- **200 OK:** Ringkasan agregat penjualan, jumlah transaksi, breakdown metode pembayaran, dan breakdown per cabang di dalam `data`. Owner tanpa UMKM → ringkasan kosong (array breakdown `[]`).
 
 ---
 
@@ -398,5 +466,5 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 ### `GET /api/v1/attendances`
 - **Auth:** Bearer (`owner`)
-- **Query:** `?from=YYYY-MM-DD&to=YYYY-MM-DD&branch_id=&staff_id=` (`from` & `to` wajib)
+- **Query:** `?from=YYYY-MM-DD&to=YYYY-MM-DD&umkm_id=&branch_id=&staff_id=` (`from` & `to` wajib; `umkm_id` opsional: tanpa query → semua UMKM milik owner, bukan milik → `404`)
 - **200 OK:** Array of `Attendance` (`id`, `branch_id`, `staff_id`, `business_date`, `clock_in_at`, `clock_out_at`) di dalam `data`.
