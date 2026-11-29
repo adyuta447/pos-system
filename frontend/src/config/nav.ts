@@ -22,7 +22,7 @@ export type PageId =
   | "reports"
   | "products"
   | "branches"
-  | "admins"
+  | "users"
   | "logs"
   | "settings";
 
@@ -46,37 +46,37 @@ export const NAV: NavGroup[] = [
         id: "overview",
         label: "Ringkasan",
         icon: LayoutDashboard,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
       {
         id: "transactions",
         label: "Transaksi",
         icon: Banknote,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
       {
         id: "incomes",
         label: "Pemasukan",
         icon: HandCoins,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
       {
         id: "expenses",
         label: "Pengeluaran",
         icon: Wallet,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
       {
         id: "reports",
         label: "Laporan Keuangan",
         icon: ChartColumn,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
       {
         id: "products",
         label: "Produk & Stok",
         icon: Package,
-        roles: ["superadmin", "owner", "branch_admin"],
+        roles: ["owner", "branch_admin"],
       },
     ],
   },
@@ -84,15 +84,15 @@ export const NAV: NavGroup[] = [
     title: "Manajemen Sistem",
     items: [
       {
-        id: "branches",
-        label: "Cabang & Lisensi",
-        icon: Building2,
+        id: "users",
+        label: "Manajemen Admin",
+        icon: ShieldCheck,
         roles: ["superadmin", "owner"],
       },
       {
-        id: "admins",
-        label: "Manajemen Admin",
-        icon: ShieldCheck,
+        id: "branches",
+        label: "Cabang & Lisensi",
+        icon: Building2,
         roles: ["superadmin", "owner"],
       },
       {
@@ -119,10 +119,35 @@ export const PAGE_TITLES: Record<PageId, string> = {
   reports: "Laporan Pemasukan dan Pengeluaran",
   products: "Produk dan Stok",
   branches: "Manajemen Cabang dan Lisensi",
-  admins: "Manajemen Akun Admin",
+  users: "Manajemen Akun Admin",
   logs: "Log Aktivitas Sistem",
   settings: "Pengaturan Sistem",
 };
+
+const NAV_ITEMS = NAV.flatMap((g) => g.items);
+
+/** URL halaman: Ringkasan di "/", menu lain di "/<id>". */
+export function pathFor(id: PageId): string {
+  return id === "overview" ? "/" : `/${id}`;
+}
+
+/** Kebalikan pathFor; path yang tidak dikenal menghasilkan null. */
+export function pageIdFromPath(pathname: string): PageId | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return NAV_ITEMS.find((item) => pathFor(item.id) === path)?.id ?? null;
+}
+
+/** Hak akses halaman mengikuti daftar roles di NAV. */
+export function canAccess(role: UserRole, id: PageId): boolean {
+  return NAV_ITEMS.some((item) => item.id === id && item.roles.includes(role));
+}
+
+/** Halaman awal peran: menu pertama (urutan NAV) yang boleh dibuka. */
+export function homeFor(role: UserRole): PageId {
+  const item = NAV_ITEMS.find((i) => i.roles.includes(role));
+  if (!item) throw new Error(`no page for role ${role}`);
+  return item.id;
+}
 
 export const ROLE_META: Record<
   UserRole,

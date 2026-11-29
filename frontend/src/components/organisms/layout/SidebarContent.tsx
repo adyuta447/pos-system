@@ -1,15 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { UserCard } from "@/components/molecules/UserCard";
 import { WorkspaceSwitcher } from "@/components/molecules/WorkspaceSwitcher";
-import type { PageId, UserRole } from "@/config/nav";
+import { pathFor, type PageId, type UserRole } from "@/config/nav";
 import type { BranchItem } from "@/data/mock";
 import { useSidebarNav } from "@/hooks/useSidebarNav";
 import { cn } from "@/lib/cn";
 
 interface SidebarContentProps {
   activePage: PageId;
-  onNavigate: (page: PageId) => void;
   role: UserRole;
   onRoleChange: (role: UserRole) => void;
   branches: BranchItem[];
@@ -18,7 +18,7 @@ interface SidebarContentProps {
   onCloseMobile?: () => void;
 }
 
-export function SidebarContent({ activePage, onNavigate, role, onRoleChange, onCloseMobile, ...ws }: SidebarContentProps) {
+export function SidebarContent({ activePage, role, onRoleChange, onCloseMobile, ...ws }: SidebarContentProps) {
   const groups = useSidebarNav({ role });
 
   return (
@@ -33,12 +33,9 @@ export function SidebarContent({ activePage, onNavigate, role, onRoleChange, onC
                 const isActive = id === activePage;
                 return (
                   <li key={id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onNavigate(id);
-                        onCloseMobile?.();
-                      }}
+                    <Link
+                      href={pathFor(id)}
+                      onClick={onCloseMobile}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
                         "flex h-[32px] w-full cursor-pointer items-center gap-2.5 rounded-sm2 px-2.5 text-left text-[13.5px] font-medium transition-colors",
@@ -53,7 +50,7 @@ export function SidebarContent({ activePage, onNavigate, role, onRoleChange, onC
                         fill="none"
                       />
                       <span className="truncate">{label}</span>
-                    </button>
+                    </Link>
                   </li>
                 );
               })}
