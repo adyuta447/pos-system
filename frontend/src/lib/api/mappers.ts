@@ -172,3 +172,27 @@ export function toOwnerAccount(dto: OwnerDto): AdminAccount {
     lastLogin: "—",
   };
 }
+
+export type BranchAdminDto = {
+  id: string;
+  branch_id: string;
+  branch_name: string;
+  umkm_id: string;
+  name: string;
+  email: string;
+  is_active: boolean;
+};
+
+/** Admin cabang dari `GET /web-users` sebagai baris tabel Manajemen Admin milik owner. */
+export function toBranchAdminAccount(dto: BranchAdminDto): AdminAccount {
+  return {
+    id: dto.id,
+    name: dto.name,
+    email: dto.email,
+    role: "branch_admin",
+    branchId: dto.branch_id,
+    branchLabel: dto.branch_name,
+    status: dto.is_active ? "Aktif" : "Nonaktif",
+    lastLogin: "—",
+  };
+}

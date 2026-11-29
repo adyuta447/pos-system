@@ -1,5 +1,5 @@
 import { get, send, type PageMeta } from "./index";
-import type { BranchDto, LicenseDto, OwnerDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -16,6 +16,9 @@ export const createUmkm = async (body: { name: string; phone?: string; address?:
   (await send<UmkmDto>("post", "/umkms", body)).data;
 export const createBranch = async (body: { umkm_id: string; name: string; address?: string; phone?: string }) =>
   (await send<BranchDto>("post", "/branches", body)).data;
+export const listBranchAdmins = async () => (await get<BranchAdminDto[]>("/web-users")).data;
+export const createBranchAdmin = async (branchId: string, body: { name: string; email: string; password: string }) =>
+  (await send<{ id: string }>("post", `/branches/${branchId}/web-users`, body)).data;
 export const listOwners = async () => (await get<OwnerDto[]>("/admin/owners")).data;
 export const createOwner = async (body: { name: string; email: string; password: string }) =>
   (await send<OwnerDto>("post", "/admin/owners", body)).data;

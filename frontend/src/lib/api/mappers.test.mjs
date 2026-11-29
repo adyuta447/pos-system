@@ -121,3 +121,12 @@ test("toOwnerAccount: owner dari API jadi baris tabel admin", async () => {
   assert.equal(a.lastLogin, "—");
   assert.equal(toOwnerAccount({ id: "o-2", name: "X", email: "x@x.id", is_active: false, umkm_count: 0 }).status, "Nonaktif");
 });
+
+test("toBranchAdminAccount: admin cabang dari API jadi baris tabel admin", async () => {
+  const { toBranchAdminAccount } = await import(new URL("./mappers.ts", import.meta.url));
+  const a = toBranchAdminAccount({ id: "w-1", branch_id: "b-1", branch_name: "Cabang Sudirman", umkm_id: "m-1", name: "Siti", email: "siti@x.id", is_active: true });
+  assert.equal(a.role, "branch_admin");
+  assert.equal(a.branchId, "b-1");
+  assert.equal(a.branchLabel, "Cabang Sudirman");
+  assert.equal(a.status, "Aktif");
+});
