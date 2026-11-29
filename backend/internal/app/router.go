@@ -46,9 +46,9 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
 		licensing.NewModule(licensing.NewPGStore(pool), cfg.JWTSecret),
 		catalog.NewModule(),
-		pos.NewModule(pos.NewPGStore(pool), cfg.JWTSecret),
-		attendance.NewModule(attendance.NewPGStore(pool), cfg.JWTSecret),
-		reporting.NewModule(reporting.NewPGStore(pool), cfg.JWTSecret),
+		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
+		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),
+		reporting.NewModule(reporting.NewPGStore(pool), lookup, cfg.JWTSecret),
 	}
 
 	for _, m := range modules {

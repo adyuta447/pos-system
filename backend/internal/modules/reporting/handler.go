@@ -9,12 +9,13 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 const dateLayout = "2006-01-02"
 
 func writeStoreErr(c *gin.Context, err error) {
-	if errors.Is(err, ErrNotFound) {
+	if errors.Is(err, ErrNotFound) || errors.Is(err, tenancy.ErrNotFound) {
 		apiresp.Err(c, http.StatusNotFound, "Resource not found")
 		return
 	}
@@ -39,8 +40,20 @@ func (m *Module) handleSummary(c *gin.Context) {
 		apiresp.Err(c, http.StatusBadRequest, "period must be daily or monthly")
 		return
 	}
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	if len(ids) == 0 {
+		apiresp.OK(c, "Report summary retrieved", Summary{
+			From: from.Format(dateLayout), To: to.Format(dateLayout), Period: period,
+			PaymentMethods: []PaymentMethodTotal{}, Branches: []BranchTotal{}, Series: []SeriesPoint{},
+		})
+		return
+	}
 	sum, err := m.store.Summary(c.Request.Context(), SummaryFilter{
-		UMKMID:   claims.UMKMID,
+		UMKMIDs:  ids,
 		BranchID: scopedBranchID(c, claims),
 		From:     from.Format(dateLayout),
 		To:       to.Format(dateLayout),

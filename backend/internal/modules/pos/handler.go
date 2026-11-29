@@ -10,6 +10,7 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 const (
@@ -19,7 +20,7 @@ const (
 )
 
 func writeStoreErr(c *gin.Context, err error) {
-	if errors.Is(err, ErrNotFound) {
+	if errors.Is(err, ErrNotFound) || errors.Is(err, tenancy.ErrNotFound) {
 		apiresp.Err(c, http.StatusNotFound, "Resource not found")
 		return
 	}
@@ -43,9 +44,18 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 		apiresp.Err(c, http.StatusBadRequest, "page must be >= 1 and limit between 1 and 200")
 		return
 	}
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	if len(ids) == 0 {
+		apiresp.Paginated(c, "Transactions retrieved", []Transaction{}, page, limit, 0)
+		return
+	}
 
 	list, total, err := m.store.ListTransactions(c.Request.Context(), ListFilter{
-		UMKMID:        claims.UMKMID,
+		UMKMIDs:       ids,
 		BranchID:      scopedBranchID(c, claims),
 		CashierID:     c.Query("cashier_id"),
 		PaymentMethod: c.Query("payment_method"),
@@ -64,7 +74,11 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 
 func (m *Module) handleGetTransaction(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
-	t, err := m.store.GetTransaction(c.Request.Context(), claims.UMKMID, c.Param("id"))
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, "")
+	var t Transaction
+	if err == nil {
+		t, err = m.store.GetTransaction(c.Request.Context(), ids, c.Param("id"))
+	}
 	if err == nil && claims.Role == "branch_admin" && t.BranchID != claims.BranchID {
 		err = ErrNotFound
 	}

@@ -4,13 +4,24 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
+
+const (
+	m1 = "11111111-1111-1111-1111-111111111111"
+	m2 = "22222222-2222-2222-2222-222222222222"
+	m3 = "33333333-3333-3333-3333-333333333333"
+)
+
+// lookup: owner o-1 owns m1,m2; o-2 owns m3.
+var lookup = tenancy.FakeLookup{Owned: map[string][]string{"o-1": {m1, m2}, "o-2": {m3}}}
 
 type memStore struct {
 	got SummaryFilter
@@ -29,9 +40,9 @@ func TestSummaryValidationAndScope(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
-	NewModule(store, secret).RegisterRoutes(r.Group("/api/v1"))
+	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 
-	owner, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", UMKMID: "umkm-1", Role: "owner"}, time.Hour)
+	owner, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
 	admin, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"}, time.Hour)
 
 	for _, tc := range []struct {
@@ -45,6 +56,8 @@ func TestSummaryValidationAndScope(t *testing.T) {
 		{owner, "from=2026-11-30&to=2026-11-01", http.StatusBadRequest},
 		{owner, "from=2026-11-01&to=2026-11-30&period=weekly", http.StatusBadRequest},
 		{owner, "from=2026-11-01&to=2026-11-30&branch_id=foreign", http.StatusNotFound},
+		{owner, "from=2026-11-01&to=2026-11-30&umkm_id=" + m3, http.StatusNotFound},
+		{owner, "from=2026-11-01&to=2026-11-30&umkm_id=" + m2, http.StatusOK},
 		{admin, "from=2026-11-01&to=2026-11-30", http.StatusForbidden},
 	} {
 		rec := httptest.NewRecorder()
@@ -55,8 +68,8 @@ func TestSummaryValidationAndScope(t *testing.T) {
 			t.Fatalf("%s: expected %d, got %d: %s", tc.query, tc.want, rec.Code, rec.Body.String())
 		}
 	}
-	if store.got.UMKMID != "umkm-1" {
-		t.Fatalf("summary must be scoped to the caller's umkm, got %q", store.got.UMKMID)
+	if len(store.got.UMKMIDs) != 1 || store.got.UMKMIDs[0] != m2 {
+		t.Fatalf("summary must be narrowed to umkm_id, got %v", store.got.UMKMIDs)
 	}
 }
 
@@ -65,8 +78,8 @@ func TestSummaryBranchAdminForcedToOwnBranch(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
-	NewModule(store, secret).RegisterRoutes(r.Group("/api/v1"))
-	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", BranchID: "br-1", Role: "branch_admin"}, time.Hour)
+	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, BranchID: "br-1", Role: "branch_admin"}, time.Hour)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/reports/summary?from=2026-11-01&to=2026-11-30&branch_id=br-2", nil)
@@ -84,13 +97,44 @@ func TestSummaryBranchAdminWithoutBranchForbidden(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	secret := "test-secret"
 	r := gin.New()
-	NewModule(&memStore{}, secret).RegisterRoutes(r.Group("/api/v1"))
-	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: "umkm-1", Role: "branch_admin"}, time.Hour)
+	NewModule(&memStore{}, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, Role: "branch_admin"}, time.Hour)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/reports/summary?from=2026-11-01&to=2026-11-30", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	r.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d", rec.Code)
+	}
+}
+
+func TestSummaryOwnerSpansOwnedUMKMs(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	store := &memStore{}
+	r := gin.New()
+	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	get := func(userID string) *httptest.ResponseRecorder {
+		tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: userID, Role: "owner"}, time.Hour)
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/reports/summary?from=2026-11-01&to=2026-11-30", nil)
+		req.Header.Set("Authorization", "Bearer "+tok)
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := get("o-1"); rec.Code != http.StatusOK || len(store.got.UMKMIDs) != 2 || store.got.UMKMIDs[0] != m1 || store.got.UMKMIDs[1] != m2 {
+		t.Fatalf("owner summary must span owned UMKMs: %d %v", rec.Code, store.got.UMKMIDs)
+	}
+
+	store.got = SummaryFilter{}
+	rec := get("o-3")
+	if rec.Code != http.StatusOK || store.got.From != "" {
+		t.Fatalf("owner without UMKM: expected 200 without store call, got %d, %+v", rec.Code, store.got)
+	}
+	for _, want := range []string{`"revenue":0`, `"payment_methods":[]`, `"branches":[]`, `"series":[]`} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("empty summary missing %s: %s", want, rec.Body.String())
+		}
 	}
 }

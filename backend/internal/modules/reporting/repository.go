@@ -45,7 +45,7 @@ type Summary struct {
 
 // SummaryFilter selects completed transactions by business_date; BranchID is optional.
 type SummaryFilter struct {
-	UMKMID   string
+	UMKMIDs  []string
 	BranchID string
 	From     string // YYYY-MM-DD, inclusive
 	To       string // YYYY-MM-DD, inclusive
@@ -65,21 +65,21 @@ func NewPGStore(db *sql.DB) Store {
 	return &pgStore{db: db}
 }
 
-// Shared predicate for all summary queries: $1 umkm, $2 branch (” = all), $3 from, $4 to.
-const txScope = `t.umkm_id = $1 AND ($2 = '' OR t.branch_id::text = $2)
+// Shared predicate for all summary queries: $1 umkm ids, $2 branch (” = all), $3 from, $4 to.
+const txScope = `t.umkm_id = ANY($1) AND ($2 = '' OR t.branch_id::text = $2)
 	AND t.business_date BETWEEN $3::date AND $4::date
 	AND t.status = 'completed' AND t.deleted_at IS NULL`
 
 func (s *pgStore) Summary(ctx context.Context, f SummaryFilter) (Summary, error) {
 	out := Summary{From: f.From, To: f.To, Period: f.Period, PaymentMethods: []PaymentMethodTotal{}, Branches: []BranchTotal{}, Series: []SeriesPoint{}}
-	args := []any{f.UMKMID, f.BranchID, f.From, f.To}
+	args := []any{f.UMKMIDs, f.BranchID, f.From, f.To}
 
 	// Branch rows come first so a foreign or missing branch_id is a 404, and branches with no sales still show as zero.
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT b.id, b.name, COALESCE(SUM(t.total), 0), COUNT(t.id)
 		FROM branches b
 		LEFT JOIN transactions t ON t.branch_id = b.id AND `+txScope+`
-		WHERE b.umkm_id = $1 AND ($2 = '' OR b.id::text = $2) AND b.deleted_at IS NULL
+		WHERE b.umkm_id = ANY($1) AND ($2 = '' OR b.id::text = $2) AND b.deleted_at IS NULL
 		GROUP BY b.id, b.name, b.created_at
 		ORDER BY b.created_at ASC`, args...)
 	if err != nil {

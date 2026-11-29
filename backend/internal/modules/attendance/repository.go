@@ -21,7 +21,7 @@ type Attendance struct {
 
 // ListFilter selects shifts by business_date; BranchID and StaffID are optional.
 type ListFilter struct {
-	UMKMID   string
+	UMKMIDs  []string
 	BranchID string
 	StaffID  string
 	From     string // YYYY-MM-DD, inclusive
@@ -47,8 +47,8 @@ func (s *pgStore) ListAttendances(ctx context.Context, f ListFilter) ([]Attendan
 		FROM attendances a
 		JOIN branches b ON b.id = a.branch_id
 		JOIN branch_staff s ON s.id = a.staff_id
-		WHERE a.umkm_id = $1 AND a.business_date BETWEEN $2::date AND $3::date AND a.deleted_at IS NULL`
-	args := []any{f.UMKMID, f.From, f.To}
+		WHERE a.umkm_id = ANY($1) AND a.business_date BETWEEN $2::date AND $3::date AND a.deleted_at IS NULL`
+	args := []any{f.UMKMIDs, f.From, f.To}
 	if f.BranchID != "" {
 		args = append(args, f.BranchID)
 		q += fmt.Sprintf(" AND a.branch_id = $%d", len(args))

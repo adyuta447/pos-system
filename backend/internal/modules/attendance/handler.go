@@ -1,6 +1,7 @@
 package attendance
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/tenancy"
 )
 
 const dateLayout = "2006-01-02"
@@ -25,8 +27,21 @@ func (m *Module) handleListAttendances(c *gin.Context) {
 		apiresp.Err(c, http.StatusBadRequest, "to must not be before from")
 		return
 	}
+	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
+	if errors.Is(err, tenancy.ErrNotFound) {
+		apiresp.Err(c, http.StatusNotFound, "Resource not found")
+		return
+	}
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	if len(ids) == 0 {
+		apiresp.OK(c, "Attendances retrieved", []Attendance{})
+		return
+	}
 	list, err := m.store.ListAttendances(c.Request.Context(), ListFilter{
-		UMKMID:   claims.UMKMID,
+		UMKMIDs:  ids,
 		BranchID: c.Query("branch_id"),
 		StaffID:  c.Query("staff_id"),
 		From:     from.Format(dateLayout),

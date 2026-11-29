@@ -46,7 +46,7 @@ type Item struct {
 
 // ListFilter narrows the owner's transaction history; empty fields are ignored.
 type ListFilter struct {
-	UMKMID        string
+	UMKMIDs       []string
 	BranchID      string
 	CashierID     string
 	PaymentMethod string
@@ -60,7 +60,7 @@ type ListFilter struct {
 // Store defines persistence operations for the pos module.
 type Store interface {
 	ListTransactions(ctx context.Context, f ListFilter) ([]Transaction, int, error)
-	GetTransaction(ctx context.Context, umkmID, id string) (Transaction, error)
+	GetTransaction(ctx context.Context, umkmIDs []string, id string) (Transaction, error)
 }
 
 type pgStore struct {
@@ -90,8 +90,8 @@ func scanTransaction(row interface{ Scan(...any) error }) (Transaction, error) {
 }
 
 func (s *pgStore) ListTransactions(ctx context.Context, f ListFilter) ([]Transaction, int, error) {
-	where := ` WHERE t.umkm_id = $1 AND t.deleted_at IS NULL`
-	args := []any{f.UMKMID}
+	where := ` WHERE t.umkm_id = ANY($1) AND t.deleted_at IS NULL`
+	args := []any{f.UMKMIDs}
 	for _, c := range []struct{ expr, val string }{
 		{"t.branch_id = $%d", f.BranchID},
 		{"t.cashier_id = $%d", f.CashierID},
@@ -130,9 +130,9 @@ func (s *pgStore) ListTransactions(ctx context.Context, f ListFilter) ([]Transac
 	return out, total, rows.Err()
 }
 
-func (s *pgStore) GetTransaction(ctx context.Context, umkmID, id string) (Transaction, error) {
+func (s *pgStore) GetTransaction(ctx context.Context, umkmIDs []string, id string) (Transaction, error) {
 	t, err := scanTransaction(s.db.QueryRowContext(ctx,
-		txSelect+` WHERE t.id = $1 AND t.umkm_id = $2 AND t.deleted_at IS NULL`, id, umkmID))
+		txSelect+` WHERE t.id = $1 AND t.umkm_id = ANY($2) AND t.deleted_at IS NULL`, id, umkmIDs))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Transaction{}, ErrNotFound
 	}
