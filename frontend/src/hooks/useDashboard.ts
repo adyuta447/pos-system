@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { HeaderPeriod } from "@/components/molecules/DailyDatePill";
 import { PAGE_TITLES, ROLE_META, type PageId, type UserRole } from "@/config/nav";
 import { downloadCsv } from "@/lib/csv";
-import { scopeLabel } from "@/lib/scope";
+import { readStoredScope, scopeLabel, storeScope, validScope } from "@/lib/scope";
 import { useAdminStore } from "./store/useAdminStore";
 import { useAuditLog } from "./store/useAuditLog";
 import { useBranchStore } from "./store/useBranchStore";
@@ -14,7 +14,7 @@ import { useTxnStore } from "./store/useTxnStore";
 /** Seluruh state dashboard: peran, filter, dan data per modul. Halaman aktif datang dari URL. */
 export function useDashboard(activePage: PageId, initialRole: UserRole) {
   const [role, setRole] = useState<UserRole>(initialRole);
-  const [selectedBranchId, setSelectedBranchId] = useState<string>("all");
+  const [storedBranchId, setSelectedBranchId] = useState<string>(() => readStoredScope(initialRole));
   const [period, setPeriod] = useState<HeaderPeriod>("Harian");
   const [selectedDate, setSelectedDate] = useState<string>("27 Nov 2026");
 
@@ -25,6 +25,9 @@ export function useDashboard(activePage: PageId, initialRole: UserRole) {
   const cash = useCashStore({ appendLog });
   const productStore = useProductStore({ appendLog });
   const adminStore = useAdminStore({ appendLog, branches: branchStore.branches });
+  const selectedBranchId = validScope(branchStore.branches, storedBranchId);
+
+  useEffect(() => storeScope(role, selectedBranchId), [role, selectedBranchId]);
 
   const scope = role === "branch_admin" ? (ROLE_META.branch_admin.branchId ?? "cab-kemang") : selectedBranchId;
   const view = useDashboardScope({
@@ -39,8 +42,8 @@ export function useDashboard(activePage: PageId, initialRole: UserRole) {
 
   function changeRole(nextRole: UserRole) {
     setRole(nextRole);
-    // Superadmin memfilter per UMKM, owner per cabang: pilihan lama tidak berlaku lagi.
-    setSelectedBranchId("all");
+    // Superadmin memfilter per UMKM, owner per cabang: pakai filter terakhir milik peran itu.
+    setSelectedBranchId(readStoredScope(nextRole));
   }
 
   function exportCsv() {
