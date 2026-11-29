@@ -52,3 +52,21 @@ final movementsProvider = StreamProvider.family<List<StockMovementView>, String>
 
 /// Pre-launch: satu pengguna dengan akses penuh. v1.2: mapping role ke daftar permission.
 final permissionsProvider = Provider<Set<Permission>>((ref) => Permission.values.toSet());
+
+final bepRepositoryProvider = Provider<BepRepository>(
+  (ref) => LocalBepRepository(ref.watch(databaseProvider)),
+);
+
+/// Gas, minyak, dan listrik alat.
+final consumablesProvider = StreamProvider<List<ConsumableView>>(
+  (ref) => ref.watch(catalogRepositoryProvider).watchConsumables(),
+);
+
+final productCostProvider = StreamProvider.family<ProductCost, String>(
+  (ref, productId) => ref.watch(catalogRepositoryProvider).watchProductCost(productId),
+);
+
+/// Laporan BEP untuk bulan dari tanggal ini (pakai hari pertama bulan sebagai kunci).
+final monthReportProvider = StreamProvider.family<BepReport, DateTime>(
+  (ref, month) => ref.watch(bepRepositoryProvider).watchMonthReport(month),
+);
