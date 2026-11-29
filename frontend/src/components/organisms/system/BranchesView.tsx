@@ -12,15 +12,17 @@ interface BranchesViewProps {
   branches: BranchItem[];
   role: UserRole;
   onToggleLicense: (branchId: string) => void;
+  /** Nama UMKM yang tetap tampil walau belum punya cabang. */
+  umkmNames?: string[];
   /** Owner saja: membuat UMKM dan cabang baru. */
   onAddUmkm?: () => void;
   onAddBranch?: () => void;
 }
 
 /** Satu baris per UMKM; klik baris untuk membuka daftar cabangnya. */
-export function BranchesView({ branches, role, onToggleLicense, onAddUmkm, onAddBranch }: BranchesViewProps) {
+export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAddUmkm, onAddBranch }: BranchesViewProps) {
   const canManage = role === "superadmin";
-  const { groups, isOpen, toggle, copied, copyKey } = useBranchesView(branches);
+  const { groups, isOpen, toggle, copied, copyKey } = useBranchesView(branches, umkmNames);
   const columns = [
     { label: "UMKM / CABANG" },
     { label: "ADMIN" },
@@ -60,7 +62,7 @@ export function BranchesView({ branches, role, onToggleLicense, onAddUmkm, onAdd
         )}
         {groups.map((g) => {
           const open = isOpen(g.umkmName);
-          const panelId = `cabang-${g.branches[0].id}`;
+          const panelId = `cabang-${g.umkmName.replace(/\W+/g, "-")}`;
           return [
             <tr key={g.umkmName} className="h-[48px] border-b border-line-subtle hover:bg-hover">
               <td colSpan={colSpan} className="p-0">
@@ -82,6 +84,15 @@ export function BranchesView({ branches, role, onToggleLicense, onAddUmkm, onAdd
                 </button>
               </td>
             </tr>,
+            ...(open && g.branches.length === 0
+              ? [
+                  <tr key={`${g.umkmName}-kosong`} id={panelId} className="border-b border-line-subtle bg-sidebar">
+                    <td colSpan={colSpan} className="py-3 pr-4 pl-10 text-[12px] text-ink-2">
+                      Belum ada cabang di UMKM ini.
+                    </td>
+                  </tr>,
+                ]
+              : []),
             ...(open
               ? g.branches.map((b, i) => (
                   <tr

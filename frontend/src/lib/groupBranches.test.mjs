@@ -16,3 +16,11 @@ test("groups branches by UMKM in first-seen order with status counts", () => {
 test("empty input gives no groups", () => {
   assert.deepEqual(groupBranchesByUmkm([]), []);
 });
+
+test("UMKM tanpa cabang tetap jadi grup kosong", () => {
+  const groups = groupBranchesByUmkm([b("a", "Kopi", "Aktif")], ["Kopi", "Toko Baru"]);
+  assert.deepEqual(groups.map((g) => [g.umkmName, g.branches.length, g.activeCount]), [
+    ["Kopi", 1, 1],
+    ["Toko Baru", 0, 0],
+  ]);
+});

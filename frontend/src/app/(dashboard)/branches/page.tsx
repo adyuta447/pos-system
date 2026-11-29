@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { LoadState } from "@/components/molecules/LoadState";
 import { BranchFormDialog, type BranchFormValues } from "@/components/organisms/system/BranchFormDialog";
 import { BranchesView } from "@/components/organisms/system/BranchesView";
@@ -12,6 +12,7 @@ export default function BranchesPage() {
   const { branchStore, role } = useDashboardContext();
   const [dialog, setDialog] = useState<"umkm" | "branch" | null>(null);
   const isOwner = role === "owner";
+  const umkmNames = useMemo(() => branchStore.umkms.map((u) => u.name), [branchStore.umkms]);
 
   async function save(action: () => Promise<unknown>) {
     try {
@@ -27,6 +28,7 @@ export default function BranchesPage() {
     <LoadState loading={branchStore.loading} error={branchStore.error} onRetry={branchStore.reload}>
       <BranchesView
         branches={branchStore.branches}
+        umkmNames={umkmNames}
         role={role}
         onToggleLicense={branchStore.toggleLicense}
         onAddUmkm={isOwner ? () => setDialog("umkm") : undefined}

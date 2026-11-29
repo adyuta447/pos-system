@@ -3,8 +3,8 @@ import type { BranchItem } from "@/data/mock";
 import { groupBranchesByUmkm } from "@/lib/groupBranches";
 
 /** State tabel UMKM: baris yang dibuka dan umpan balik salin kunci lisensi. */
-export function useBranchesView(branches: BranchItem[]) {
-  const groups = useMemo(() => groupBranchesByUmkm(branches), [branches]);
+export function useBranchesView(branches: BranchItem[], umkmNames: string[] = []) {
+  const groups = useMemo(() => groupBranchesByUmkm(branches, umkmNames), [branches, umkmNames]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null);
 
