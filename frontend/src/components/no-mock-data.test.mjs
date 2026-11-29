@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 // Halaman yang tersambung ke API tidak boleh menampilkan data dari mock.ts (hanya tipe dan formatter).
-const REACHABLE = ["organisms/overview", "organisms/transactions", "organisms/system", "organisms/layout", "molecules"];
+const REACHABLE = ["organisms/admins", "organisms/overview", "organisms/transactions", "organisms/system", "organisms/layout", "molecules"];
 const ALLOWED = new Set(["formatRupiah", "formatRupiahOrDash", "SALES_CATEGORIES"]);
 const root = new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 

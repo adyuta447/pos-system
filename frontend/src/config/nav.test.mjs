@@ -26,7 +26,7 @@ test("canAccess follows NAV roles", () => {
 });
 
 test("homeFor is reachable for every role (no redirect loop)", () => {
-  assert.equal(homeFor("superadmin"), "branches");
+  assert.equal(homeFor("superadmin"), "users");
   assert.equal(homeFor("owner"), "overview");
   assert.equal(homeFor("branch_admin"), "overview");
   for (const role of ["superadmin", "owner", "branch_admin"]) assert.equal(canAccess(role, homeFor(role)), true);
@@ -34,10 +34,12 @@ test("homeFor is reachable for every role (no redirect loop)", () => {
 
 test("halaman tanpa API tidak bisa dibuka siapa pun", () => {
   for (const role of ["superadmin", "owner", "branch_admin"]) {
-    for (const id of ["incomes", "expenses", "products", "users", "logs"]) assert.equal(canAccess(role, id), false, `${role} ${id}`);
+    for (const id of ["incomes", "expenses", "products", "logs"]) assert.equal(canAccess(role, id), false, `${role} ${id}`);
   }
   assert.equal(canAccess("owner", "transactions"), true);
   assert.equal(canAccess("branch_admin", "reports"), true);
+  assert.equal(canAccess("superadmin", "users"), true);
+  assert.equal(canAccess("owner", "users"), true);
 });
 
 test("initialsOf mengambil dua huruf awal nama", async () => {

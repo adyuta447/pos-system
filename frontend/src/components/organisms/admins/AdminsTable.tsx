@@ -24,6 +24,13 @@ const COLUMNS = [
 export function AdminsTable({ admins, onToggleStatus, onEdit, onDelete }: AdminsTableProps) {
   return (
     <DataTable columns={COLUMNS} minWidth="min-w-[840px]">
+      {admins.length === 0 && (
+        <tr>
+          <td colSpan={COLUMNS.length} className="px-4 py-10 text-center text-ink-3">
+            Belum ada data
+          </td>
+        </tr>
+      )}
       {admins.map((a) => (
         <tr key={a.id} className="h-[48px] border-b border-line-subtle hover:bg-[#FAFAF8]">
           <td className="px-4">

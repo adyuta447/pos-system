@@ -93,7 +93,6 @@ export const NAV: NavGroup[] = [
         label: "Manajemen Admin",
         icon: ShieldCheck,
         roles: ["superadmin", "owner"],
-        available: false,
       },
       {
         id: "branches",
