@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 /// Pilihan tunggal bergaya pill, contoh Dine in / Take away / Delivery.
@@ -52,7 +53,7 @@ class PosSegmented extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: PosText.body.copyWith(
                         fontWeight: FontWeight.w500,
-                        color: i == selected ? PosColors.ink : PosColors.muted,
+                        color: i == selected ? context.brand : PosColors.muted,
                       ),
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 class PosNavItem {
@@ -19,7 +20,11 @@ class PosSidebar extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.footer,
+    this.logo,
   });
+
+  /// Logo toko di kotak atas; null = ikon toko.
+  final ImageProvider? logo;
   final List<PosNavItem> items;
   final List<PosNavItem> bottomItems;
 
@@ -39,10 +44,23 @@ class PosSidebar extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: PosColors.ink,
+              color: context.brand,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(LucideIcons.store, color: Colors.white, size: 24),
+            clipBehavior: Clip.antiAlias,
+            child: switch (logo) {
+              final img? => ColoredBox(
+                color: PosColors.surface,
+                child: Image(
+                  image: img,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Logo toko',
+                  errorBuilder: (_, _, _) =>
+                      Icon(LucideIcons.store, color: context.onBrand, size: 24),
+                ),
+              ),
+              null => Icon(LucideIcons.store, color: context.onBrand, size: 24),
+            },
           ),
           const SizedBox(height: 20),
           for (final (i, item) in items.indexed)
@@ -70,11 +88,11 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? Colors.white : PosColors.muted;
+    final color = active ? context.onBrand : PosColors.muted;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: Material(
-        color: active ? PosColors.ink : Colors.transparent,
+        color: active ? context.brand : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),

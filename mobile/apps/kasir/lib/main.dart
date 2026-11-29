@@ -24,17 +24,19 @@ class KasirApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Tunggu pengaturan pertama supaya redirect setup tidak berkedip.
     final ready = ref.watch(settingsProvider.select((s) => s.hasValue));
+    final brand = ref.watch(settingsProvider.select((s) => s.value?.brandColor));
+    final theme = posTheme(brand: brand == null ? null : Color(brand));
     if (!ready) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: posTheme(),
+        theme: theme,
         home: const Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
     return MaterialApp.router(
       title: 'Kasir',
       debugShowCheckedModeBanner: false,
-      theme: posTheme(),
+      theme: theme,
       scaffoldMessengerKey: messengerKey,
       routerConfig: ref.watch(routerProvider),
     );

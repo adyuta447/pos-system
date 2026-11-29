@@ -5,6 +5,7 @@ import '../atoms/pos_button.dart';
 import '../molecules/amount_key.dart';
 import '../molecules/pos_segmented.dart';
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 /// Input pembayaran Tunai (nominal cepat + keypad) atau QRIS konfirmasi manual.
@@ -150,10 +151,10 @@ class _QuickCash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? PosColors.ink : PosColors.surface,
+      color: selected ? context.brand : PosColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: selected ? PosColors.ink : PosColors.line),
+        side: BorderSide(color: selected ? context.brand : PosColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -166,7 +167,9 @@ class _QuickCash extends StatelessWidget {
               widthFactor: 1,
               child: Text(
                 label,
-                style: PosText.bodyStrong.copyWith(color: selected ? Colors.white : PosColors.ink),
+                style: PosText.bodyStrong.copyWith(
+                  color: selected ? context.onBrand : PosColors.ink,
+                ),
               ),
             ),
           ),

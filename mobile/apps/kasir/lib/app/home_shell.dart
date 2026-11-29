@@ -38,12 +38,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 PosNavItem(LucideIcons.history, 'Riwayat'),
                 PosNavItem(LucideIcons.wallet, 'Pengeluaran'),
                 PosNavItem(LucideIcons.package, 'Produk'),
+                PosNavItem(LucideIcons.chartLine, 'BEP'),
               ],
               bottomItems: const [PosNavItem(LucideIcons.settings, 'Pengaturan')],
               selected: widget.shell.currentIndex,
               onSelect: (i) =>
                   widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
-              footer: PosAvatar(name: s.userName, image: fileImage(s.userPhotoPath)),
+              logo: fileImage(s.logoPath),
+              // Belum ada foto pengguna: pakai logo toko, bukan inisial.
+              footer: PosAvatar(
+                name: s.userName,
+                image: fileImage(s.userPhotoPath) ?? fileImage(s.logoPath),
+              ),
             ),
             const VerticalDivider(width: 1),
             Expanded(child: widget.shell),

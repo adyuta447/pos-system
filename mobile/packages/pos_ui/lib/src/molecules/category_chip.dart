@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 class CategoryChip extends StatelessWidget {
@@ -18,10 +19,10 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : PosColors.ink;
+    final fg = selected ? context.onBrand : PosColors.ink;
     return Material(
-      color: selected ? PosColors.ink : PosColors.surface,
-      shape: StadiumBorder(side: BorderSide(color: selected ? PosColors.ink : PosColors.line)),
+      color: selected ? context.brand : PosColors.surface,
+      shape: StadiumBorder(side: BorderSide(color: selected ? context.brand : PosColors.line)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,

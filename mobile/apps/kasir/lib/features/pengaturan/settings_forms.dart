@@ -4,6 +4,8 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_printer/pos_printer.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import '../../app/brand_color.dart';
+import '../../app/format.dart';
 import '../../app/images.dart';
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
@@ -100,8 +102,14 @@ class StoreFields extends StatelessWidget {
               },
             ),
             hasImage: draft.logoPath != null,
-            onPicked: (path) => onChanged(draft.copyWith(logoPath: path)),
+            onPicked: (path) async {
+              onChanged(draft.copyWith(logoPath: path));
+              // Logo baru: warna merek ikut otomatis, tetap bisa diganti di bawah.
+              final color = await brandColorFromLogo(fileImage(path));
+              if (color != null) onChanged(draft.copyWith(logoPath: path, brandColor: color));
+            },
           ),
+        if (showLogo) BrandColorField(draft: draft, onChanged: onChanged),
         TextFormField(
           initialValue: draft.receiptHeader,
           decoration: const InputDecoration(labelText: 'Header struk (opsional)'),
@@ -210,6 +218,61 @@ class TaxFields extends StatelessWidget {
             onChanged: (i) => set(tax.copyWith(inclusive: i == 1)),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Tarif listrik dan hari buka: dasar biaya listrik alat dan target BEP harian.
+class BepFields extends StatelessWidget {
+  const BepFields({super.key, required this.draft, required this.onChanged});
+  final StoreSettings draft;
+  final SettingsChanged onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      spacing: 16,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionTitle(
+          'Biaya & BEP',
+          subtitle: 'Dipakai untuk HPP listrik alat dan target penjualan harian',
+        ),
+        TextFormField(
+          initialValue: formatSen(draft.plnTariffSen),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [DecimalThousandsInputFormatter()],
+          decoration: const InputDecoration(
+            labelText: 'Tarif listrik PLN',
+            prefixText: 'Rp ',
+            suffixText: '/ kWh',
+            helperText: 'Lihat di tagihan atau struk token, mis. 1.444,70',
+          ),
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (v) => parseSen(v ?? '') == null ? 'Angka, maks 2 desimal (koma)' : null,
+          onChanged: (v) {
+            if (parseSen(v) case final sen?) onChanged(draft.copyWith(plnTariffSen: sen));
+          },
+        ),
+        TextFormField(
+          initialValue: '${draft.daysOpenPerMonth}',
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Hari buka per bulan',
+            suffixText: 'hari',
+            helperText: 'BEP bulanan dibagi angka ini menjadi target harian',
+          ),
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: (v) {
+            final n = int.tryParse(v ?? '');
+            return n == null || n < 1 || n > 31 ? 'Isi 1–31' : null;
+          },
+          onChanged: (v) {
+            final n = int.tryParse(v);
+            if (n != null && n >= 1 && n <= 31) onChanged(draft.copyWith(daysOpenPerMonth: n));
+          },
+        ),
       ],
     );
   }
@@ -410,6 +473,106 @@ class _SwitchRow extends StatelessWidget {
             ),
             Switch(value: value, onChanged: onChanged),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Warna merek untuk aksen app dan Excel: otomatis dari logo atau pilih dari palet.
+class BrandColorField extends StatelessWidget {
+  const BrandColorField({super.key, required this.draft, required this.onChanged});
+  final StoreSettings draft;
+  final SettingsChanged onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = draft.brandColor;
+    final options = [
+      if (current != null && !brandPresets.any((p) => p.$2 == current)) ('Dari logo', current),
+      ...brandPresets,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Warna merek', style: PosText.body.copyWith(fontWeight: FontWeight.w500)),
+                  Text(
+                    'Tombol, menu aktif, dan Excel ikut warna ini. Berlaku setelah disimpan.',
+                    style: PosText.caption,
+                  ),
+                ],
+              ),
+            ),
+            if (draft.logoPath != null)
+              PosButton.ghost(
+                label: 'Ambil dari logo',
+                icon: LucideIcons.pipette,
+                size: PosButtonSize.sm,
+                onPressed: () async {
+                  final color = await brandColorFromLogo(fileImage(draft.logoPath));
+                  if (color != null) onChanged(draft.copyWith(brandColor: color));
+                },
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (label, argb) in options)
+              _Swatch(
+                label: label,
+                color: Color(argb ?? PosColors.ink.toARGB32()),
+                selected: argb == current,
+                onTap: () => onChanged(draft.copyWith(brandColor: argb)),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: 'Warna $label',
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? PosColors.ink : PosColors.line, width: 2),
+            ),
+            child: selected ? Icon(LucideIcons.check, size: 18, color: onBrandColor(color)) : null,
+          ),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:pos_core/pos_core.dart';
 
 import '../atoms/price_text.dart';
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 /// Kartu produk di grid kasir, tanpa gambar. Produk stok 0 tidak bisa ditap.
@@ -23,7 +24,7 @@ class ProductTile extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: selected ? PosColors.ink : PosColors.line,
+          color: selected ? context.brand : PosColors.line,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -95,7 +96,7 @@ class _QtyDot extends StatelessWidget {
       margin: const EdgeInsets.only(left: 8),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: PosColors.ink, borderRadius: BorderRadius.circular(11)),
+      decoration: BoxDecoration(color: context.brand, borderRadius: BorderRadius.circular(11)),
       child: Text(
         '$qty',
         style: PosText.caption.copyWith(

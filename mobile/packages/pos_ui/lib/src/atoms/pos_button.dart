@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 enum PosButtonVariant { primary, secondary, danger, ghost }
@@ -77,11 +78,15 @@ class PosButton extends StatelessWidget {
     final filled = variant == PosButtonVariant.primary || variant == PosButtonVariant.danger;
     final style = TextButton.styleFrom(
       backgroundColor: switch (variant) {
-        PosButtonVariant.primary => PosColors.ink,
+        PosButtonVariant.primary => context.brand,
         PosButtonVariant.danger => PosColors.red,
         _ => Colors.transparent,
       },
-      foregroundColor: filled ? Colors.white : PosColors.ink,
+      foregroundColor: switch (variant) {
+        PosButtonVariant.primary => context.onBrand,
+        PosButtonVariant.danger => Colors.white,
+        _ => PosColors.ink,
+      },
       disabledBackgroundColor: filled ? PosColors.disabled : Colors.transparent,
       disabledForegroundColor: filled ? Colors.white : PosColors.disabled,
       side: variant == PosButtonVariant.secondary ? const BorderSide(color: PosColors.line) : null,
