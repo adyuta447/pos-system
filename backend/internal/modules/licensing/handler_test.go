@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -43,9 +44,10 @@ type memStore struct {
 	licenses      map[string]License
 	notifications map[string]Notification
 	notifUMKM     map[string]string
-	lastFilter    Filter   // last filter passed to ListLicenses
-	notifCalls    int      // number of ListNotifications calls
-	lastNotifIDs  []string // umkmIDs passed to the last ListNotifications call
+	lastFilter    Filter          // last filter passed to ListLicenses
+	notifCalls    int             // number of ListNotifications calls
+	lastNotifIDs  []string        // umkmIDs passed to the last ListNotifications call
+	inactive      map[string]bool // branch_id or umkm_id -> is_active = false
 }
 
 func newMemStore() *memStore {
@@ -55,7 +57,31 @@ func newMemStore() *memStore {
 		licenses:      map[string]License{},
 		notifications: map[string]Notification{},
 		notifUMKM:     map[string]string{},
+		inactive:      map[string]bool{},
 	}
+}
+
+func (m *memStore) FindLicenseForVerify(_ context.Context, key string) (VerifyRecord, error) {
+	for _, l := range m.licenses {
+		if l.LicenseKey == key {
+			return VerifyRecord{License: l, BranchName: "Cabang " + l.BranchID[len(l.BranchID)-1:], UMKMName: "UMKM " + l.UMKMID[:1],
+				BranchActive: !m.inactive[l.BranchID], UMKMActive: !m.inactive[l.UMKMID]}, nil
+		}
+	}
+	return VerifyRecord{}, ErrNotFound
+}
+
+func (m *memStore) MarkLicenseActivated(_ context.Context, licenseID string) error {
+	l, ok := m.licenses[licenseID]
+	if !ok {
+		return ErrNotFound
+	}
+	if l.ActivatedAt == nil {
+		t := now()
+		l.ActivatedAt = &t
+		m.licenses[licenseID] = l
+	}
+	return nil
 }
 
 func (m *memStore) CreateSubscription(_ context.Context, in CreateSubscriptionInput) (Subscription, error) {
@@ -560,5 +586,122 @@ func TestActiveUntilIgnoresExpiredAndRevoked(t *testing.T) {
 	}, now)
 	if got == nil || !got.Equal(soon) {
 		t.Fatalf("expected %v, got %v", soon, got)
+	}
+}
+
+const lic1 = "cccccccc-0000-0000-0000-000000000001"
+
+// issue signs a key for branch b1 expiring on exp and stores it as an active license.
+func issue(t *testing.T, store *memStore, id, exp string) string {
+	t.Helper()
+	key, err := licensekey.Sign(testKey(t), licensekey.Payload{LicenseID: id, BranchID: b1, Expires: exp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.licenses[id] = License{ID: id, UMKMID: m1, BranchID: b1, LicenseKey: key, Status: "active"}
+	return key
+}
+
+func verify(t *testing.T, r *gin.Engine, key string) (int, map[string]any) {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"license_key": key})
+	rec := do(t, r, "", http.MethodPost, "/api/v1/licenses/verify", string(body))
+	var env map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
+		t.Fatalf("bad JSON %q: %v", rec.Body.String(), err)
+	}
+	return rec.Code, env
+}
+
+func TestVerifyLicense(t *testing.T) {
+	r, store, _ := setup(t) // today is 2026-12-01 WIB
+	key := issue(t, store, lic1, "2026-12-31")
+
+	code, env := verify(t, r, key)
+	if code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %v", code, env)
+	}
+	data := env["data"].(map[string]any)
+	if data["branch_id"] != b1 || data["expires_at"] != "2026-12-31" || data["branch_name"] == "" || data["umkm_name"] == "" {
+		t.Fatalf("unexpected data: %v", data)
+	}
+	if store.licenses[lic1].ActivatedAt == nil {
+		t.Fatal("activated_at not set")
+	}
+
+	// Payload from another signed key with this key's signature: tampered.
+	other, _ := licensekey.Sign(testKey(t), licensekey.Payload{LicenseID: lic1, BranchID: b1, Expires: "2027-12-31"})
+	ka, ko := strings.Split(key, "."), strings.Split(other, ".")
+	tampered := ka[0] + "." + ko[1] + "." + ka[2]
+
+	unknown, _ := licensekey.Sign(testKey(t), licensekey.Payload{LicenseID: "cccccccc-0000-0000-0000-000000000009", BranchID: b1, Expires: "2026-12-31"})
+
+	for name, k := range map[string]string{"tampered": tampered, "unknown": unknown, "empty": "", "garbage": "POS1.x.y"} {
+		code, env := verify(t, r, k)
+		if code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" {
+			t.Errorf("%s: expected 422 Invalid license key, got %d %v", name, code, env["message"])
+		}
+	}
+}
+
+func TestVerifyLicenseRejections(t *testing.T) {
+	cases := []struct {
+		name, exp, want string
+		prep            func(*memStore)
+	}{
+		{"revoked", "2026-12-31", "License revoked", func(s *memStore) { l := s.licenses[lic1]; l.Status = "revoked"; s.licenses[lic1] = l }},
+		{"expires today", "2026-12-01", "License expired", func(*memStore) {}},
+		{"expired", "2026-11-15", "License expired", func(*memStore) {}},
+		{"branch inactive", "2026-12-31", "Branch inactive", func(s *memStore) { s.inactive[b1] = true }},
+		{"umkm inactive", "2026-12-31", "Branch inactive", func(s *memStore) { s.inactive[m1] = true }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r, store, _ := setup(t)
+			key := issue(t, store, lic1, tc.exp)
+			tc.prep(store)
+			code, env := verify(t, r, key)
+			if code != http.StatusForbidden || env["message"] != tc.want {
+				t.Fatalf("expected 403 %q, got %d %v", tc.want, code, env["message"])
+			}
+			if store.licenses[lic1].ActivatedAt != nil {
+				t.Fatal("rejected key must not be activated")
+			}
+		})
+	}
+}
+
+func TestVerifyRejectsBranchMismatch(t *testing.T) {
+	r, store, _ := setup(t)
+	key := issue(t, store, lic1, "2026-12-31")
+	l := store.licenses[lic1]
+	l.BranchID = b2
+	store.licenses[lic1] = l
+	if code, env := verify(t, r, key); code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" {
+		t.Fatalf("expected 422, got %d %v", code, env["message"])
+	}
+}
+
+func TestPublicKey(t *testing.T) {
+	r, _, _ := setup(t)
+	rec := do(t, r, "", http.MethodGet, "/api/v1/licenses/public-key", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body)
+	}
+	var env struct {
+		Data struct {
+			Algorithm string `json:"algorithm"`
+			PublicKey string `json:"public_key"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
+		t.Fatal(err)
+	}
+	pub, err := base64.StdEncoding.DecodeString(env.Data.PublicKey)
+	if err != nil || len(pub) != ed25519.PublicKeySize || env.Data.Algorithm != "ed25519" {
+		t.Fatalf("bad public key response: %+v (%v)", env.Data, err)
+	}
+	if !bytes.Equal(pub, testKey(t).Public().(ed25519.PublicKey)) {
+		t.Fatal("public key does not match the signing key")
 	}
 }

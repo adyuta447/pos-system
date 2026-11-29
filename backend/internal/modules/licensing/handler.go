@@ -1,6 +1,8 @@
 package licensing
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"errors"
 	"io/fs"
 	"log"
@@ -366,4 +368,60 @@ func (m *Module) handleMarkNotificationRead(c *gin.Context) {
 		return
 	}
 	apiresp.OK(c, "Notification marked as read", nil)
+}
+
+// --- Public (tablet) Handlers ---
+
+func (m *Module) handlePublicKey(c *gin.Context) {
+	pub := m.cfg.SigningKey.Public().(ed25519.PublicKey)
+	apiresp.OK(c, "Public key retrieved", gin.H{"algorithm": "ed25519", "public_key": base64.StdEncoding.EncodeToString(pub)})
+}
+
+// handleVerifyLicense unlocks a tablet. Expiry comes from the signed payload, never from the DB.
+func (m *Module) handleVerifyLicense(c *gin.Context) {
+	var req struct {
+		LicenseKey string `json:"license_key"`
+	}
+	if !apiresp.BindJSON(c, &req) {
+		return
+	}
+	key := strings.TrimSpace(req.LicenseKey)
+	p, err := licensekey.Verify(m.cfg.SigningKey.Public().(ed25519.PublicKey), key)
+	if err != nil {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "Invalid license key")
+		return
+	}
+	rec, err := m.store.FindLicenseForVerify(c.Request.Context(), key)
+	if errors.Is(err, ErrNotFound) || (err == nil && (rec.License.ID != p.LicenseID || rec.License.BranchID != p.BranchID)) {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "Invalid license key")
+		return
+	}
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	if rec.License.Status == "revoked" {
+		apiresp.Err(c, http.StatusForbidden, "License revoked")
+		return
+	}
+	exp, err := time.ParseInLocation(dateLayout, p.Expires, wib)
+	if err != nil {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "Invalid license key")
+		return
+	}
+	if !todayWIB().Before(exp) {
+		apiresp.Err(c, http.StatusForbidden, "License expired")
+		return
+	}
+	if !rec.BranchActive || !rec.UMKMActive {
+		apiresp.Err(c, http.StatusForbidden, "Branch inactive")
+		return
+	}
+	if err := m.store.MarkLicenseActivated(c.Request.Context(), rec.License.ID); err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "License verified", gin.H{
+		"branch_id": rec.License.BranchID, "branch_name": rec.BranchName, "umkm_name": rec.UMKMName, "expires_at": p.Expires,
+	})
 }

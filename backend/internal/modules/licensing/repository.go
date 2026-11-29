@@ -46,6 +46,13 @@ type License struct {
 	CreatedAt      time.Time  `json:"created_at"`
 }
 
+// VerifyRecord is a license plus the branch and UMKM state a tablet needs to unlock.
+type VerifyRecord struct {
+	License                  License
+	BranchName, UMKMName     string
+	BranchActive, UMKMActive bool
+}
+
 type Notification struct {
 	ID        string     `json:"id"`
 	BranchID  string     `json:"branch_id"`
@@ -58,7 +65,7 @@ type Notification struct {
 
 type CreateSubscriptionInput struct {
 	ID              string
-	UMKMID         string
+	UMKMID          string
 	BranchID        string
 	PaymentMethod   string
 	PaymentProofURL string
@@ -92,6 +99,10 @@ type Store interface {
 
 	ListLicenses(ctx context.Context, f Filter) ([]License, error)
 	RevokeLicense(ctx context.Context, id string) error
+	// FindLicenseForVerify returns ErrNotFound when no license has this key.
+	FindLicenseForVerify(ctx context.Context, key string) (VerifyRecord, error)
+	// MarkLicenseActivated sets activated_at on the license's first successful verification.
+	MarkLicenseActivated(ctx context.Context, licenseID string) error
 	// LatestExpiry returns the latest expires_at among the branch's non-revoked licenses, or nil when there is none.
 	LatestExpiry(ctx context.Context, branchID string) (*time.Time, error)
 
@@ -320,6 +331,33 @@ func (s *pgStore) RevokeLicense(ctx context.Context, id string) error {
 		return s.stateErr(ctx, tx, `SELECT EXISTS (SELECT 1 FROM branch_licenses WHERE id = $1 AND deleted_at IS NULL)`, id)
 	}
 	return tx.Commit()
+}
+
+func (s *pgStore) FindLicenseForVerify(ctx context.Context, key string) (VerifyRecord, error) {
+	var r VerifyRecord
+	l := &r.License
+	err := s.db.QueryRowContext(ctx, `
+		SELECT l.id, l.umkm_id, l.branch_id, l.subscription_transaction_id, l.license_key, l.status,
+			l.duration_days, l.activated_at, l.expires_at, l.created_at,
+			b.name, u.name, b.is_active AND b.deleted_at IS NULL, u.is_active AND u.deleted_at IS NULL
+		FROM branch_licenses l
+		JOIN branches b ON b.id = l.branch_id
+		JOIN umkms u ON u.id = l.umkm_id
+		WHERE l.license_key = $1 AND l.deleted_at IS NULL`, key,
+	).Scan(&l.ID, &l.UMKMID, &l.BranchID, &l.SubscriptionID, &l.LicenseKey, &l.Status,
+		&l.DurationDays, &l.ActivatedAt, &l.ExpiresAt, &l.CreatedAt,
+		&r.BranchName, &r.UMKMName, &r.BranchActive, &r.UMKMActive)
+	if errors.Is(err, sql.ErrNoRows) {
+		return VerifyRecord{}, ErrNotFound
+	}
+	return r, err
+}
+
+func (s *pgStore) MarkLicenseActivated(ctx context.Context, licenseID string) error {
+	_, err := s.db.ExecContext(ctx, `
+		UPDATE branch_licenses SET activated_at = now(), updated_at = now()
+		WHERE id = $1 AND activated_at IS NULL AND deleted_at IS NULL`, licenseID)
+	return err
 }
 
 func (s *pgStore) LatestExpiry(ctx context.Context, branchID string) (*time.Time, error) {

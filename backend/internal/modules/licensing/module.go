@@ -49,5 +49,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	owner.GET("/notifications", m.handleListNotifications)
 	owner.PATCH("/notifications/:id/read", m.handleMarkNotificationRead)
 
+	// Public tablet routes: no auth, the signed key is the credential.
+	rg.GET("/licenses/public-key", m.handlePublicKey)
+	rg.POST("/licenses/verify", m.handleVerifyLicense)
+
 	rg.GET("/subscriptions/:id/proof", authMW, authctx.RequireRole("owner", "superadmin"), m.handleDownloadProof)
 }
