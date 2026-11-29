@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
+import '../kasir/delivery_fields.dart';
 
 class RiwayatPage extends ConsumerStatefulWidget {
   const RiwayatPage({super.key});
@@ -243,6 +244,34 @@ class _Detail extends ConsumerWidget {
                   if (t.isVoid) const PosBadge('Void', tone: PosBadgeTone.danger),
                 ],
               ),
+              if (t.isDelivery) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        switch (t.deliveryFee) {
+                          final f? => 'Ongkir ${formatRupiah(f)}'
+                              '${t.deliveryCourier == null ? '' : ' · ${t.deliveryCourier}'}',
+                          null => 'Ongkir belum diisi',
+                        },
+                        style: PosText.caption.copyWith(
+                          color: t.deliveryFee == null ? PosColors.amber : null,
+                        ),
+                      ),
+                    ),
+                    if (!t.isVoid)
+                      PosButton.ghost(
+                        label: t.deliveryFee == null ? 'Isi ongkir' : 'Ubah',
+                        size: PosButtonSize.sm,
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => _DeliveryDialog(trx: t),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               if (t.isVoid && t.voidReason != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -306,6 +335,51 @@ class _Detail extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeliveryDialog extends ConsumerStatefulWidget {
+  const _DeliveryDialog({required this.trx});
+  final TransactionView trx;
+
+  @override
+  ConsumerState<_DeliveryDialog> createState() => _DeliveryDialogState();
+}
+
+class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
+  late int? _fee = widget.trx.deliveryFee;
+  late String? _courier = widget.trx.deliveryCourier;
+
+  @override
+  Widget build(BuildContext context) {
+    return PosFormDialog(
+      title: 'Ongkir ${widget.trx.receiptNo}',
+      body: DeliveryFields(
+        fee: _fee,
+        courier: _courier,
+        onChanged: (f, c) => setState(() {
+          _fee = f;
+          _courier = c;
+        }),
+      ),
+      actions: [
+        PosButton.secondary(
+          label: 'Batal',
+          size: PosButtonSize.md,
+          onPressed: () => Navigator.pop(context),
+        ),
+        PosButton.primary(
+          label: 'Simpan',
+          size: PosButtonSize.md,
+          onPressed: () async {
+            await ref
+                .read(transactionRepositoryProvider)
+                .setDelivery(widget.trx.id, fee: _fee, courier: _courier);
+            if (context.mounted) Navigator.pop(context);
+          },
         ),
       ],
     );

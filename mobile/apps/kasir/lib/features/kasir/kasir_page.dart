@@ -8,7 +8,9 @@ import '../../app/format.dart';
 import '../../app/images.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import '../laporan/laporan_bep_page.dart';
 import 'cart_controller.dart';
+import 'delivery_fields.dart';
 
 /// Layar kasir landscape: grid produk kiri, keranjang kanan.
 class KasirPage extends ConsumerStatefulWidget {
@@ -47,8 +49,13 @@ class _KasirHeader extends ConsumerWidget {
       title: s.storeName.isEmpty ? 'Kasir' : s.storeName,
       subtitle: formatDate(DateTime.now()),
       trailing: [
+        DailyBepCard(onTap: () => context.go('/laporan-bep')),
         SearchField(hint: 'Cari produk atau SKU…', onChanged: onSearch),
-        PosAvatar(name: s.userName, image: fileImage(s.userPhotoPath), radius: 18),
+        PosAvatar(
+          name: s.userName,
+          image: fileImage(s.userPhotoPath) ?? fileImage(s.logoPath),
+          radius: 18,
+        ),
       ],
     );
   }
@@ -191,6 +198,17 @@ class ConnectedCartPanel extends ConsumerWidget {
                 onChanged: (i) => notifier.setOrderType(orderTypes[i]),
               ),
             ),
+            if (cart.orderType == deliveryOrderType) ...[
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: DeliveryFields(
+                  fee: cart.deliveryFee,
+                  courier: cart.deliveryCourier,
+                  onChanged: notifier.setDelivery,
+                ),
+              ),
+            ],
           ],
         ),
       ),

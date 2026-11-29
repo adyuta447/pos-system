@@ -47,9 +47,15 @@ class CartController extends Notifier<Cart> {
   void remove(String productId) =>
       state = state.copyWith(items: [...state.items.where((i) => i.productId != productId)]);
 
-  void setOrderType(String type) => state = state.copyWith(orderType: type);
+  /// Ongkir hanya untuk delivery: pindah tipe pesanan membuang isinya.
+  void setOrderType(String type) => state = type == deliveryOrderType
+      ? state.copyWith(orderType: type)
+      : state.copyWith(orderType: type, deliveryFee: null, deliveryCourier: null);
 
-  void clear() => state = state.copyWith(items: const []);
+  void setDelivery(int? fee, String? courier) =>
+      state = state.copyWith(deliveryFee: fee, deliveryCourier: courier);
+
+  void clear() => state = state.copyWith(items: const [], deliveryFee: null, deliveryCourier: null);
 
   /// Dipanggil saat checkout ditolak karena stok tidak cukup.
   void markOutOfStock(String productId) => state = state.copyWith(
