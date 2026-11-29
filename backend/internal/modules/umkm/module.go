@@ -43,6 +43,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	umkms.GET("", m.handleListOwnUMKMs)
 	umkms.PATCH("/:id", m.handleUpdateOwnUMKM)
 
+	// Owner lists the branch admin accounts of all branches they own (?umkm_id= narrows).
+	rg.GET("/web-users", authMW, authctx.RequireRole("owner"), m.handleListBranchWebUsers)
+
 	// Owner & Branch Admin routes
 	branches := rg.Group("/branches", authMW)
 	ownerOnly := branches.Group("", authctx.RequireRole("owner"))

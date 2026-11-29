@@ -296,9 +296,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.branch && data.branch.id) {",
-                  "    pm.collectionVariables.set('branch_id', data.branch.id);",
+                  "  const res = pm.response.json();",
+                  "  if (res.data && res.data.id) {",
+                  "    pm.collectionVariables.set('branch_id', res.data.id);",
                   "  }",
                   "}"
                 ]
@@ -316,6 +316,34 @@
               "raw": "{{base_url}}/api/v1/branches",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "branches"]
+            }
+          }
+        },
+        {
+          "name": "Create Branch Admin (Owner)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warung.id\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
+            }
+          }
+        },
+        {
+          "name": "List Branch Admins (Owner)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/web-users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "web-users"],
+              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
             }
           }
         },

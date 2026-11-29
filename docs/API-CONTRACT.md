@@ -313,6 +313,30 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 - **Auth:** Bearer (`owner`)
 - **Request:** `{ "name": "Siti Admin", "email": "siti@warung.id", "password": "secret123" }`
 - **201 Created:** `{ "message": "Branch web user created", "data": { "id": "...", "role": "branch_admin" }, "status": 201 }`
+- **Errors:** `404` (cabang bukan milik owner atau UMKM-nya nonaktif), `409` (email sudah terdaftar), `422` (validasi gagal; `password` minimal 6 karakter).
+
+#### `GET /api/v1/web-users`
+- **Auth:** Bearer (`owner`)
+- **Query:** `?umkm_id=` (opsional; tanpa filter = admin cabang di semua UMKM milik owner, UMKM bukan milik owner → `404`)
+- **200 OK:**
+  ```json
+  {
+    "message": "Branch web users retrieved",
+    "data": [
+      {
+        "id": "...",
+        "branch_id": "...",
+        "branch_name": "Cabang Sudirman",
+        "umkm_id": "...",
+        "name": "Siti Admin",
+        "email": "siti@warung.id",
+        "is_active": true
+      }
+    ],
+    "status": 200
+  }
+  ```
+  Owner tanpa UMKM mendapat `"data": []`.
 
 #### `POST /api/v1/branches/:id/staff`
 - **Auth:** Bearer (`owner`)

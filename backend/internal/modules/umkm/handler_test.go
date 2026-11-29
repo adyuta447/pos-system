@@ -25,6 +25,7 @@ type memStore struct {
 	settings map[string]BranchSettings
 	staff    map[string]Staff
 	pins     map[string]bool
+	webUsers []BranchWebUser
 	seq      int
 }
 
@@ -181,7 +182,20 @@ func (m *memStore) CreateBranchWebUser(ctx context.Context, in CreateBranchWebUs
 		return "", ErrConflict
 	}
 	m.emails[in.Email] = true
-	return m.nextID("web"), nil
+	id := m.nextID("web")
+	b := m.branches[in.BranchID]
+	m.webUsers = append(m.webUsers, BranchWebUser{ID: id, BranchID: b.ID, BranchName: b.Name, UMKMID: b.UMKMID, Name: in.Name, Email: in.Email, IsActive: true})
+	return id, nil
+}
+
+func (m *memStore) ListBranchWebUsers(_ context.Context, umkmIDs []string) ([]BranchWebUser, error) {
+	out := []BranchWebUser{}
+	for _, w := range m.webUsers {
+		if slices.Contains(umkmIDs, w.UMKMID) {
+			out = append(out, w)
+		}
+	}
+	return out, nil
 }
 
 func (m *memStore) CreateStaff(ctx context.Context, in CreateStaffInput) (Staff, error) {
@@ -567,5 +581,36 @@ func TestOwnerUMKMListSendsZeroBranchCount(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"branch_count":0`) {
 		t.Fatalf(`expected "branch_count":0 in %s`, rec.Body.String())
+	}
+}
+
+func TestOwnerListsOwnBranchAdmins(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	ctx := context.Background()
+	b1, _ := store.CreateBranch(ctx, m1, "Cabang 1", "", "")
+	b3, _ := store.CreateBranch(ctx, m3, "Cabang 3", "", "")
+	_, _ = store.CreateBranchWebUser(ctx, CreateBranchWebUserInput{UMKMID: m1, BranchID: b1.ID, Name: "Siti", Email: "siti@a.id"})
+	_, _ = store.CreateBranchWebUser(ctx, CreateBranchWebUserInput{UMKMID: m3, BranchID: b3.ID, Name: "Rina", Email: "rina@b.id"})
+	ownerA := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+
+	rec := do(t, r, ownerA, http.MethodGet, "/api/v1/web-users", "")
+	var list []BranchWebUser
+	decodeData(t, rec, &list)
+	if rec.Code != http.StatusOK || len(list) != 1 || list[0].Email != "siti@a.id" || list[0].BranchName != "Cabang 1" {
+		t.Fatalf("expected only own branch admin, got %d %+v", rec.Code, list)
+	}
+	if rec := do(t, r, ownerA, http.MethodGet, "/api/v1/web-users?umkm_id="+m3, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("foreign umkm_id: expected 404, got %d", rec.Code)
+	}
+	noUMKM := tok(t, secret, authctx.Claims{UserID: "o-C", Role: "owner"})
+	rec = do(t, r, noUMKM, http.MethodGet, "/api/v1/web-users", "")
+	var raw json.RawMessage
+	decodeData(t, rec, &raw)
+	if rec.Code != http.StatusOK || string(raw) != "[]" {
+		t.Fatalf("owner without UMKM: expected 200 [], got %d %s", rec.Code, rec.Body.String())
+	}
+	admin := tok(t, secret, authctx.Claims{UserID: "a-1", Role: "branch_admin", UMKMID: m1, BranchID: b1.ID})
+	if rec := do(t, r, admin, http.MethodGet, "/api/v1/web-users", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("branch_admin: expected 403, got %d", rec.Code)
 	}
 }

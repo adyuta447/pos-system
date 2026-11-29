@@ -348,6 +348,19 @@ func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
 	apiresp.Created(c, "Branch web user created", gin.H{"id": id, "role": "branch_admin"})
 }
 
+func (m *Module) handleListBranchWebUsers(c *gin.Context) {
+	ids, ok := m.listScope(c, c.Query("umkm_id"))
+	if !ok {
+		return
+	}
+	list, err := m.store.ListBranchWebUsers(c.Request.Context(), ids)
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	apiresp.OK(c, "Branch web users retrieved", list)
+}
+
 func (m *Module) handleCreateStaff(c *gin.Context) {
 	umkmID, ok := m.branchUMKM(c)
 	if !ok {

@@ -68,6 +68,17 @@ type Staff struct {
 	IsActive bool   `json:"is_active"`
 }
 
+// BranchWebUser is a branch admin web account as listed for its owner.
+type BranchWebUser struct {
+	ID         string `json:"id"`
+	BranchID   string `json:"branch_id"`
+	BranchName string `json:"branch_name"`
+	UMKMID     string `json:"umkm_id"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	IsActive   bool   `json:"is_active"`
+}
+
 type CreateBranchWebUserInput struct {
 	UMKMID       string
 	BranchID     string
@@ -104,6 +115,7 @@ type Store interface {
 	UpsertBranchSettings(ctx context.Context, umkmID string, s BranchSettings) (BranchSettings, error)
 
 	CreateBranchWebUser(ctx context.Context, in CreateBranchWebUserInput) (string, error)
+	ListBranchWebUsers(ctx context.Context, umkmIDs []string) ([]BranchWebUser, error)
 	CreateStaff(ctx context.Context, in CreateStaffInput) (Staff, error)
 	ListStaff(ctx context.Context, umkmID, branchID string) ([]Staff, error)
 	UpdateStaff(ctx context.Context, umkmID, branchID, staffID, name, role string, isActive *bool) (Staff, error)
@@ -422,6 +434,28 @@ func (s *pgStore) CreateBranchWebUser(ctx context.Context, in CreateBranchWebUse
 		return "", ErrConflict
 	}
 	return id, err
+}
+
+func (s *pgStore) ListBranchWebUsers(ctx context.Context, umkmIDs []string) ([]BranchWebUser, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT u.id, u.branch_id, b.name, b.umkm_id, u.name, u.email, u.is_active
+		FROM web_users u
+		JOIN branches b ON b.id = u.branch_id AND b.deleted_at IS NULL
+		WHERE u.role = 'branch_admin' AND u.deleted_at IS NULL AND b.umkm_id = ANY($1)
+		ORDER BY u.created_at ASC`, umkmIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []BranchWebUser{}
+	for rows.Next() {
+		var w BranchWebUser
+		if err := rows.Scan(&w.ID, &w.BranchID, &w.BranchName, &w.UMKMID, &w.Name, &w.Email, &w.IsActive); err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
 }
 
 func (s *pgStore) CreateStaff(ctx context.Context, in CreateStaffInput) (Staff, error) {
