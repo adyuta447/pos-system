@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import '../../app/demo_seed.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'settings_forms.dart';
@@ -21,6 +23,7 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
 
   /// Naik saat perubahan dibatalkan, supaya field dibuat ulang dengan nilai tersimpan.
   var _rev = 0;
+  var _seeding = false;
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
@@ -28,6 +31,38 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
     if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Pengaturan disimpan')));
+    }
+  }
+
+  /// Debug saja: isi data contoh sebulan supaya laporan BEP bisa dicoba di database kosong.
+  Future<void> _seedDemo() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Isi data contoh 1 bulan?'),
+        content: const Text(
+          'Menambah 5 menu, bahan & resep, ~1.000 transaksi, dan pengeluaran '
+          'dari tanggal 1 sampai kemarin. Data lama tidak dihapus.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Isi')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _seeding = true);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Mengisi data contoh… tunggu sampai selesai.')),
+    );
+    try {
+      final n = await seedDemoMonth(ref.read(databaseProvider));
+      messenger.showSnackBar(SnackBar(content: Text('$n transaksi contoh ditambahkan.')));
+    } on StateError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _seeding = false);
     }
   }
 
@@ -44,6 +79,12 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
         title: 'Pengaturan',
         subtitle: dirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan',
         trailing: [
+          if (kDebugMode)
+            PosButton.ghost(
+              label: 'Data contoh',
+              size: PosButtonSize.sm,
+              onPressed: _seeding ? null : _seedDemo,
+            ),
           if (dirty)
             PosButton.ghost(
               label: 'Batalkan',
