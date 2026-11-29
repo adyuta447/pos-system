@@ -1,75 +1,81 @@
 "use client";
 
+import { PillLink } from "@/components/atoms/PillLink";
+import { Wordmark } from "@/components/atoms/Wordmark";
+import { LANDING_NAV } from "@/config/landing";
+import { useDisclosure } from "@/hooks/useDisclosure";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { buttonClass } from "@/components/atoms/Button";
-import { LANDING_NAV } from "@/config/landing";
-import { Wordmark } from "./Wordmark";
 
 export function LandingNavbar() {
-  const [open, setOpen] = useState(false);
+  const menu = useDisclosure();
 
   return (
-    <header className="sticky top-0 z-40 px-4 pt-4">
+    <header className="sticky top-0 z-40 px-4 pt-5 md:px-16">
       <nav
         aria-label="Navigasi utama"
-        className="mx-auto max-w-[1312px] rounded-tray border border-white bg-tray/90 p-[3px] shadow-[0_0_0_1px_var(--line-subtle),0_10px_28px_rgba(17,17,16,0.06)] backdrop-blur"
+        className="animate-pop-in mx-auto max-w-[1312px] rounded-[36px] border border-white/60 bg-white/40 px-4 shadow-lp-nav backdrop-blur-[10px] sm:px-6"
       >
-        <div className="flex h-14 items-center justify-between gap-2 rounded-card border border-line-subtle bg-card/95 px-3 sm:gap-4 sm:px-4">
-          <Link href="/" aria-label="POS UMKM, beranda">
-            <Wordmark />
-          </Link>
+        <div className="flex h-[72px] items-center gap-8">
+          <div className="flex flex-1">
+            <Link href="/" aria-label="Bayarin, beranda">
+              <Wordmark />
+            </Link>
+          </div>
 
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center gap-8 lg:flex">
             {LANDING_NAV.map((item) => (
               <li key={item.href}>
-                <a href={item.href} className="rounded-sm2 px-3 py-1.5 text-[13px] text-ink-2 hover:bg-hover hover:text-ink">
+                <a
+                  href={item.href}
+                  className="relative text-[16px] font-medium leading-[1.5] tracking-[-0.01em] text-lp-text after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-lp-text after:transition-transform after:duration-300 hover:after:scale-x-100"
+                >
                   {item.label}
                 </a>
               </li>
             ))}
           </ul>
 
-          <div className="flex items-center gap-2">
-            <Link href="/login" className={buttonClass({ variant: "ghost" }, "max-sm:hidden")}>
-              Masuk
-            </Link>
-            <Link href="/login" className={buttonClass({ variant: "dark" }, "whitespace-nowrap")}>
-              <span className="sm:hidden">Masuk</span>
-              <span className="hidden sm:inline">Coba sekarang</span>
-            </Link>
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <PillLink
+              href="/login"
+              className="max-sm:px-4 max-sm:py-2 max-sm:text-[14px]"
+            >
+              Mulai Sekarang
+            </PillLink>
             <button
               type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
+              onClick={menu.toggle}
+              aria-expanded={menu.isOpen}
               aria-controls="landing-menu"
-              aria-label={open ? "Tutup menu" : "Buka menu"}
-              className="grid size-9 cursor-pointer place-items-center rounded-ctrl text-ink-2 hover:bg-hover md:hidden"
+              aria-label={menu.isOpen ? "Tutup menu" : "Buka menu"}
+              className="grid size-10 cursor-pointer place-items-center rounded-full text-lp-text hover:bg-black/5 lg:hidden"
             >
-              {open ? <X className="size-4" /> : <Menu className="size-4" />}
+              {menu.isOpen ? (
+                <X className="size-5" />
+              ) : (
+                <Menu className="size-5" />
+              )}
             </button>
           </div>
         </div>
 
-        {open && (
-          <ul id="landing-menu" className="animate-pop-in space-y-0.5 px-2 pb-2 pt-2 md:hidden">
+        {menu.isOpen && (
+          <ul
+            id="landing-menu"
+            className="animate-pop-in space-y-1 pb-4 lg:hidden"
+          >
             {LANDING_NAV.map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-sm2 px-3 py-2 text-[14px] text-ink-2 hover:bg-hover hover:text-ink"
+                  onClick={menu.close}
+                  className="block rounded-2xl px-3 py-2 text-[16px] font-medium text-lp-text hover:bg-black/5"
                 >
                   {item.label}
                 </a>
               </li>
             ))}
-            <li>
-              <Link href="/login" className="block rounded-sm2 px-3 py-2 text-[14px] text-ink-2 hover:bg-hover hover:text-ink">
-                Masuk
-              </Link>
-            </li>
           </ul>
         )}
       </nav>

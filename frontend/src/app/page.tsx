@@ -1,33 +1,43 @@
-import type { Metadata } from "next";
 import { FaqSection } from "@/components/organisms/landing/FaqSection";
-import { FeatureRows } from "@/components/organisms/landing/FeatureRows";
+import { FeaturesSection } from "@/components/organisms/landing/FeaturesSection";
 import { Hero } from "@/components/organisms/landing/Hero";
+import { HeroBackdrop } from "@/components/organisms/landing/HeroBackdrop";
 import { LandingFooter } from "@/components/organisms/landing/LandingFooter";
 import { LandingNavbar } from "@/components/organisms/landing/LandingNavbar";
-import { PricingCalculator } from "@/components/organisms/landing/PricingCalculator";
-import { ServicesGrid } from "@/components/organisms/landing/ServicesGrid";
-import { SolutionTabs } from "@/components/organisms/landing/SolutionTabs";
-import { StepsSection } from "@/components/organisms/landing/StepsSection";
+import { PricingSection } from "@/components/organisms/landing/PricingSection";
+import { LandingMotion } from "@/components/organisms/landing/LandingMotion";
+import { ServicesSection } from "@/components/organisms/landing/ServicesSection";
+import { SolutionSection } from "@/components/organisms/landing/SolutionSection";
+import { SubscriptionSection } from "@/components/organisms/landing/SubscriptionSection";
+import { TestimonialSection } from "@/components/organisms/landing/TestimonialSection";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "POS UMKM Indonesia — Kasir, stok, dan laporan",
-  description: "Aplikasi kasir Cash dan QRIS, manajemen stok, dan dashboard multi-cabang untuk UMKM. Rp30.000 per cabang per bulan.",
+  title: "Bayarin — Kasir, Stok, dan Laporan untuk UMKM",
+  description:
+    "Aplikasi kasir Tunai dan QRIS, stok otomatis, dan dashboard multi-cabang untuk UMKM Indonesia.",
 };
 
+// Next.js mewajibkan default export untuk file page.
 export default function LandingPage() {
   return (
-    <div className="bg-app">
-      <LandingNavbar />
-      <main>
-        <Hero />
-        <SolutionTabs />
-        <ServicesGrid />
-        <FeatureRows />
-        <PricingCalculator />
-        <StepsSection />
-        <FaqSection />
-      </main>
-      <LandingFooter />
+    <div className="relative overflow-x-clip bg-white leading-normal">
+      <HeroBackdrop />
+      <LandingMotion />
+      <div className="relative">
+        <LandingNavbar />
+        <main>
+          <Hero />
+          <SolutionSection />
+          <ServicesSection />
+          <FeaturesSection />
+          <PricingSection />
+          <SubscriptionSection />
+          <TestimonialSection />
+          <FaqSection />
+        </main>
+        <LandingFooter />
+      </div>
     </div>
   );
 }

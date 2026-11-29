@@ -1,42 +1,51 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { buttonClass } from "@/components/atoms/Button";
-import { BUSINESS_TYPES } from "@/config/landing";
-import { HeroPreview } from "./HeroPreview";
-import { SectionHeading } from "./SectionHeading";
+import { LandingTag } from "@/components/atoms/LandingTag";
+import { PillLink } from "@/components/atoms/PillLink";
+import { ClientLogoMarquee } from "@/components/molecules/ClientLogoMarquee";
+import { CLIENT_LOGOS } from "@/config/landing";
+import Image from "next/image";
 
 export function Hero() {
   return (
-    <section className="px-4 pt-16 sm:pt-20">
-      <SectionHeading as="h1" tagline="POS untuk UMKM Indonesia" title="Kasir, stok, dan laporan dalam satu aplikasi">
-        Gantikan buku catatan dan rekap WhatsApp dengan kasir di tablet dan dashboard yang menghubungkan semua cabang.
-      </SectionHeading>
-
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/login" className={buttonClass({ variant: "dark", size: "lg" })}>
-          Coba sekarang
-          <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
-        </Link>
-        <a href="#harga" className={buttonClass({ variant: "outline", size: "lg" })}>
-          Lihat harga
-        </a>
-      </div>
-
-      <div className="mx-auto mt-14 max-w-[1055px] sm:mt-16">
-        <div className="tray !rounded-[24px] !p-2 sm:!p-3">
-          <HeroPreview />
+    <section className="flex flex-col items-center bg-gradient-to-b from-transparent to-tray">
+      <div className="flex w-full flex-col items-center px-4 py-16 md:px-16 md:py-20">
+        <div className="animate-page-in flex w-full max-w-[950px] flex-col items-center gap-8 text-center">
+          <div className="flex flex-col items-center gap-6">
+            <LandingTag icon="/landing/icon-bolt.svg">
+              POS untuk UMKM Indonesia
+            </LandingTag>
+            <h1 className="text-balance text-[44px] font-medium leading-[1.2] tracking-[-0.01em] text-lp-text sm:text-[64px] lg:text-[86px]">
+              Kasir, Stok, dan Laporan Usaha dalam Satu Aplikasi
+            </h1>
+            <p className="max-w-[600px] text-[16px] leading-[1.5] tracking-[-0.01em] text-lp-supporting">
+              Bayarin menggantikan buku catatan dan rekap WhatsApp dengan kasir
+              di tablet dan dashboard yang menghubungkan semua cabang Anda.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <PillLink href="/login">Coba Gratis</PillLink>
+            <PillLink href="/login" variant="outline">
+              Jadwalkan Demo
+            </PillLink>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto mt-12 max-w-[1312px] border-y border-line py-5">
-        <p className="label-mono text-center text-ink-3">Cocok untuk</p>
-        <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-          {BUSINESS_TYPES.map((b) => (
-            <li key={b} className="text-[15px] font-medium text-ink-2">
-              {b}
-            </li>
-          ))}
-        </ul>
+      <div className="animate-page-in w-full max-w-[1055px] px-4 [animation-delay:150ms]">
+        <div className="rounded-[20px] border-2 border-white bg-gradient-to-br from-switcher to-tray p-2.5 shadow-window sm:rounded-[32px] sm:p-5">
+          <Image
+            unoptimized
+            src="/landing/hero-dashboard.webp"
+            alt="Dashboard Bayarin: ringkasan penjualan seluruh cabang"
+            width={2880}
+            height={1920}
+            priority
+            className="h-auto w-full rounded-[12px] sm:rounded-[20px]"
+          />
+        </div>
+      </div>
+
+      <div className="w-full py-16 md:py-20">
+        <ClientLogoMarquee logos={CLIENT_LOGOS} />
       </div>
     </section>
   );

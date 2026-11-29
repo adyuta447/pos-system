@@ -1,57 +1,130 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { buttonClass } from "@/components/atoms/Button";
-import { LANDING_NAV } from "@/config/landing";
-import { Wordmark } from "./Wordmark";
+import { PillLink } from "@/components/atoms/PillLink";
+import { Wordmark } from "@/components/atoms/Wordmark";
+import {
+  FOOTER_QUICK_LINKS,
+  FOOTER_UTILITIES,
+  SOCIALS,
+} from "@/config/landing";
+import Image from "next/image";
+
+const LEGAL_LINKS = [
+  "Kebijakan Privasi",
+  "Syarat Layanan",
+  "Pengaturan Cookie",
+];
 
 export function LandingFooter() {
   return (
-    <footer className="px-4 pb-8">
-      <div className="tray mx-auto max-w-[1312px]">
-        <div className="flex flex-col items-start gap-6 rounded-card bg-ink p-8 sm:p-12 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="max-w-[560px] text-[32px] font-medium leading-[1.15] tracking-[-0.02em] text-white sm:text-[44px]">
-              Mulai catat penjualan dengan rapi hari ini
-            </h2>
-            <p className="mt-3 max-w-[480px] text-[16px] leading-[1.5] text-white/70">
-              Rp30.000 per cabang per bulan, semua fitur sudah termasuk.
-            </p>
-          </div>
-          <Link
-            href="/login"
-            className={buttonClass({ variant: "outline", size: "lg" }, "shrink-0 border-white hover:bg-white/90")}
-          >
-            Masuk ke dashboard
-            <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
-          </Link>
-        </div>
-      </div>
+    <footer
+      id="kontak"
+      className="relative overflow-hidden bg-lp-primary-light px-4 py-16 md:px-16 md:py-20"
+    >
+      <Image
+        src="/landing/footer-blur.svg"
+        alt=""
+        width={1671}
+        height={975}
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-[190px] h-auto w-[116%] max-w-none -translate-x-1/2 opacity-70 grayscale"
+      />
 
-      <div className="mx-auto mt-12 flex max-w-[1312px] flex-col gap-8 border-t border-line pt-8 md:flex-row md:items-start md:justify-between">
-        <div className="max-w-[320px]">
-          <Wordmark />
-          <p className="mt-3 text-[13px] leading-[1.5] text-ink-3">
-            Aplikasi kasir, stok, dan laporan keuangan untuk UMKM Indonesia.
-          </p>
+      <div className="relative mx-auto flex max-w-[1312px] flex-col gap-16">
+        <div className="flex flex-col gap-12 lg:flex-row lg:gap-16">
+          <div className="flex flex-1 flex-col gap-8">
+            <div className="flex h-14 items-center">
+              <Wordmark />
+            </div>
+            <div className="flex flex-col gap-6 leading-[1.5] text-lp-text">
+              <div className="flex flex-col gap-1">
+                <p className="text-[16px] font-medium tracking-[-0.01em]">
+                  Alamat:
+                </p>
+                <p className="text-[14px]">Jakarta, Indonesia</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <p className="text-[16px] font-medium tracking-[-0.01em]">
+                  Kontak:
+                </p>
+                <p className="text-[14px]">(021) 1234 5678</p>
+                <p className="text-[14px]">halo@bayarin.id</p>
+              </div>
+            </div>
+            <ul className="flex gap-1">
+              {SOCIALS.map((social) => (
+                <li key={social.label}>
+                  <a
+                    href="#"
+                    aria-label={social.label}
+                    className="grid size-10 place-items-center rounded-full transition hover:-translate-y-0.5 hover:bg-white"
+                  >
+                    <Image src={social.icon} alt="" width={24} height={24} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-1 gap-8">
+            <nav
+              aria-label="Tautan cepat"
+              className="flex flex-1 flex-col gap-4"
+            >
+              <p className="text-[16px] font-medium leading-[1.5] tracking-[-0.01em] text-lp-text">
+                Tautan Cepat
+              </p>
+              <ul>
+                {FOOTER_QUICK_LINKS.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      className="block py-2 text-[14px] leading-[1.5] text-lp-supporting transition-colors hover:text-lp-text"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="flex flex-1 flex-col gap-4">
+              <p className="text-[16px] font-medium leading-[1.5] tracking-[-0.01em] text-lp-text">
+                Lainnya
+              </p>
+              <ul>
+                {FOOTER_UTILITIES.map((item) => (
+                  <li
+                    key={item}
+                    className="py-2 text-[14px] leading-[1.5] text-lp-supporting"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-start gap-6 lg:w-[400px]">
+            <div className="flex flex-col gap-4 text-[16px] leading-[1.5] tracking-[-0.01em] text-lp-text">
+              <p className="font-medium">Terhubung dengan Kami</p>
+              <p className="text-lp-supporting">
+                Ceritakan kebutuhan usaha Anda, tim kami siap membantu
+                mencarikan solusi yang pas.
+              </p>
+            </div>
+            <PillLink href="/login">Jadwalkan Panggilan</PillLink>
+          </div>
         </div>
-        <nav aria-label="Tautan footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {LANDING_NAV.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} className="text-[13px] text-ink-2 hover:text-ink">
-                  {item.label}
-                </a>
+
+        <div className="flex flex-col gap-8 border-t border-lp-border pt-8 text-[14px] text-lp-text md:flex-row md:items-start md:justify-between">
+          <p className="leading-[1.5]">© 2026 Bayarin. Hak cipta dilindungi.</p>
+          <ul className="flex flex-wrap gap-6">
+            {LEGAL_LINKS.map((label) => (
+              <li key={label} className="underline">
+                {label}
               </li>
             ))}
-            <li>
-              <Link href="/login" className="text-[13px] text-ink-2 hover:text-ink">
-                Masuk
-              </Link>
-            </li>
           </ul>
-        </nav>
+        </div>
       </div>
-      <p className="mx-auto mt-8 max-w-[1312px] font-mono text-[12px] text-ink-4">© 2026 POS UMKM Indonesia</p>
     </footer>
   );
 }
