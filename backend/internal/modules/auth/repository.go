@@ -47,8 +47,8 @@ SELECT
 	u.password_hash,
 	u.role,
 	u.is_active,
-	COALESCE(m.is_active, true),
-	COALESCE(b.is_active, true)
+	CASE WHEN u.branch_id IS NULL THEN true ELSE COALESCE(m.is_active, false) END,
+	CASE WHEN u.branch_id IS NULL THEN true ELSE COALESCE(b.is_active, false) END
 FROM web_users u
 LEFT JOIN branches b ON b.id = u.branch_id AND b.deleted_at IS NULL
 LEFT JOIN umkms m ON m.id = b.umkm_id AND m.deleted_at IS NULL

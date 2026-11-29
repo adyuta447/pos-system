@@ -21,7 +21,7 @@ type UMKM struct {
 	Phone       string `json:"phone"`
 	Address     string `json:"address"`
 	IsActive    bool   `json:"is_active"`
-	BranchCount int    `json:"branch_count,omitempty"`
+	BranchCount int    `json:"branch_count"`
 }
 
 type Owner struct {

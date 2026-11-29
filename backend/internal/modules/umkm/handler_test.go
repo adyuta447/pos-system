@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -523,5 +524,48 @@ func TestSuperadminListUMKMBranches(t *testing.T) {
 		if rec.Code != want {
 			t.Fatalf("GET %s: expected %d, got %d", path, want, rec.Code)
 		}
+	}
+}
+
+func TestOwnerUMKMBlankName(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	store.umkms[m1] = UMKM{ID: m1, OwnerID: "o-A", Name: "A", IsActive: true}
+	ownerA := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, "/api/v1/umkms"},
+		{http.MethodPatch, "/api/v1/umkms/" + m1},
+	} {
+		rec := do(t, r, ownerA, tc.method, tc.path, `{"name":"   "}`)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%s blank name: expected 422, got %d: %s", tc.method, rec.Code, rec.Body.String())
+		}
+		var got struct {
+			Errors map[string][]string `json:"errors"`
+		}
+		decodeData(t, rec, &got)
+		if len(got.Errors["name"]) == 0 {
+			t.Fatalf("%s blank name: expected errors.name, got %s", tc.method, rec.Body.String())
+		}
+	}
+	if store.umkms[m1].Name != "A" {
+		t.Fatalf("blank PATCH changed name to %q", store.umkms[m1].Name)
+	}
+	if rec := do(t, r, ownerA, http.MethodPatch, "/api/v1/umkms/"+m1, `{"phone":"0812"}`); rec.Code != http.StatusOK {
+		t.Fatalf("PATCH without name: expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestOwnerUMKMListSendsZeroBranchCount(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	store.umkms[m1] = UMKM{ID: m1, OwnerID: "o-A", Name: "A", IsActive: true}
+	ownerA := tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"})
+
+	rec := do(t, r, ownerA, http.MethodGet, "/api/v1/umkms", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `"branch_count":0`) {
+		t.Fatalf(`expected "branch_count":0 in %s`, rec.Body.String())
 	}
 }

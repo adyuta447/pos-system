@@ -62,6 +62,19 @@ func trimPtr(s *string) *string {
 	return &t
 }
 
+// blankName writes apiresp's 422 envelope when a trimmed UMKM name is empty; binding tags do not trim.
+func blankName(c *gin.Context, name *string) bool {
+	if name == nil || strings.TrimSpace(*name) != "" {
+		return false
+	}
+	c.JSON(http.StatusUnprocessableEntity, apiresp.Envelope{
+		Message: "Validation failed",
+		Data:    gin.H{"errors": map[string][]string{"name": {"Field is required"}}},
+		Status:  http.StatusUnprocessableEntity,
+	})
+	return true
+}
+
 // --- Superadmin Handlers ---
 
 func (m *Module) handleCreateOwner(c *gin.Context) {
@@ -164,7 +177,7 @@ func (m *Module) handleCreateOwnUMKM(c *gin.Context) {
 		Phone   string `json:"phone"`
 		Address string `json:"address"`
 	}
-	if !apiresp.BindJSON(c, &req) {
+	if !apiresp.BindJSON(c, &req) || blankName(c, &req.Name) {
 		return
 	}
 	u, err := m.store.CreateUMKM(c.Request.Context(), claims.UserID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Phone), strings.TrimSpace(req.Address))
@@ -197,7 +210,7 @@ func (m *Module) handleUpdateOwnUMKM(c *gin.Context) {
 		Phone   *string `json:"phone"`
 		Address *string `json:"address"`
 	}
-	if !apiresp.BindJSON(c, &req) {
+	if !apiresp.BindJSON(c, &req) || blankName(c, req.Name) {
 		return
 	}
 	u, err := m.store.UpdateUMKM(c.Request.Context(), c.Param("id"), trimPtr(req.Name), trimPtr(req.Phone), trimPtr(req.Address))
