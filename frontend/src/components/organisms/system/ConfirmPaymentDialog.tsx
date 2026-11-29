@@ -82,7 +82,7 @@ export function ConfirmPaymentDialog({ payment, onClose, onDone }: ConfirmPaymen
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-3">
-        <FormField label="Berlaku sampai" htmlFor="konfirmasi-exp">
+        <FormField label="Tablet terkunci mulai tanggal" htmlFor="konfirmasi-exp">
           <TextInput id="konfirmasi-exp" type="date" required value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </FormField>
         <FormField label="Catatan" htmlFor="konfirmasi-catatan">

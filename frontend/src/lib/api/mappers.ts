@@ -211,6 +211,7 @@ export type PaymentDto = {
   created_at: string;
   license_key?: string;
   expires_at?: string;
+  license_status?: string;
 };
 
 export type Payment = {
@@ -228,6 +229,7 @@ export type Payment = {
   licenseKey: string;
   /** "30 Des 2026" atau "" */
   expiresAt: string;
+  licenseRevoked: boolean;
 };
 
 const PAYMENT_STATUS = { pending: "Menunggu", confirmed: "Dikonfirmasi", rejected: "Ditolak" } as const;
@@ -252,5 +254,6 @@ export function toPayment(dto: PaymentDto): Payment {
     submittedAt: wibDate(dto.created_at),
     licenseKey: dto.license_key ?? "",
     expiresAt: dto.expires_at ? wibDate(dto.expires_at) : "",
+    licenseRevoked: dto.license_status === "revoked",
   };
 }

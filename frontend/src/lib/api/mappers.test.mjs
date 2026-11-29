@@ -157,6 +157,13 @@ test("toPayment: confirmed qris dengan lisensi", () => {
   assert.equal(p.status, "Dikonfirmasi");
   assert.equal(p.licenseKey, "POS1.a.b");
   assert.equal(p.expiresAt, "30 Des 2026");
+  assert.equal(p.licenseRevoked, false);
+});
+
+test("toPayment: lisensi dicabut", () => {
+  const p = toPayment({ ...pay, status: "confirmed", license_key: "POS1.a.b", license_status: "revoked" });
+  assert.equal(p.licenseRevoked, true);
+  assert.equal(toPayment({ ...pay, status: "confirmed", license_key: "POS1.a.b", license_status: "active" }).licenseRevoked, false);
 });
 
 test("toPayment: rejected meneruskan notes", () => {

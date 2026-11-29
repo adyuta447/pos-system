@@ -36,14 +36,20 @@ export function PaymentHistoryDialog({ branch, onClose }: { branch: BranchItem; 
                 <>
                   <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-ink-2">{p.licenseKey}</span>
-                    <Button size="sm" variant="outline" onClick={() => copyKey(p)}>
-                      Salin
-                    </Button>
-                    <span role="status" className="text-[12px] text-ink-2">
-                      {copied?.id === p.id ? (copied.ok ? "Tersalin" : "Gagal menyalin") : ""}
-                    </span>
+                    {p.licenseRevoked ? (
+                      <span className="text-[12px] text-ink-2">Dicabut</span>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => copyKey(p)}>
+                          Salin
+                        </Button>
+                        <span role="status" className="text-[12px] text-ink-2">
+                          {copied?.id === p.id ? (copied.ok ? "Tersalin" : "Gagal menyalin") : ""}
+                        </span>
+                      </>
+                    )}
                   </div>
-                  {p.expiresAt && <p className="text-ink-2">Berlaku sampai {p.expiresAt}</p>}
+                  {p.expiresAt && <p className="text-ink-2">Terkunci mulai {p.expiresAt}</p>}
                 </>
               )}
             </li>
