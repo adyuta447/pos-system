@@ -29,6 +29,8 @@ type Subscription struct {
 	ConfirmedAt     *time.Time `json:"confirmed_at"`
 	Notes           string     `json:"notes"`
 	CreatedAt       time.Time  `json:"created_at"`
+	LicenseKey      string     `json:"license_key,omitempty"`
+	ExpiresAt       *time.Time `json:"expires_at,omitempty"`
 }
 
 type License struct {
@@ -63,6 +65,13 @@ type CreateSubscriptionInput struct {
 	Notes           string
 }
 
+// ConfirmInput carries a confirmed payment and the signed license issued for it.
+type ConfirmInput struct {
+	SubscriptionID, AdminID, Notes, LicenseID, LicenseKey string
+	ExpiresAt                                             time.Time
+	DurationDays                                          int
+}
+
 // Filter narrows list queries; empty fields are ignored.
 type Filter struct {
 	UMKMID   string
@@ -77,14 +86,14 @@ type Store interface {
 	HasPendingSubscription(ctx context.Context, branchID string) (bool, error)
 	// GetSubscription returns ErrNotFound when the subscription does not exist.
 	GetSubscription(ctx context.Context, id string) (Subscription, error)
-	// ConfirmSubscription marks a pending payment confirmed and issues its license key in one transaction.
-	ConfirmSubscription(ctx context.Context, id, adminID, notes, licenseKey string, durationDays int) (License, error)
+	// ConfirmSubscription marks a pending payment confirmed and stores its active license in one transaction.
+	ConfirmSubscription(ctx context.Context, in ConfirmInput) (License, error)
 	RejectSubscription(ctx context.Context, id, adminID, notes string) error
 
 	ListLicenses(ctx context.Context, f Filter) ([]License, error)
 	RevokeLicense(ctx context.Context, id string) error
-	// ActivateLicense uses an unused key of the branch and extends the branch's active period.
-	ActivateLicense(ctx context.Context, umkmID, branchID, licenseKey string) (License, error)
+	// LatestExpiry returns the latest expires_at among the branch's non-revoked licenses, or nil when there is none.
+	LatestExpiry(ctx context.Context, branchID string) (*time.Time, error)
 
 	ListNotifications(ctx context.Context, umkmIDs []string) ([]Notification, error)
 	MarkNotificationRead(ctx context.Context, umkmIDs []string, id string) error
@@ -157,16 +166,19 @@ func (s *pgStore) HasPendingSubscription(ctx context.Context, branchID string) (
 
 const subscriptionSelect = `
 		SELECT t.id, t.umkm_id, m.name, t.branch_id, b.name, t.amount, COALESCE(t.payment_method, ''),
-		       COALESCE(t.payment_proof_url, ''), t.status, t.confirmed_at, COALESCE(t.notes, ''), t.created_at
+		       COALESCE(t.payment_proof_url, ''), t.status, t.confirmed_at, COALESCE(t.notes, ''), t.created_at,
+		       COALESCE(l.license_key, ''), l.expires_at
 		FROM subscription_transactions t
 		JOIN umkms m ON m.id = t.umkm_id
 		JOIN branches b ON b.id = t.branch_id
+		LEFT JOIN branch_licenses l ON l.subscription_transaction_id = t.id AND l.deleted_at IS NULL
 		WHERE t.deleted_at IS NULL`
 
 func scanSubscription(row interface{ Scan(...any) error }) (Subscription, error) {
 	var sub Subscription
 	err := row.Scan(&sub.ID, &sub.UMKMID, &sub.UMKMName, &sub.BranchID, &sub.BranchName, &sub.Amount, &sub.PaymentMethod,
-		&sub.PaymentProofURL, &sub.Status, &sub.ConfirmedAt, &sub.Notes, &sub.CreatedAt)
+		&sub.PaymentProofURL, &sub.Status, &sub.ConfirmedAt, &sub.Notes, &sub.CreatedAt,
+		&sub.LicenseKey, &sub.ExpiresAt)
 	sub.HasProof = sub.PaymentProofURL != ""
 	return sub, err
 }
@@ -210,11 +222,7 @@ func applyFilter(q string, args []any, alias string, f Filter) (string, []any) {
 	return q, args
 }
 
-func (s *pgStore) ConfirmSubscription(ctx context.Context, id, adminID, notes, licenseKey string, durationDays int) (License, error) {
-	licenseID, err := newID()
-	if err != nil {
-		return License{}, err
-	}
+func (s *pgStore) ConfirmSubscription(ctx context.Context, in ConfirmInput) (License, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return License{}, err
@@ -227,20 +235,20 @@ func (s *pgStore) ConfirmSubscription(ctx context.Context, id, adminID, notes, l
 		SET status = 'confirmed', confirmed_by = $1, confirmed_at = now(), notes = COALESCE(NULLIF($2, ''), notes), updated_at = now()
 		WHERE id = $3 AND status = 'pending' AND deleted_at IS NULL
 		RETURNING umkm_id, branch_id`,
-		adminID, notes, id,
+		in.AdminID, in.Notes, in.SubscriptionID,
 	).Scan(&umkmID, &branchID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return License{}, s.stateErr(ctx, tx, `SELECT EXISTS (SELECT 1 FROM subscription_transactions WHERE id = $1 AND deleted_at IS NULL)`, id)
+		return License{}, s.stateErr(ctx, tx, `SELECT EXISTS (SELECT 1 FROM subscription_transactions WHERE id = $1 AND deleted_at IS NULL)`, in.SubscriptionID)
 	}
 	if err != nil {
 		return License{}, err
 	}
 
 	l, err := scanLicense(tx.QueryRowContext(ctx, `
-		INSERT INTO branch_licenses (id, umkm_id, branch_id, subscription_transaction_id, license_key, duration_days, issued_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO branch_licenses (id, umkm_id, branch_id, subscription_transaction_id, license_key, status, duration_days, expires_at, issued_by)
+		VALUES ($1, $2, $3, $4, $5, 'active', $6, $7, $8)
 		RETURNING `+licenseColumns,
-		licenseID, umkmID, branchID, id, licenseKey, durationDays, adminID,
+		in.LicenseID, umkmID, branchID, in.SubscriptionID, in.LicenseKey, in.DurationDays, in.ExpiresAt, in.AdminID,
 	))
 	if err != nil {
 		return License{}, err
@@ -314,46 +322,12 @@ func (s *pgStore) RevokeLicense(ctx context.Context, id string) error {
 	return tx.Commit()
 }
 
-func (s *pgStore) ActivateLicense(ctx context.Context, umkmID, branchID, licenseKey string) (License, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return License{}, err
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	// Lock the branch so two keys activated at once cannot both extend from the same expiry.
-	var locked string
-	err = tx.QueryRowContext(ctx,
-		`SELECT id FROM branches WHERE id = $1 AND umkm_id = $2 AND deleted_at IS NULL FOR UPDATE`,
-		branchID, umkmID,
-	).Scan(&locked)
-	if errors.Is(err, sql.ErrNoRows) {
-		return License{}, ErrNotFound
-	}
-	if err != nil {
-		return License{}, err
-	}
-
-	// The new period starts when the current one ends, so paying early never loses days.
-	l, err := scanLicense(tx.QueryRowContext(ctx, `
-		UPDATE branch_licenses
-		SET status = 'active', activated_at = now(), updated_at = now(),
-		    expires_at = GREATEST(now(), COALESCE((
-		        SELECT MAX(expires_at) FROM branch_licenses
-		        WHERE branch_id = $2 AND status = 'active' AND deleted_at IS NULL), now())) + make_interval(days => duration_days)
-		WHERE license_key = $1 AND branch_id = $2 AND status = 'unused' AND deleted_at IS NULL
-		RETURNING `+licenseColumns,
-		licenseKey, branchID,
-	))
-	if errors.Is(err, sql.ErrNoRows) {
-		return License{}, s.stateErr(ctx, tx,
-			`SELECT EXISTS (SELECT 1 FROM branch_licenses WHERE license_key = $1 AND branch_id = $2 AND deleted_at IS NULL)`,
-			licenseKey, branchID)
-	}
-	if err != nil {
-		return License{}, err
-	}
-	return l, tx.Commit()
+func (s *pgStore) LatestExpiry(ctx context.Context, branchID string) (*time.Time, error) {
+	var latest *time.Time
+	err := s.db.QueryRowContext(ctx, `
+		SELECT MAX(expires_at) FROM branch_licenses
+		WHERE branch_id = $1 AND status <> 'revoked' AND deleted_at IS NULL`, branchID).Scan(&latest)
+	return latest, err
 }
 
 func (s *pgStore) ListNotifications(ctx context.Context, umkmIDs []string) ([]Notification, error) {

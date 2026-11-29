@@ -35,6 +35,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	// Superadmin routes
 	admin := rg.Group("/admin", authMW, authctx.RequireRole("superadmin"))
 	admin.GET("/subscriptions", m.handleAdminListSubscriptions)
+	admin.GET("/subscriptions/:id/default-expiry", m.handleDefaultExpiry)
 	admin.PATCH("/subscriptions/:id/confirm", m.handleConfirmSubscription)
 	admin.PATCH("/subscriptions/:id/reject", m.handleRejectSubscription)
 	admin.GET("/licenses", m.handleAdminListLicenses)
@@ -45,7 +46,6 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	owner.POST("/branches/:id/subscriptions", m.handleCreateSubscription)
 	owner.GET("/branches/:id/subscriptions", m.handleListBranchSubscriptions)
 	owner.GET("/branches/:id/licenses", m.handleListBranchLicenses)
-	owner.POST("/branches/:id/licenses/activate", m.handleActivateLicense)
 	owner.GET("/notifications", m.handleListNotifications)
 	owner.PATCH("/notifications/:id/read", m.handleMarkNotificationRead)
 

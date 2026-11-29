@@ -1,8 +1,6 @@
 package licensing
 
 import (
-	"crypto/rand"
-	"encoding/base32"
 	"errors"
 	"io/fs"
 	"log"
@@ -15,21 +13,23 @@ import (
 
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/licensekey"
 	"pos-system/backend/internal/platform/tenancy"
 	"pos-system/backend/internal/platform/uploads"
 )
 
-const defaultDurationDays = 30
+// wib is Indonesia's western time zone (UTC+7, no DST); license dates are WIB calendar days.
+var wib = time.FixedZone("WIB", 7*60*60)
 
-// generateLicenseKey returns a random key such as "ABCD-EFGH-IJKL-MNOP" (80 bits).
-// shortcut: opaque key verified online only; switch to a provider-signed key (PRD: offline verification on tablet) when the tablet API is built.
-func generateLicenseKey() (string, error) {
-	b := make([]byte, 10)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	s := base32.StdEncoding.EncodeToString(b)
-	return s[0:4] + "-" + s[4:8] + "-" + s[8:12] + "-" + s[12:16], nil
+// now is the clock; tests replace it to pin "today".
+var now = time.Now
+
+const dateLayout = "2006-01-02"
+
+// todayWIB returns 00:00 WIB of the current WIB date.
+func todayWIB() time.Time {
+	y, mo, d := now().In(wib).Date()
+	return time.Date(y, mo, d, 0, 0, 0, 0, wib)
 }
 
 func writeStoreErr(c *gin.Context, err error) {
@@ -64,26 +64,69 @@ func (m *Module) handleAdminListSubscriptions(c *gin.Context) {
 func (m *Module) handleConfirmSubscription(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
 	var req struct {
-		DurationDays int    `json:"duration_days" binding:"omitempty,min=1,max=366"`
-		Notes        string `json:"notes"`
+		ExpiresAt string `json:"expires_at"`
+		Notes     string `json:"notes"`
 	}
 	if !apiresp.BindOptionalJSON(c, &req) {
 		return
 	}
-	if req.DurationDays == 0 {
-		req.DurationDays = defaultDurationDays
+	today := todayWIB()
+	exp, err := time.ParseInLocation(dateLayout, req.ExpiresAt, wib)
+	if err != nil || !exp.After(today) || exp.After(today.AddDate(0, 0, 366)) {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "expires_at must be a YYYY-MM-DD date after today and at most 366 days ahead")
+		return
 	}
-	key, err := generateLicenseKey()
+	sub, err := m.store.GetSubscription(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	licenseID, err := newID()
 	if err != nil {
 		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
 		return
 	}
-	l, err := m.store.ConfirmSubscription(c.Request.Context(), c.Param("id"), claims.UserID, strings.TrimSpace(req.Notes), key, req.DurationDays)
+	key, err := licensekey.Sign(m.cfg.SigningKey, licensekey.Payload{LicenseID: licenseID, BranchID: sub.BranchID, Expires: exp.Format(dateLayout)})
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	l, err := m.store.ConfirmSubscription(c.Request.Context(), ConfirmInput{
+		SubscriptionID: sub.ID,
+		AdminID:        claims.UserID,
+		Notes:          strings.TrimSpace(req.Notes),
+		LicenseID:      licenseID,
+		LicenseKey:     key,
+		ExpiresAt:      exp,
+		DurationDays:   int(exp.Sub(today).Hours() / 24), // fixed zone, so every day is 24h
+	})
 	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
 	apiresp.OK(c, "Subscription confirmed", l)
+}
+
+// handleDefaultExpiry suggests an expiry 30 days after the later of today and the branch's current paid period.
+func (m *Module) handleDefaultExpiry(c *gin.Context) {
+	sub, err := m.store.GetSubscription(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	latest, err := m.store.LatestExpiry(c.Request.Context(), sub.BranchID)
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	base := todayWIB()
+	if latest != nil {
+		y, mo, d := latest.In(wib).Date()
+		if l := time.Date(y, mo, d, 0, 0, 0, 0, wib); l.After(base) {
+			base = l
+		}
+	}
+	apiresp.OK(c, "Default expiry calculated", gin.H{"expires_at": base.AddDate(0, 0, 30).Format(dateLayout)})
 }
 
 func (m *Module) handleRejectSubscription(c *gin.Context) {
@@ -279,7 +322,7 @@ func (m *Module) handleListBranchLicenses(c *gin.Context) {
 		writeStoreErr(c, err)
 		return
 	}
-	apiresp.OK(c, "Licenses retrieved", gin.H{"licenses": list, "active_until": activeUntil(list, time.Now())})
+	apiresp.OK(c, "Licenses retrieved", gin.H{"licenses": list, "active_until": activeUntil(list, now())})
 }
 
 // activeUntil returns the end of the branch's paid period, or nil when it has none left.
@@ -291,25 +334,6 @@ func activeUntil(list []License, now time.Time) *time.Time {
 		}
 	}
 	return until
-}
-
-func (m *Module) handleActivateLicense(c *gin.Context) {
-	var req struct {
-		LicenseKey string `json:"license_key" binding:"required"`
-	}
-	if !apiresp.BindJSON(c, &req) {
-		return
-	}
-	umkmID, ok := m.branchUMKM(c)
-	if !ok {
-		return
-	}
-	l, err := m.store.ActivateLicense(c.Request.Context(), umkmID, c.Param("id"), strings.ToUpper(strings.TrimSpace(req.LicenseKey)))
-	if err != nil {
-		writeStoreErr(c, err)
-		return
-	}
-	apiresp.OK(c, "License activated", l)
 }
 
 func (m *Module) handleListNotifications(c *gin.Context) {

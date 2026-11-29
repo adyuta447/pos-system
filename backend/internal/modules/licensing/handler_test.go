@@ -3,14 +3,13 @@ package licensing
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
-	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +18,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/authctx"
+	"pos-system/backend/internal/platform/licensekey"
 	"pos-system/backend/internal/platform/tenancy"
 )
 
@@ -43,7 +43,6 @@ type memStore struct {
 	licenses      map[string]License
 	notifications map[string]Notification
 	notifUMKM     map[string]string
-	seq           int
 	lastFilter    Filter   // last filter passed to ListLicenses
 	notifCalls    int      // number of ListNotifications calls
 	lastNotifIDs  []string // umkmIDs passed to the last ListNotifications call
@@ -57,11 +56,6 @@ func newMemStore() *memStore {
 		notifications: map[string]Notification{},
 		notifUMKM:     map[string]string{},
 	}
-}
-
-func (m *memStore) nextID(prefix string) string {
-	m.seq++
-	return fmt.Sprintf("%s-%d", prefix, m.seq)
 }
 
 func (m *memStore) CreateSubscription(_ context.Context, in CreateSubscriptionInput) (Subscription, error) {
@@ -95,13 +89,19 @@ func (m *memStore) ListSubscriptions(_ context.Context, f Filter) ([]Subscriptio
 	out := []Subscription{}
 	for _, s := range m.subs {
 		if (f.UMKMID == "" || s.UMKMID == f.UMKMID) && (f.BranchID == "" || s.BranchID == f.BranchID) && (f.Status == "" || s.Status == f.Status) {
+			for _, l := range m.licenses { // mirrors the LEFT JOIN on branch_licenses
+				if l.SubscriptionID == s.ID {
+					s.LicenseKey, s.ExpiresAt = l.LicenseKey, l.ExpiresAt
+				}
+			}
 			out = append(out, s)
 		}
 	}
 	return out, nil
 }
 
-func (m *memStore) ConfirmSubscription(_ context.Context, id, _, _, licenseKey string, durationDays int) (License, error) {
+func (m *memStore) ConfirmSubscription(_ context.Context, in ConfirmInput) (License, error) {
+	id := in.SubscriptionID
 	s, ok := m.subs[id]
 	if !ok {
 		return License{}, ErrNotFound
@@ -111,9 +111,21 @@ func (m *memStore) ConfirmSubscription(_ context.Context, id, _, _, licenseKey s
 	}
 	s.Status = "confirmed"
 	m.subs[id] = s
-	l := License{ID: m.nextID("lic"), UMKMID: s.UMKMID, BranchID: s.BranchID, SubscriptionID: id, LicenseKey: licenseKey, Status: "unused", DurationDays: durationDays}
+	exp := in.ExpiresAt
+	l := License{ID: in.LicenseID, UMKMID: s.UMKMID, BranchID: s.BranchID, SubscriptionID: id, LicenseKey: in.LicenseKey,
+		Status: "active", DurationDays: in.DurationDays, ExpiresAt: &exp}
 	m.licenses[l.ID] = l
 	return l, nil
+}
+
+func (m *memStore) LatestExpiry(_ context.Context, branchID string) (*time.Time, error) {
+	var latest *time.Time
+	for _, l := range m.licenses {
+		if l.BranchID == branchID && l.Status != "revoked" && l.ExpiresAt != nil && (latest == nil || l.ExpiresAt.After(*latest)) {
+			latest = l.ExpiresAt
+		}
+	}
+	return latest, nil
 }
 
 func (m *memStore) RejectSubscription(_ context.Context, id, _, notes string) error {
@@ -153,26 +165,6 @@ func (m *memStore) RevokeLicense(_ context.Context, id string) error {
 	return nil
 }
 
-func (m *memStore) ActivateLicense(_ context.Context, umkmID, branchID, key string) (License, error) {
-	if m.branchUMKM[branchID] != umkmID {
-		return License{}, ErrNotFound
-	}
-	for id, l := range m.licenses {
-		if l.LicenseKey != key || l.BranchID != branchID {
-			continue
-		}
-		if l.Status != "unused" {
-			return License{}, ErrInvalidState
-		}
-		now := time.Now()
-		exp := now.AddDate(0, 0, l.DurationDays)
-		l.Status, l.ActivatedAt, l.ExpiresAt = "active", &now, &exp
-		m.licenses[id] = l
-		return l, nil
-	}
-	return License{}, ErrNotFound
-}
-
 func (m *memStore) ListNotifications(_ context.Context, umkmIDs []string) ([]Notification, error) {
 	m.notifCalls++
 	m.lastNotifIDs = umkmIDs
@@ -202,8 +194,26 @@ func setup(t *testing.T) (*gin.Engine, *memStore, string) {
 	secret := "test-secret"
 	store := newMemStore()
 	r := gin.New()
-	NewModule(store, lookup, secret, ModuleConfig{UploadDir: t.TempDir()}).RegisterRoutes(r.Group("/api/v1"))
+	NewModule(store, lookup, secret, ModuleConfig{UploadDir: t.TempDir(), SigningKey: testKey(t)}).RegisterRoutes(r.Group("/api/v1"))
+	pinToday(t)
 	return r, store, secret
+}
+
+func testKey(t *testing.T) ed25519.PrivateKey {
+	t.Helper()
+	k, err := licensekey.PrivateKeyFromSeed(licensekey.DevSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+// pinToday fixes the clock at 2026-11-30 20:00 UTC, which is already 2026-12-01 in WIB.
+func pinToday(t *testing.T) {
+	t.Helper()
+	orig := now
+	now = func() time.Time { return time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { now = orig })
 }
 
 var pngProof = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
@@ -331,8 +341,8 @@ func do(t *testing.T, r *gin.Engine, token, method, path, body string) *httptest
 	return rec
 }
 
-func TestSubscriptionToActivationFlow(t *testing.T) {
-	r, _, secret := setup(t)
+func TestSubscriptionConfirmFlow(t *testing.T) {
+	r, store, secret := setup(t)
 	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
 	admin := tok(t, secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"})
 
@@ -350,11 +360,20 @@ func TestSubscriptionToActivationFlow(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &sub)
 	confirmPath := "/api/v1/admin/subscriptions/" + sub.Data.ID + "/confirm"
 
-	// Owner cannot confirm -> 403; superadmin confirms with empty body -> 200 + key; confirm again -> 409
-	if rec := do(t, r, owner, http.MethodPatch, confirmPath, ""); rec.Code != http.StatusForbidden {
+	// Today in WIB is 2026-12-01 (see pinToday): valid range is 2026-12-02 .. 2027-12-02.
+	if rec := do(t, r, owner, http.MethodPatch, confirmPath, `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d", rec.Code)
 	}
-	rec = do(t, r, admin, http.MethodPatch, confirmPath, "")
+	for _, body := range []string{``, `{}`, `{"expires_at":"2026-12-01"}`, `{"expires_at":"2027-12-03"}`, `{"expires_at":"30-11-2026"}`} {
+		if rec := do(t, r, admin, http.MethodPatch, confirmPath, body); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("body %q: expected 422, got %d: %s", body, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/"+b2+"/confirm", `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown subscription: expected 404, got %d", rec.Code)
+	}
+
+	rec = do(t, r, admin, http.MethodPatch, confirmPath, `{"expires_at":"2026-12-31","notes":"ok"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
@@ -362,26 +381,38 @@ func TestSubscriptionToActivationFlow(t *testing.T) {
 		Data License `json:"data"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &confirmed)
-	if confirmed.Data.DurationDays != defaultDurationDays || confirmed.Data.Status != "unused" {
-		t.Fatalf("unexpected license: %+v", confirmed.Data)
+	l := confirmed.Data
+	if !strings.HasPrefix(l.LicenseKey, "POS1.") || l.Status != "active" || l.DurationDays != 30 || l.ActivatedAt != nil {
+		t.Fatalf("unexpected license: %+v", l)
 	}
-	if rec := do(t, r, admin, http.MethodPatch, confirmPath, ""); rec.Code != http.StatusConflict {
+	wantExp := time.Date(2026, 12, 31, 0, 0, 0, 0, wib)
+	if l.ExpiresAt == nil || !l.ExpiresAt.Equal(wantExp) {
+		t.Fatalf("expires_at: want %v, got %v", wantExp, l.ExpiresAt)
+	}
+	p, err := licensekey.Verify(testKey(t).Public().(ed25519.PublicKey), l.LicenseKey)
+	if err != nil || p.BranchID != b1 || p.Expires != "2026-12-31" || p.LicenseID != l.ID {
+		t.Fatalf("key payload %+v (err %v), license id %s", p, err, l.ID)
+	}
+	if store.licenses[l.ID].LicenseKey != l.LicenseKey {
+		t.Fatalf("license not stored under its id %q", l.ID)
+	}
+
+	if rec := do(t, r, admin, http.MethodPatch, confirmPath, `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 on double confirm, got %d", rec.Code)
 	}
 	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/"+sub.Data.ID+"/reject", `{"notes":"late"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 rejecting a confirmed payment, got %d", rec.Code)
 	}
 
-	// Owner activates: wrong key -> 404; lowercase key accepted -> 200; reuse -> 409
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/licenses/activate", `{"license_key":"AAAA-BBBB-CCCC-DDDD"}`); rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 for unknown key, got %d", rec.Code)
+	// Owner sees the key and expiry in the payment history.
+	rec = do(t, r, owner, http.MethodGet, "/api/v1/branches/"+b1+"/subscriptions", "")
+	var hist struct {
+		Data []Subscription `json:"data"`
 	}
-	body := fmt.Sprintf(`{"license_key":" %s "}`, bytes.ToLower([]byte(confirmed.Data.LicenseKey)))
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/licenses/activate", body); rec.Code != http.StatusOK {
-		t.Fatalf("expected 200 on activation, got %d: %s", rec.Code, rec.Body.String())
-	}
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/licenses/activate", body); rec.Code != http.StatusConflict {
-		t.Fatalf("expected 409 on reused key, got %d", rec.Code)
+	_ = json.Unmarshal(rec.Body.Bytes(), &hist)
+	if rec.Code != http.StatusOK || len(hist.Data) != 1 || hist.Data[0].LicenseKey != l.LicenseKey ||
+		hist.Data[0].ExpiresAt == nil || !hist.Data[0].ExpiresAt.Equal(wantExp) {
+		t.Fatalf("history missing key/expiry: %d %s", rec.Code, rec.Body.String())
 	}
 
 	// Branch licenses report the active period
@@ -393,7 +424,54 @@ func TestSubscriptionToActivationFlow(t *testing.T) {
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &listed)
 	if rec.Code != http.StatusOK || listed.Data.ActiveUntil == nil {
-		t.Fatalf("expected active_until after activation, got %d: %s", rec.Code, rec.Body.String())
+		t.Fatalf("expected active_until after confirmation, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// The owner activation route is gone.
+	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/licenses/activate", `{"license_key":"x"}`); rec.Code != http.StatusNotFound {
+		t.Fatalf("activate route: expected 404, got %d", rec.Code)
+	}
+}
+
+func TestDefaultExpiry(t *testing.T) {
+	r, store, secret := setup(t)
+	admin := tok(t, secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"})
+	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
+	const subID = "bbbbbbbb-0000-0000-0000-000000000001"
+	store.subs[subID] = Subscription{ID: subID, UMKMID: m1, BranchID: b1, Status: "pending"}
+	path := "/api/v1/admin/subscriptions/" + subID + "/default-expiry"
+
+	get := func() string {
+		t.Helper()
+		rec := do(t, r, admin, http.MethodGet, path, "")
+		var out struct {
+			Data struct {
+				ExpiresAt string `json:"expires_at"`
+			} `json:"data"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+		return out.Data.ExpiresAt
+	}
+
+	// Today in WIB is 2026-12-01.
+	if got := get(); got != "2026-12-31" {
+		t.Fatalf("no license: want 2026-12-31, got %q", got)
+	}
+	exp := time.Date(2026, 12, 11, 0, 0, 0, 0, wib)
+	revokedExp := time.Date(2027, 6, 1, 0, 0, 0, 0, wib)
+	store.licenses["cccccccc-0000-0000-0000-000000000001"] = License{BranchID: b1, Status: "active", ExpiresAt: &exp}
+	store.licenses["cccccccc-0000-0000-0000-000000000002"] = License{BranchID: b1, Status: "revoked", ExpiresAt: &revokedExp}
+	if got := get(); got != "2027-01-10" {
+		t.Fatalf("license until 2026-12-11: want 2027-01-10, got %q", got)
+	}
+	if rec := do(t, r, admin, http.MethodGet, "/api/v1/admin/subscriptions/"+b2+"/default-expiry", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown subscription: expected 404, got %d", rec.Code)
+	}
+	if rec := do(t, r, owner, http.MethodGet, path, ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("owner: expected 403, got %d", rec.Code)
 	}
 }
 
@@ -435,9 +513,6 @@ func TestBranchLicensesScopedByOwnership(t *testing.T) {
 			t.Fatalf("GET %s on foreign branch: expected 404, got %d", path, rec.Code)
 		}
 	}
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b3+"/licenses/activate", `{"license_key":"AAAA-BBBB-CCCC-DDDD"}`); rec.Code != http.StatusNotFound {
-		t.Fatalf("activate on foreign branch: expected 404, got %d", rec.Code)
-	}
 }
 
 func TestNotificationsAreTenantScoped(t *testing.T) {
@@ -472,18 +547,6 @@ func TestNotificationsAreTenantScoped(t *testing.T) {
 	rec := do(t, r, tok(t, secret, authctx.Claims{UserID: "o-3", Role: "owner"}), http.MethodGet, "/api/v1/notifications", "")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"data":[]`) || store.notifCalls != calls {
 		t.Fatalf("expected 200 data:[] without store call, got %d %s (calls %d->%d)", rec.Code, rec.Body.String(), calls, store.notifCalls)
-	}
-}
-
-func TestGenerateLicenseKeyFormat(t *testing.T) {
-	re := regexp.MustCompile(`^[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}$`)
-	seen := map[string]bool{}
-	for range 100 {
-		k, err := generateLicenseKey()
-		if err != nil || !re.MatchString(k) || seen[k] {
-			t.Fatalf("bad or duplicate key %q (err %v)", k, err)
-		}
-		seen[k] = true
 	}
 }
 
