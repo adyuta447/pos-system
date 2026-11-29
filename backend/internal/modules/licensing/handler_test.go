@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -65,9 +68,27 @@ func (m *memStore) CreateSubscription(_ context.Context, in CreateSubscriptionIn
 	if m.branchUMKM[in.BranchID] != in.UMKMID {
 		return Subscription{}, ErrNotFound
 	}
-	sub := Subscription{ID: m.nextID("sub"), UMKMID: in.UMKMID, BranchID: in.BranchID, Amount: 30000, PaymentMethod: in.PaymentMethod, Status: "pending"}
+	sub := Subscription{ID: in.ID, UMKMID: in.UMKMID, BranchID: in.BranchID, Amount: 30000, PaymentMethod: in.PaymentMethod,
+		PaymentProofURL: in.PaymentProofURL, HasProof: in.PaymentProofURL != "", Status: "pending"}
 	m.subs[sub.ID] = sub
 	return sub, nil
+}
+
+func (m *memStore) HasPendingSubscription(_ context.Context, branchID string) (bool, error) {
+	for _, s := range m.subs {
+		if s.BranchID == branchID && s.Status == "pending" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (m *memStore) GetSubscription(_ context.Context, id string) (Subscription, error) {
+	s, ok := m.subs[id]
+	if !ok {
+		return Subscription{}, ErrNotFound
+	}
+	return s, nil
 }
 
 func (m *memStore) ListSubscriptions(_ context.Context, f Filter) ([]Subscription, error) {
@@ -181,8 +202,115 @@ func setup(t *testing.T) (*gin.Engine, *memStore, string) {
 	secret := "test-secret"
 	store := newMemStore()
 	r := gin.New()
-	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	NewModule(store, lookup, secret, ModuleConfig{UploadDir: t.TempDir()}).RegisterRoutes(r.Group("/api/v1"))
 	return r, store, secret
+}
+
+var pngProof = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+
+// upload posts a multipart payment form; an empty method or nil file omits that part.
+func upload(t *testing.T, r *gin.Engine, token, branchID, method string, file []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	if method != "" {
+		_ = w.WriteField("payment_method", method)
+	}
+	if file != nil {
+		fw, err := w.CreateFormFile("proof", "bukti.png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = fw.Write(file)
+	}
+	_ = w.Close()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/branches/"+branchID+"/subscriptions", &body)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+	r.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestUploadAndDownloadProof(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	dir := t.TempDir()
+	r := gin.New()
+	NewModule(newMemStore(), lookup, secret, ModuleConfig{UploadDir: dir}).RegisterRoutes(r.Group("/api/v1"))
+	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
+	other := tok(t, secret, authctx.Claims{UserID: "o-2", Role: "owner"})
+	admin := tok(t, secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"})
+
+	// Validation and scope fail before anything is stored.
+	if rec := upload(t, r, owner, b1, "transfer", []byte("<html><body>x</body></html>")); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("HTML named .png: expected 422, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := upload(t, r, owner, b1, "transfer", nil); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("no file: expected 422, got %d", rec.Code)
+	}
+	if rec := upload(t, r, owner, b1, "cash", pngProof); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("payment_method=cash: expected 422, got %d", rec.Code)
+	}
+	if rec := upload(t, r, owner, b3, "transfer", pngProof); rec.Code != http.StatusNotFound {
+		t.Fatalf("foreign branch: expected 404, got %d", rec.Code)
+	}
+
+	rec := upload(t, r, owner, b1, "transfer", pngProof)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "payment_proof_url") {
+		t.Fatalf("payment_proof_url must not be exposed: %s", rec.Body.String())
+	}
+	var created struct {
+		Data struct {
+			ID       string `json:"id"`
+			HasProof bool   `json:"has_proof"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &created)
+	if !created.Data.HasProof {
+		t.Fatalf("expected has_proof true: %s", rec.Body.String())
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "subscriptions", created.Data.ID+".png")); err != nil || !bytes.Equal(got, pngProof) {
+		t.Fatalf("stored proof missing or wrong: %v", err)
+	}
+
+	rec = upload(t, r, owner, b1, "qris", pngProof)
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"Payment already pending"`) {
+		t.Fatalf("second pending: expected 409 Payment already pending, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	proofPath := "/api/v1/subscriptions/" + created.Data.ID + "/proof"
+	for _, who := range []string{owner, admin} {
+		rec := do(t, r, who, http.MethodGet, proofPath, "")
+		if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), pngProof) {
+			t.Fatalf("download: expected 200 with proof, got %d: %s", rec.Code, rec.Body.String())
+		}
+		h := rec.Header()
+		if h.Get("Content-Type") != "image/png" || h.Get("Content-Disposition") != "inline" || h.Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatalf("unexpected headers: %v", h)
+		}
+	}
+	if rec := do(t, r, other, http.MethodGet, proofPath, ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("other owner download: expected 404, got %d", rec.Code)
+	}
+	if rec := do(t, r, admin, http.MethodGet, "/api/v1/subscriptions/"+b2+"/proof", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown subscription: expected 404, got %d", rec.Code)
+	}
+}
+
+func TestUploadRejectsOversizedBody(t *testing.T) {
+	r, store, secret := setup(t)
+	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
+	big := append(append([]byte{}, pngProof...), make([]byte, 7<<20)...)
+	if rec := upload(t, r, owner, b1, "transfer", big); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for oversized body, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(store.subs) != 0 {
+		t.Fatalf("no subscription expected, got %d", len(store.subs))
+	}
 }
 
 func tok(t *testing.T, secret string, c authctx.Claims) string {
@@ -208,22 +336,25 @@ func TestSubscriptionToActivationFlow(t *testing.T) {
 	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
 	admin := tok(t, secret, authctx.Claims{UserID: "sa-1", Role: "superadmin"})
 
-	// Owner reports payment for own branch -> 201; foreign branch -> 404; missing method -> 400
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/subscriptions", `{"payment_method":"transfer BCA"}`); rec.Code != http.StatusCreated {
-		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
-	}
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b3+"/subscriptions", `{"payment_method":"transfer"}`); rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 for foreign branch, got %d", rec.Code)
-	}
-	if rec := do(t, r, owner, http.MethodPost, "/api/v1/branches/"+b1+"/subscriptions", `{}`); rec.Code != http.StatusUnprocessableEntity {
+	// Owner reports payment for own branch -> 201; missing method -> 422
+	if rec := upload(t, r, owner, b1, "", pngProof); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("expected 422 without payment_method, got %d", rec.Code)
 	}
+	rec := upload(t, r, owner, b1, "transfer", pngProof)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var sub struct {
+		Data Subscription `json:"data"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &sub)
+	confirmPath := "/api/v1/admin/subscriptions/" + sub.Data.ID + "/confirm"
 
 	// Owner cannot confirm -> 403; superadmin confirms with empty body -> 200 + key; confirm again -> 409
-	if rec := do(t, r, owner, http.MethodPatch, "/api/v1/admin/subscriptions/sub-1/confirm", ""); rec.Code != http.StatusForbidden {
+	if rec := do(t, r, owner, http.MethodPatch, confirmPath, ""); rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d", rec.Code)
 	}
-	rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/sub-1/confirm", "")
+	rec = do(t, r, admin, http.MethodPatch, confirmPath, "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
@@ -234,10 +365,10 @@ func TestSubscriptionToActivationFlow(t *testing.T) {
 	if confirmed.Data.DurationDays != defaultDurationDays || confirmed.Data.Status != "unused" {
 		t.Fatalf("unexpected license: %+v", confirmed.Data)
 	}
-	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/sub-1/confirm", ""); rec.Code != http.StatusConflict {
+	if rec := do(t, r, admin, http.MethodPatch, confirmPath, ""); rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 on double confirm, got %d", rec.Code)
 	}
-	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/sub-1/reject", `{"notes":"late"}`); rec.Code != http.StatusConflict {
+	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/"+sub.Data.ID+"/reject", `{"notes":"late"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 rejecting a confirmed payment, got %d", rec.Code)
 	}
 

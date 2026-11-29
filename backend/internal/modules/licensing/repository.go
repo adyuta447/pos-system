@@ -23,7 +23,8 @@ type Subscription struct {
 	BranchName      string     `json:"branch_name,omitempty"`
 	Amount          int        `json:"amount"`
 	PaymentMethod   string     `json:"payment_method"`
-	PaymentProofURL string     `json:"payment_proof_url"`
+	PaymentProofURL string     `json:"-"` // path under UploadDir; served only via GET /subscriptions/:id/proof
+	HasProof        bool       `json:"has_proof"`
 	Status          string     `json:"status"`
 	ConfirmedAt     *time.Time `json:"confirmed_at"`
 	Notes           string     `json:"notes"`
@@ -54,7 +55,8 @@ type Notification struct {
 }
 
 type CreateSubscriptionInput struct {
-	UMKMID          string
+	ID              string
+	UMKMID         string
 	BranchID        string
 	PaymentMethod   string
 	PaymentProofURL string
@@ -72,6 +74,9 @@ type Filter struct {
 type Store interface {
 	CreateSubscription(ctx context.Context, in CreateSubscriptionInput) (Subscription, error)
 	ListSubscriptions(ctx context.Context, f Filter) ([]Subscription, error)
+	HasPendingSubscription(ctx context.Context, branchID string) (bool, error)
+	// GetSubscription returns ErrNotFound when the subscription does not exist.
+	GetSubscription(ctx context.Context, id string) (Subscription, error)
 	// ConfirmSubscription marks a pending payment confirmed and issues its license key in one transaction.
 	ConfirmSubscription(ctx context.Context, id, adminID, notes, licenseKey string, durationDays int) (License, error)
 	RejectSubscription(ctx context.Context, id, adminID, notes string) error
@@ -126,33 +131,56 @@ func (s *pgStore) stateErr(ctx context.Context, q *sql.Tx, query string, args ..
 }
 
 func (s *pgStore) CreateSubscription(ctx context.Context, in CreateSubscriptionInput) (Subscription, error) {
-	id, err := newID()
-	if err != nil {
-		return Subscription{}, err
-	}
 	var sub Subscription
-	err = s.db.QueryRowContext(ctx, `
+	err := s.db.QueryRowContext(ctx, `
 		INSERT INTO subscription_transactions (id, umkm_id, branch_id, payment_method, payment_proof_url, notes)
 		SELECT $1, b.umkm_id, b.id, NULLIF($2, ''), NULLIF($3, ''), NULLIF($4, '')
 		FROM branches b WHERE b.id = $5 AND b.umkm_id = $6 AND b.deleted_at IS NULL
 		RETURNING id, umkm_id, branch_id, amount, status, created_at`,
-		id, in.PaymentMethod, in.PaymentProofURL, in.Notes, in.BranchID, in.UMKMID,
+		in.ID, in.PaymentMethod, in.PaymentProofURL, in.Notes, in.BranchID, in.UMKMID,
 	).Scan(&sub.ID, &sub.UMKMID, &sub.BranchID, &sub.Amount, &sub.Status, &sub.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Subscription{}, ErrNotFound
 	}
 	sub.PaymentMethod, sub.PaymentProofURL, sub.Notes = in.PaymentMethod, in.PaymentProofURL, in.Notes
+	sub.HasProof = sub.PaymentProofURL != ""
 	return sub, err
 }
 
-func (s *pgStore) ListSubscriptions(ctx context.Context, f Filter) ([]Subscription, error) {
-	q := `
+func (s *pgStore) HasPendingSubscription(ctx context.Context, branchID string) (bool, error) {
+	var pending bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT 1 FROM subscription_transactions WHERE branch_id = $1 AND status = 'pending' AND deleted_at IS NULL)`,
+		branchID).Scan(&pending)
+	return pending, err
+}
+
+const subscriptionSelect = `
 		SELECT t.id, t.umkm_id, m.name, t.branch_id, b.name, t.amount, COALESCE(t.payment_method, ''),
 		       COALESCE(t.payment_proof_url, ''), t.status, t.confirmed_at, COALESCE(t.notes, ''), t.created_at
 		FROM subscription_transactions t
 		JOIN umkms m ON m.id = t.umkm_id
 		JOIN branches b ON b.id = t.branch_id
 		WHERE t.deleted_at IS NULL`
+
+func scanSubscription(row interface{ Scan(...any) error }) (Subscription, error) {
+	var sub Subscription
+	err := row.Scan(&sub.ID, &sub.UMKMID, &sub.UMKMName, &sub.BranchID, &sub.BranchName, &sub.Amount, &sub.PaymentMethod,
+		&sub.PaymentProofURL, &sub.Status, &sub.ConfirmedAt, &sub.Notes, &sub.CreatedAt)
+	sub.HasProof = sub.PaymentProofURL != ""
+	return sub, err
+}
+
+func (s *pgStore) GetSubscription(ctx context.Context, id string) (Subscription, error) {
+	sub, err := scanSubscription(s.db.QueryRowContext(ctx, subscriptionSelect+` AND t.id = $1`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Subscription{}, ErrNotFound
+	}
+	return sub, err
+}
+
+func (s *pgStore) ListSubscriptions(ctx context.Context, f Filter) ([]Subscription, error) {
+	q := subscriptionSelect
 	var args []any
 	q, args = applyFilter(q, args, "t", f)
 	rows, err := s.db.QueryContext(ctx, q+` ORDER BY t.created_at DESC`, args...)
@@ -163,9 +191,8 @@ func (s *pgStore) ListSubscriptions(ctx context.Context, f Filter) ([]Subscripti
 
 	out := []Subscription{}
 	for rows.Next() {
-		var sub Subscription
-		if err := rows.Scan(&sub.ID, &sub.UMKMID, &sub.UMKMName, &sub.BranchID, &sub.BranchName, &sub.Amount, &sub.PaymentMethod,
-			&sub.PaymentProofURL, &sub.Status, &sub.ConfirmedAt, &sub.Notes, &sub.CreatedAt); err != nil {
+		sub, err := scanSubscription(rows)
+		if err != nil {
 			return nil, err
 		}
 		out = append(out, sub)

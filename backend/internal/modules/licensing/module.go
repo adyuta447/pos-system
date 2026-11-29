@@ -1,22 +1,31 @@
 package licensing
 
 import (
+	"crypto/ed25519"
+
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
 
+// ModuleConfig holds licensing settings that come from the environment.
+type ModuleConfig struct {
+	UploadDir  string
+	SigningKey ed25519.PrivateKey
+}
+
 // Module encapsulates branch license keys, subscriptions, and expiry notifications.
 type Module struct {
 	store     Store
 	lookup    tenancy.Lookup
 	jwtSecret string
+	cfg       ModuleConfig
 }
 
 // NewModule creates a new licensing module.
-func NewModule(store Store, lookup tenancy.Lookup, jwtSecret string) *Module {
-	return &Module{store: store, lookup: lookup, jwtSecret: jwtSecret}
+func NewModule(store Store, lookup tenancy.Lookup, jwtSecret string, cfg ModuleConfig) *Module {
+	return &Module{store: store, lookup: lookup, jwtSecret: jwtSecret, cfg: cfg}
 }
 
 // RegisterRoutes mounts licensing endpoints onto the given router group.
@@ -39,4 +48,6 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	owner.POST("/branches/:id/licenses/activate", m.handleActivateLicense)
 	owner.GET("/notifications", m.handleListNotifications)
 	owner.PATCH("/notifications/:id/read", m.handleMarkNotificationRead)
+
+	rg.GET("/subscriptions/:id/proof", authMW, authctx.RequireRole("owner", "superadmin"), m.handleDownloadProof)
 }

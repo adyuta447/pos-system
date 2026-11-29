@@ -4,7 +4,10 @@ import (
 	"crypto/rand"
 	"encoding/base32"
 	"errors"
+	"io/fs"
+	"log"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
+	"pos-system/backend/internal/platform/uploads"
 )
 
 const defaultDurationDays = 30
@@ -129,31 +133,127 @@ func (m *Module) branchUMKM(c *gin.Context) (string, bool) {
 	return umkmID, true
 }
 
+// formOverheadBytes allows for multipart boundaries and text fields on top of the proof file.
+const formOverheadBytes = 1 << 20
+
 func (m *Module) handleCreateSubscription(c *gin.Context) {
-	var req struct {
-		PaymentMethod   string `json:"payment_method" binding:"required"`
-		PaymentProofURL string `json:"payment_proof_url" binding:"omitempty,url"`
-		Notes           string `json:"notes"`
-	}
-	if !apiresp.BindJSON(c, &req) {
-		return
-	}
 	umkmID, ok := m.branchUMKM(c)
 	if !ok {
 		return
 	}
-	sub, err := m.store.CreateSubscription(c.Request.Context(), CreateSubscriptionInput{
-		UMKMID:          umkmID,
-		BranchID:        c.Param("id"),
-		PaymentMethod:   strings.TrimSpace(req.PaymentMethod),
-		PaymentProofURL: strings.TrimSpace(req.PaymentProofURL),
-		Notes:           strings.TrimSpace(req.Notes),
-	})
+	// Cut off huge uploads before multipart parsing buffers them.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, uploads.MaxProofBytes+formOverheadBytes)
+	if _, err := c.MultipartForm(); err != nil {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "Payment proof must be a multipart upload of at most 5 MB")
+		return
+	}
+	method := strings.TrimSpace(c.PostForm("payment_method"))
+	if method != "transfer" && method != "qris" {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "payment_method must be transfer or qris")
+		return
+	}
+	fh, err := c.FormFile("proof")
+	if err != nil {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "proof is required")
+		return
+	}
+	branchID := c.Param("id")
+	pending, err := m.store.HasPendingSubscription(c.Request.Context(), branchID)
 	if err != nil {
 		writeStoreErr(c, err)
 		return
 	}
+	if pending {
+		apiresp.Err(c, http.StatusConflict, "Payment already pending")
+		return
+	}
+
+	f, err := fh.Open()
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	data, _, ext, err := uploads.ReadProof(f)
+	f.Close()
+	if errors.Is(err, uploads.ErrUnsupported) || errors.Is(err, uploads.ErrTooLarge) {
+		apiresp.Err(c, http.StatusUnprocessableEntity, "Payment proof must be a JPEG, PNG, WEBP or PDF file of at most 5 MB")
+		return
+	}
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+
+	id, err := newID()
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	rel := "subscriptions/" + id + ext
+	if err := uploads.Save(m.cfg.UploadDir, rel, data); err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	sub, err := m.store.CreateSubscription(c.Request.Context(), CreateSubscriptionInput{
+		ID:              id,
+		UMKMID:          umkmID,
+		BranchID:        branchID,
+		PaymentMethod:   method,
+		PaymentProofURL: rel,
+		Notes:           strings.TrimSpace(c.PostForm("notes")),
+	})
+	if err != nil {
+		if rmErr := uploads.Remove(m.cfg.UploadDir, rel); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) {
+			log.Printf("licensing: remove orphaned proof %s: %v", rel, rmErr)
+		}
+		writeStoreErr(c, err)
+		return
+	}
 	apiresp.Created(c, "Subscription submitted", sub)
+}
+
+// proofContentTypes maps the extensions ReadProof assigns (from file bytes) to their content types.
+var proofContentTypes = map[string]string{
+	".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".pdf": "application/pdf",
+}
+
+// handleDownloadProof serves a payment proof to superadmins and to the owner of the subscription's branch.
+func (m *Module) handleDownloadProof(c *gin.Context) {
+	sub, err := m.store.GetSubscription(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		writeStoreErr(c, err)
+		return
+	}
+	if claims, _ := authctx.GetClaims(c); claims.Role != "superadmin" {
+		if _, err := tenancy.BranchScope(c.Request.Context(), m.lookup, claims, sub.BranchID); err != nil {
+			writeStoreErr(c, err)
+			return
+		}
+	}
+	ct, ok := proofContentTypes[filepath.Ext(sub.PaymentProofURL)]
+	if !ok {
+		apiresp.Err(c, http.StatusNotFound, "Resource not found")
+		return
+	}
+	f, err := uploads.Open(m.cfg.UploadDir, sub.PaymentProofURL)
+	if errors.Is(err, fs.ErrNotExist) {
+		apiresp.Err(c, http.StatusNotFound, "Resource not found")
+		return
+	}
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		return
+	}
+	c.DataFromReader(http.StatusOK, info.Size(), ct, f, map[string]string{
+		"Content-Disposition":    "inline",
+		"X-Content-Type-Options": "nosniff",
+	})
 }
 
 func (m *Module) handleListBranchSubscriptions(c *gin.Context) {
