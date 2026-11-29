@@ -1,19 +1,21 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { DEMO_PASSWORD, findAccount, type DemoAccount } from "@/config/accounts";
 import { homeFor, pathFor } from "@/config/nav";
+import { ApiError } from "@/lib/api";
+import { login } from "@/lib/api/auth";
 import { signIn, useSession } from "@/lib/session";
 
-/** State form login demo; mengarahkan ke dashboard begitu sesi ada. */
+/** State form login; mengarahkan ke dashboard begitu sesi ada. */
 export function useLoginForm() {
   const router = useRouter();
   const session = useSession();
   const [email, setEmailValue] = useState("");
   const [password, setPasswordValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (session) router.replace(pathFor(homeFor(session.role)));
+    if (session) router.replace(pathFor(homeFor(session.user.role)));
   }, [session, router]);
 
   function setEmail(value: string) {
@@ -26,20 +28,18 @@ export function useLoginForm() {
     setError(null);
   }
 
-  function fillDemo(account: DemoAccount) {
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
-  }
-
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const account = findAccount(email, password);
-    if (!account) {
-      setError("Email atau kata sandi salah.");
-      return;
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      signIn(await login(email.trim(), password));
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 401 ? "Email atau kata sandi salah." : (err as Error).message);
+    } finally {
+      setSubmitting(false);
     }
-    signIn({ email: account.email, role: account.role });
   }
 
-  return { email, password, error, setEmail, setPassword, fillDemo, submit };
+  return { email, password, error, submitting, setEmail, setPassword, submit };
 }

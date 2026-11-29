@@ -3,9 +3,31 @@
 import { useSyncExternalStore } from "react";
 import type { UserRole } from "@/config/nav";
 
-export interface Session {
+export interface ApiUser {
+  id: string;
+  umkm_id: string | null;
+  branch_id: string | null;
+  name: string;
   email: string;
   role: UserRole;
+  is_active: boolean;
+}
+
+// shortcut: token di localStorage rentan XSS, pindah ke cookie httpOnly saat backend mendukung Set-Cookie.
+export interface Session {
+  accessToken: string;
+  user: ApiUser;
+}
+
+/** Sesi tersimpan yang tidak berbentuk {accessToken, user} (mis. sesi demo lama) dianggap belum login. */
+export function parseSession(raw: string | null): Session | null {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<Session>;
+    return typeof s.accessToken === "string" && s.user?.role ? (s as Session) : null;
+  } catch {
+    return null;
+  }
 }
 
 const KEY = "pos.session";
@@ -23,11 +45,7 @@ function read(): Session | null {
   // Snapshot harus stabil antar render, jadi parse ulang hanya bila isinya berubah.
   if (raw !== cachedRaw) {
     cachedRaw = raw;
-    try {
-      cached = raw ? (JSON.parse(raw) as Session) : null;
-    } catch {
-      cached = null;
-    }
+    cached = parseSession(raw);
   }
   return cached;
 }
@@ -57,3 +75,5 @@ export function useSession(): Session | null | undefined {
 
 export const signIn = (session: Session) => write(session);
 export const signOut = () => write(null);
+
+export const getToken = (): string | null => read()?.accessToken ?? null;

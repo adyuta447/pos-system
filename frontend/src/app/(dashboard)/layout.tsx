@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/organisms/layout/AppShell";
 import { PageHeader } from "@/components/organisms/layout/PageHeader";
 import { canAccess, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
 import { useDashboard } from "@/hooks/useDashboard";
 import { DashboardProvider } from "@/hooks/useDashboardContext";
+import { fetchMe } from "@/lib/api/auth";
 import { signIn, useSession, type Session } from "@/lib/session";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
@@ -18,7 +19,41 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
     if (session === null) router.replace("/login");
   }, [session, router]);
 
+  // Token tersimpan bisa sudah kedaluwarsa atau akunnya dinonaktifkan: cek ke API sebelum dashboard tampil.
+  // 401 ditangani interceptor (logout ke /login); galat lain ditampilkan dengan tombol coba lagi.
+  const [verified, setVerified] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const token = session?.accessToken;
+  const verify = useCallback(() => {
+    if (!token) return;
+    fetchMe()
+      .then((user) => {
+        const current = session;
+        if (current) signIn({ ...current, user });
+        setVerified(true);
+      })
+      .catch((err: Error) => setError(err.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cek ulang hanya saat token berganti
+  }, [token]);
+  useEffect(verify, [verify]);
+
   if (!session) return null;
+  if (!verified) {
+    return (
+      <div className="grid min-h-dvh place-items-center text-[14px] text-ink-3">
+        {error ? (
+          <div className="flex flex-col items-center gap-3">
+            <p role="alert">{error}</p>
+            <button type="button" onClick={() => { setError(null); verify(); }} className="rounded-ctrl border border-line px-3 py-1.5 text-ink hover:bg-hover">
+              Coba lagi
+            </button>
+          </div>
+        ) : (
+          <p>Memuat…</p>
+        )}
+      </div>
+    );
+  }
   return <DashboardShell session={session}>{children}</DashboardShell>;
 }
 
@@ -27,7 +62,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
   const pathname = usePathname();
   const router = useRouter();
   const pageId = pageIdFromPath(pathname);
-  const d = useDashboard(pageId ?? "overview", session.role);
+  const d = useDashboard(pageId ?? "overview", session.user.role);
   const allowed = pageId !== null && canAccess(d.role, pageId);
 
   // shortcut: role guard runs on the client only, move it server-side once roles come from a login session.
@@ -44,10 +79,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
         activePage={pageId ?? homeFor(d.role)}
         onNavigate={navigate}
         role={d.role}
-        onRoleChange={(role) => {
-          d.changeRole(role);
-          signIn({ ...session, role });
-        }}
+        onRoleChange={d.changeRole}
         branches={d.branchStore.branches}
         selectedBranchId={d.selectedBranchId}
         onBranchChange={d.setSelectedBranchId}
