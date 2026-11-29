@@ -2,9 +2,9 @@
 
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { usePopover } from "@/hooks/usePopover";
+import { rangePresets } from "@/lib/date";
 import { OptionMenu } from "./OptionMenu";
 
-export const RANGE_OPTIONS = ["1 Nov - 27 Nov", "1 Okt - 27 Nov", "1 Jan - 27 Nov"] as const;
 
 interface DateRangePillProps {
   label: string;
@@ -28,7 +28,7 @@ export function DateRangePill({ label, onChange }: DateRangePillProps) {
 
       {active === "range" && (
         <OptionMenu
-          options={RANGE_OPTIONS}
+          options={rangePresets()}
           value={label}
           onSelect={(opt) => {
             onChange(opt);

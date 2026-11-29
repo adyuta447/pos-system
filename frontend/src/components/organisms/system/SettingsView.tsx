@@ -5,6 +5,8 @@ import { ROLE_LABELS } from "@/config/roles";
 
 interface SettingsViewProps {
   role: UserRole;
+  /** Pajak dan metode bayar cabang terpilih; null = belum ada satu cabang yang dipilih. */
+  info: { tax: string; methods: string } | null;
 }
 
 const SCOPE_LABELS: Record<UserRole, string> = {
@@ -13,13 +15,12 @@ const SCOPE_LABELS: Record<UserRole, string> = {
   branch_admin: "Khusus Cabang Sendiri",
 };
 
-const DEVICE_INFO = [
-  { label: "Aplikasi Kasir Tablet", value: "Flutter (SQLite Drift)" },
-  { label: "Metode Pembayaran", value: "Tunai, QRIS" },
-  { label: "Format Pajak Default", value: "PPN 11%", mono: true },
-];
-
-export function SettingsView({ role }: SettingsViewProps) {
+export function SettingsView({ role, info }: SettingsViewProps) {
+  const deviceInfo = [
+    { label: "Aplikasi Kasir Tablet", value: "Flutter (SQLite Drift)" },
+    { label: "Metode Pembayaran", value: info?.methods ?? "Belum ada data" },
+    { label: "Pajak Cabang", value: info?.tax ?? "Belum ada data", mono: true },
+  ];
   return (
     <div className="grid gap-3.5 md:grid-cols-2">
       <Panel title="INFORMASI AKUN DAN HAK AKSES">
@@ -32,7 +33,7 @@ export function SettingsView({ role }: SettingsViewProps) {
         />
       </Panel>
       <Panel title="INTEGRASI PERANGKAT KASIR">
-        <InfoList items={DEVICE_INFO} />
+        <InfoList items={deviceInfo} />
       </Panel>
     </div>
   );

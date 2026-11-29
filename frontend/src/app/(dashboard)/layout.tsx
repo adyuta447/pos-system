@@ -8,7 +8,8 @@ import { canAccess, homeFor, pageIdFromPath, pathFor, type PageId } from "@/conf
 import { useDashboard } from "@/hooks/useDashboard";
 import { DashboardProvider } from "@/hooks/useDashboardContext";
 import { fetchMe } from "@/lib/api/auth";
-import { signIn, useSession, type Session } from "@/lib/session";
+import { isSessionInvalid } from "@/lib/api/client";
+import { getToken, signIn, signOut, useSession, type Session } from "@/lib/session";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   const session = useSession();
@@ -28,11 +29,11 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
     if (!token) return;
     fetchMe()
       .then((user) => {
-        const current = session;
-        if (current) signIn({ ...current, user });
+        // Token bisa berganti (tab lain) selama request berjalan: jangan tulis ulang sesi lama.
+        if (session && getToken() === token) signIn({ ...session, user });
         setVerified(true);
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => (isSessionInvalid(err) ? signOut() : setError(err.message)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cek ulang hanya saat token berganti
   }, [token]);
   useEffect(verify, [verify]);
@@ -44,9 +45,14 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         {error ? (
           <div className="flex flex-col items-center gap-3">
             <p role="alert">{error}</p>
-            <button type="button" onClick={() => { setError(null); verify(); }} className="rounded-ctrl border border-line px-3 py-1.5 text-ink hover:bg-hover">
-              Coba lagi
-            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { setError(null); verify(); }} className="rounded-ctrl border border-line px-3 py-1.5 text-ink hover:bg-hover">
+                Coba lagi
+              </button>
+              <button type="button" onClick={signOut} className="rounded-ctrl px-3 py-1.5 text-ink-2 hover:bg-hover hover:text-ink">
+                Logout
+              </button>
+            </div>
           </div>
         ) : (
           <p>Memuat…</p>

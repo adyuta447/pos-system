@@ -80,3 +80,14 @@ export function todayPresets(now = new Date()): { today: string; last7: string }
   const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
   return { today: formatDisplayDate(end), last7: formatRangeLabel(start, end) };
 }
+
+/** Pilihan rentang arus kas: bulan ini, dua bulan terakhir, dan awal tahun, semua sampai hari ini. */
+export function rangePresets(now = new Date()): string[] {
+  const end = `${now.getDate()} ${MONTHS_SHORT[now.getMonth()]}`;
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return [
+    `1 ${MONTHS_SHORT[now.getMonth()]} - ${end}`,
+    `1 ${MONTHS_SHORT[prev.getMonth()]} - ${end}`,
+    `1 Jan - ${end}`,
+  ];
+}

@@ -13,6 +13,7 @@ export default function OverviewPage() {
   return (
     <OverviewView
       report={d.view.report}
+      summaryState={{ loading: d.summaryStore.loading, error: d.summaryStore.error, onRetry: d.summaryStore.reload }}
       branchId={d.branchId}
       transactions={d.view.filteredTxns}
       paging={d.txnPaging}

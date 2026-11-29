@@ -70,3 +70,12 @@ test("tanpa response memakai pesan koneksi", async () => {
   };
   await assert.rejects(client().get("/x", { adapter }), (err) => err.message === "Tidak dapat terhubung ke server.");
 });
+
+test("isSessionInvalid: 401 dan 403 mengakhiri sesi, galat lain tidak", async () => {
+  const { isSessionInvalid } = await import(new URL("./client.ts", import.meta.url));
+  assert.equal(isSessionInvalid(new ApiError("x", 401)), true);
+  assert.equal(isSessionInvalid(new ApiError("Account, UMKM, or branch is inactive", 403)), true);
+  assert.equal(isSessionInvalid(new ApiError("x", 500)), false);
+  assert.equal(isSessionInvalid(new ApiError("Tidak dapat terhubung ke server.", 0)), false);
+  assert.equal(isSessionInvalid(new Error("x")), false);
+});

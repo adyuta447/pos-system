@@ -101,3 +101,12 @@ test("reportFromSummary: summary belum dimuat menghasilkan null", () => {
   assert.equal(r.pemasukan, null);
   assert.deepEqual(r.branchRows, []);
 });
+
+test("settingsInfo: pajak dan metode bayar dari pengaturan cabang", async () => {
+  const { settingsInfo } = await import(new URL("./mappers.ts", import.meta.url));
+  const base = { tax_enabled: false, tax_name: "PPN", tax_rate_bp: 1100, tax_inclusive: false, qris_image_url: "" };
+  assert.deepEqual(settingsInfo(base), { tax: "Tidak dikenakan", methods: "Tunai" });
+  assert.deepEqual(settingsInfo({ ...base, tax_enabled: true, qris_image_url: "https://x/q.png" }), { tax: "PPN 11%", methods: "Tunai, QRIS" });
+  assert.deepEqual(settingsInfo({ ...base, tax_enabled: true, tax_rate_bp: 1050, tax_inclusive: true }).tax, "PPN 10,5% (termasuk harga)");
+  assert.equal(settingsInfo(null), null);
+});

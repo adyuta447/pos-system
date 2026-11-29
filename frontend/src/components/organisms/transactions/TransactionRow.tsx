@@ -2,7 +2,7 @@ import { Ellipsis } from "lucide-react";
 import { Checkbox } from "@/components/atoms/Checkbox";
 import { IconButton } from "@/components/atoms/IconButton";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
-import { formatRupiah, umkmOfBranch, type PosTxn } from "@/data/mock";
+import { formatRupiah, type PosTxn } from "@/data/mock";
 
 /** Grid kolom yang sama untuk header dan baris tabel transaksi. */
 export const TXN_GRID =
@@ -27,8 +27,8 @@ export function TransactionRow({ txn: t, selected, onToggle, onOpen }: Transacti
       </span>
       <span className="font-mono text-[12.5px] text-ink-3">{t.receiptNo}</span>
       <span className="min-w-0 pr-2 leading-tight">
-        <span className="block truncate font-medium text-ink">{umkmOfBranch(t.branchId)}</span>
-        <span className="block truncate text-[11px] text-ink-3">{t.branchName}</span>
+        <span className="block truncate font-medium text-ink">{t.branchName}</span>
+        <span className="block truncate text-[11px] text-ink-3">{t.cashier}</span>
       </span>
       <span className="truncate pr-2 text-ink-2">{t.itemsSummary}</span>
       <span>

@@ -44,3 +44,8 @@ export function createApiClient({ baseURL, getToken, onUnauthorized }: ApiClient
   });
   return client;
 }
+
+/** 401 (token tidak berlaku) atau 403 dari /auth/me (akun/UMKM/cabang nonaktif): sesi harus diakhiri. */
+export function isSessionInvalid(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+}

@@ -145,3 +145,13 @@ export function reportFromSummary(summary: SummaryDto | null, branches: BranchIt
 }
 
 export type ReportData = ReturnType<typeof reportFromSummary>;
+
+/** Ringkasan pajak dan metode bayar dari pengaturan cabang; null bila belum ada cabang yang dipilih. */
+export function settingsInfo(
+  s: Pick<SettingsDto, "tax_enabled" | "tax_name" | "tax_rate_bp" | "tax_inclusive" | "qris_image_url"> | null,
+): { tax: string; methods: string } | null {
+  if (!s) return null;
+  const rate = (s.tax_rate_bp / 100).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+  const tax = s.tax_enabled ? `${s.tax_name} ${rate}%${s.tax_inclusive ? " (termasuk harga)" : ""}` : "Tidak dikenakan";
+  return { tax, methods: s.qris_image_url ? "Tunai, QRIS" : "Tunai" };
+}
