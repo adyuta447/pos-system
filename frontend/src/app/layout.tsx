@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "POS UMKM Indonesia — Panel Admin",
-  description: "Panel administrasi kasir, laporan keuangan, stok, dan manajemen cabang UMKM.",
+  title: "Bayarin — Panel Admin",
+  description:
+    "Panel administrasi kasir, laporan keuangan, stok, dan manajemen cabang UMKM.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
