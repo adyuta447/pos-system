@@ -7,7 +7,7 @@ import { Modal } from "@/components/molecules/Modal";
 import { Select } from "@/components/molecules/Select";
 import type { UserRole } from "@/config/nav";
 import type { AdminAccount, BranchItem } from "@/data/mock";
-import { useAdminForm } from "@/hooks/useAdminForm";
+import { MIN_PASSWORD_LENGTH, useAdminForm } from "@/hooks/useAdminForm";
 
 interface AdminFormDialogProps {
   editing: AdminAccount | null;
@@ -43,13 +43,32 @@ export function AdminFormDialog(props: AdminFormDialogProps) {
             placeholder="rina@kopilaris.id"
           />
         </FormField>
+        {form.isNew && (
+          <FormField label="Kata Sandi" htmlFor="admin-password">
+            <TextInput
+              id="admin-password"
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(e) => form.setPassword(e.target.value)}
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              placeholder={`Minimal ${MIN_PASSWORD_LENGTH} karakter`}
+            />
+          </FormField>
+        )}
         <FormField label="Peran">
           <Select ariaLabel="Peran" value={form.role} options={form.roleOptions} onChange={form.setRole} />
         </FormField>
         {form.role === "branch_admin" && (
-          <FormField label="Cabang">
-            <Select ariaLabel="Cabang" value={form.branchId} options={form.branchOptions} onChange={form.setBranchId} />
-          </FormField>
+          <>
+            <FormField label="UMKM">
+              <Select ariaLabel="UMKM" value={form.umkm} options={form.umkmOptions} onChange={form.setUmkm} />
+            </FormField>
+            <FormField label="Cabang">
+              <Select ariaLabel="Cabang" value={form.branchId} options={form.branchOptions} onChange={form.setBranchId} />
+            </FormField>
+          </>
         )}
         <DialogActions onCancel={props.onClose} submitLabel="Simpan Akun" className="pt-2" />
       </form>

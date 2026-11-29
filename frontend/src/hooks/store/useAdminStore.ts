@@ -8,6 +8,7 @@ interface AdminSavePayload {
   email: string;
   role: UserRole;
   branchId: string;
+  password?: string;
 }
 
 const NO_ADMINS: AdminAccount[] = [];

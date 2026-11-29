@@ -8,6 +8,8 @@ interface AdminSavePayload {
   email: string;
   role: UserRole;
   branchId: string;
+  /** Hanya saat membuat akun baru. */
+  password?: string;
 }
 
 interface UseAdminFormProps {
@@ -18,6 +20,9 @@ interface UseAdminFormProps {
   onClose: () => void;
 }
 
+/** Sama dengan validasi backend (binding min=6). */
+export const MIN_PASSWORD_LENGTH = 6;
+
 const ALL_ROLE_OPTIONS = [
   { value: "branch_admin", label: "Admin Cabang" },
   { value: "owner", label: "Admin Pusat (Owner)" },
@@ -25,23 +30,34 @@ const ALL_ROLE_OPTIONS = [
 ];
 
 export function useAdminForm({ editing, branches, currentRole, onSave, onClose }: UseAdminFormProps) {
-  const defaultBranch = branches[0]?.id ?? "cab-kemang";
+  const editingBranch = branches.find((b) => b.id === editing?.branchId);
+  const umkms = [...new Set(branches.map((b) => b.umkmName))];
   const [name, setName] = useState(editing?.name ?? "");
   const [email, setEmail] = useState(editing?.email ?? "");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>(editing?.role ?? "branch_admin");
-  const [branchId, setBranchId] = useState(
-    !editing || editing.branchId === "all" ? defaultBranch : editing.branchId,
-  );
+  const [umkm, setUmkmValue] = useState(editingBranch?.umkmName ?? umkms[0] ?? "");
+  const branchesOfUmkm = branches.filter((b) => b.umkmName === umkm);
+  const [branchId, setBranchId] = useState(editingBranch?.id ?? branchesOfUmkm[0]?.id ?? "");
+
+  // Ganti UMKM: cabang terpilih harus milik UMKM itu, jadi pilih cabang pertamanya.
+  function setUmkm(value: string) {
+    setUmkmValue(value);
+    setBranchId(branches.find((b) => b.umkmName === value)?.id ?? "");
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
+    if (!editing && password.length < MIN_PASSWORD_LENGTH) return;
+    if (role === "branch_admin" && !branchId) return;
     onSave({
       id: editing?.id,
       name: name.trim(),
       email: email.trim(),
       role,
       branchId: role === "branch_admin" ? branchId : "all",
+      password: editing ? undefined : password,
     });
     onClose();
   }
@@ -51,12 +67,18 @@ export function useAdminForm({ editing, branches, currentRole, onSave, onClose }
     setName,
     email,
     setEmail,
+    password,
+    setPassword,
+    isNew: !editing,
     role,
     setRole: (v: string) => setRole(v as UserRole),
     roleOptions: currentRole === "superadmin" ? ALL_ROLE_OPTIONS : ALL_ROLE_OPTIONS.slice(0, 1),
     branchId,
     setBranchId,
-    branchOptions: branches.map((b) => ({ value: b.id, label: b.name })),
+    umkm,
+    setUmkm,
+    umkmOptions: umkms.map((u) => ({ value: u, label: u })),
+    branchOptions: branchesOfUmkm.map((b) => ({ value: b.id, label: b.name })),
     handleSubmit,
   };
 }
