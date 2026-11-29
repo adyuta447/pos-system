@@ -3,7 +3,10 @@
 import { useSyncExternalStore } from "react";
 import type { UserRole } from "@/config/nav";
 
-export type Session = { email: string; role: UserRole };
+export interface Session {
+  email: string;
+  role: UserRole;
+}
 
 const KEY = "pos.session";
 const listeners = new Set<() => void>();
