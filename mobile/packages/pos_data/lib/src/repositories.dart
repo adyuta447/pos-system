@@ -15,6 +15,17 @@ const _userId = 'default-user';
 String _dateKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+DateTime _parseDateKey(String k) {
+  final p = k.split('-');
+  return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+}
+
+/// Teks yang di-trim; kosong menjadi null.
+String? _clean(String? v) {
+  final t = v?.trim();
+  return t == null || t.isEmpty ? null : t;
+}
+
 // ---------------------------------------------------------------------------
 // Interfaces: satu-satunya titik yang diganti saat sumber data pindah ke API.
 // ---------------------------------------------------------------------------
@@ -51,6 +62,29 @@ abstract interface class CatalogRepository {
   });
 
   Stream<List<StockMovementView>> watchMovements(String productId);
+
+  /// Gas, minyak, dan listrik alat yang belum dihapus, urut nama.
+  Stream<List<ConsumableView>> watchConsumables();
+
+  /// Simpan (id kosong = baru). HPP semua produk yang memakainya dihitung ulang.
+  /// Throws [DuplicateNameException] dan [ArgumentError]. Returns id.
+  Future<String> saveConsumable(ConsumableView consumable);
+
+  /// Soft-delete beserta tautannya ke produk; HPP produk terkait dihitung ulang.
+  Future<void> deleteConsumable(String id);
+
+  /// Porsi nyata per unit (tabung, jerigen) dari porsi terjual (berbobot) di antara pembelian
+  /// yang tercatat di Pengeluaran, [lastUnits] pembelian terakhir. Null bila < 2 pembelian.
+  Future<({int portions, int units})?> measuredPortionsPerUnit(
+    String consumableId, {
+    int lastUnits = 4,
+  });
+
+  Stream<ProductCost> watchProductCost(String productId);
+
+  /// Ganti seluruh susunan HPP produk lalu hitung ulang `products.hpp`.
+  /// Susunan kosong = HPP belum diatur (null). Throws [ArgumentError] untuk angka minus.
+  Future<void> saveProductCost(ProductCost cost);
 }
 
 abstract interface class TransactionRepository {
@@ -62,6 +96,13 @@ abstract interface class TransactionRepository {
 
   /// Stok dikembalikan; transaksi tetap tersimpan dengan status void.
   Future<void> voidTransaction(String id, String reason);
+
+  /// Isi atau ubah ongkir delivery setelah checkout. [fee] null = belum diisi.
+  /// Throws [StateError] untuk transaksi void atau bukan delivery, [ArgumentError] bila minus.
+  Future<void> setDelivery(String id, {int? fee, String? courier});
+
+  /// Nominal ongkir berbeda yang terakhir dipakai, terbaru dulu (chip cepat).
+  Future<List<int>> recentDeliveryFees({int limit = 5});
 }
 
 abstract interface class ExpenseRepository {
@@ -70,6 +111,8 @@ abstract interface class ExpenseRepository {
   /// Daftar nama item yang pernah diinput pada [category], urut dari yang terbaru.
   Future<List<String>> recentItemsByCategory(String category, {int limit = 12});
 
+  /// [costType] null = bawaan kategori. Pembelian yang ditautkan ke [consumableId], bila itu
+  /// pembelian terbaru bahan tersebut, memperbarui harga terakhirnya = nominal / [qty].
   Future<String> save({
     String? id,
     required String category,
@@ -78,15 +121,112 @@ abstract interface class ExpenseRepository {
     required DateTime date,
     String? item,
     String? note,
+    CostType? costType,
+    String? consumableId,
+    int qty = 1,
+    bool isPlnBill = false,
   });
 
   /// Soft-delete agar tetap siap sinkronisasi di v1.0.
   Future<void> delete(String id);
 }
 
+abstract interface class BepRepository {
+  /// Laporan BEP bulan yang memuat [month].
+  Future<BepReport> monthReport(DateTime month);
+
+  /// Sama dengan [monthReport], dihitung ulang setiap data terkait berubah.
+  Stream<BepReport> watchMonthReport(DateTime month);
+
+  /// Aksi sekali jalan oleh pemilik: item terjual yang belum punya snapshot HPP diberi HPP
+  /// produk saat ini. Snapshot yang sudah ada tidak pernah diubah. Returns jumlah item.
+  Future<int> applyCurrentHppToUnsnapshotted();
+}
+
 // ---------------------------------------------------------------------------
 // Implementasi lokal (Drift / SQLite).
 // ---------------------------------------------------------------------------
+
+ConsumableView _consumable(ConsumableRow r) => ConsumableView(
+  id: r.id,
+  name: r.name,
+  kind: ConsumableKind.fromDb(r.kind),
+  unitLabel: r.unitLabel,
+  lastPrice: r.lastPrice,
+  portionsPerUnit: r.portionsPerUnit,
+  watt: r.watt,
+  cookMinutes: r.cookMinutes,
+  warmWatt: r.warmWatt,
+  warmMinutes: r.warmMinutes,
+  portionsPerCook: r.portionsPerCook,
+);
+
+Future<int> _tariff(PosDatabase db) async {
+  final s = await (db.select(db.storeSettingsTable)..where((t) => t.id.equals(_settingsId)))
+      .getSingleOrNull();
+  return s?.plnTariffSen ?? defaultPlnTariffSen;
+}
+
+Future<Map<String, ConsumableView>> _activeConsumables(PosDatabase db) async => {
+  for (final r in await (db.select(db.consumables)..where((c) => c.deletedAt.isNull())).get())
+    r.id: _consumable(r),
+};
+
+/// Susunan HPP per produk (hanya baris yang belum dihapus).
+Future<Map<String, ProductCost>> _loadCosts(PosDatabase db, {List<String>? productIds}) async {
+  final cq = db.select(db.productCostComponents)
+    ..where((c) => c.deletedAt.isNull())
+    ..orderBy([(c) => OrderingTerm.asc(c.id)]);
+  final lq = db.select(db.productConsumables)
+    ..where((l) => l.deletedAt.isNull())
+    ..orderBy([(l) => OrderingTerm.asc(l.id)]);
+  if (productIds != null) {
+    cq.where((c) => c.productId.isIn(productIds));
+    lq.where((l) => l.productId.isIn(productIds));
+  }
+  final direct = <String, List<DirectCost>>{};
+  final links = <String, List<ConsumableLink>>{};
+  for (final c in await cq.get()) {
+    (direct[c.productId] ??= []).add(DirectCost(name: c.name, costPerPortion: c.costPerPortion));
+  }
+  for (final l in await lq.get()) {
+    (links[l.productId] ??= []).add(ConsumableLink(consumableId: l.consumableId, weight: l.weight));
+  }
+  return {
+    for (final id in {...direct.keys, ...links.keys})
+      id: ProductCost(
+        productId: id,
+        direct: direct[id] ?? const [],
+        consumables: links[id] ?? const [],
+      ),
+  };
+}
+
+/// Hitung ulang cache `products.hpp`. [productIds] null = semua produk.
+Future<void> _recomputeHpp(PosDatabase db, {List<String>? productIds}) async {
+  if (productIds != null && productIds.isEmpty) return;
+  final tariff = await _tariff(db);
+  final consumables = await _activeConsumables(db);
+  final costs = await _loadCosts(db, productIds: productIds);
+  final pq = db.select(db.products)..where((p) => p.deletedAt.isNull());
+  if (productIds != null) pq.where((p) => p.id.isIn(productIds));
+  final now = DateTime.now();
+  for (final p in await pq.get()) {
+    final hpp = costs[p.id]?.hpp(consumables, tariffSenPerKwh: tariff);
+    if (hpp == p.hpp) continue;
+    await (db.update(db.products)..where((t) => t.id.equals(p.id))).write(
+      ProductsCompanion(hpp: Value(hpp), updatedAt: Value(now)),
+    );
+  }
+}
+
+/// Produk yang memakai bahan [consumableId].
+Future<List<String>> _productsUsing(PosDatabase db, String consumableId) async {
+  final rows = await (db.select(db.productConsumables)
+        ..where((l) => l.consumableId.equals(consumableId) & l.deletedAt.isNull()))
+      .get();
+  return {for (final r in rows) r.productId}.toList();
+}
 
 class LocalSettingsRepository implements SettingsRepository {
   LocalSettingsRepository(this.db);
@@ -128,12 +268,19 @@ class LocalSettingsRepository implements SettingsRepository {
       printerName: s.printerName,
       userName: u?.name ?? const StoreSettings().userName,
       userPhotoPath: u?.photoPath,
+      plnTariffSen: s.plnTariffSen,
+      daysOpenPerMonth: s.daysOpenPerMonth,
+      brandColor: s.brandColor,
     );
   }
 
   @override
   Future<void> save(StoreSettings s) => db.transaction(() async {
+    if (s.plnTariffSen < 0 || s.daysOpenPerMonth < 1 || s.daysOpenPerMonth > 31) {
+      throw ArgumentError('Tarif listrik tidak boleh minus, hari buka 1–31');
+    }
     final now = DateTime.now();
+    final tariffChanged = await _tariff(db) != s.plnTariffSen;
     await db.into(db.storeSettingsTable).insertOnConflictUpdate(
       StoreSettingsTableCompanion.insert(
         id: _settingsId,
@@ -153,6 +300,9 @@ class LocalSettingsRepository implements SettingsRepository {
         paper: Value(s.paper.name),
         printerAddress: Value(s.printerAddress),
         printerName: Value(s.printerName),
+        plnTariffSen: Value(s.plnTariffSen),
+        daysOpenPerMonth: Value(s.daysOpenPerMonth),
+        brandColor: Value(s.brandColor),
         updatedAt: Value(now),
       ),
     );
@@ -164,6 +314,8 @@ class LocalSettingsRepository implements SettingsRepository {
         updatedAt: Value(now),
       ),
     );
+    // Listrik alat mengikuti tarif: HPP produk yang memakainya ikut berubah.
+    if (tariffChanged) await _recomputeHpp(db);
   });
 }
 
@@ -211,6 +363,7 @@ class LocalCatalogRepository implements CatalogRepository {
     minStock: r.minStock,
     active: r.active,
     hasSales: hasSales,
+    hpp: r.hpp,
   );
 
   Future<bool> _taken<T extends Table, R>(
@@ -377,6 +530,164 @@ class LocalCatalogRepository implements CatalogRepository {
       ],
     );
   }
+
+  @override
+  Stream<List<ConsumableView>> watchConsumables() {
+    final q = db.select(db.consumables)
+      ..where((c) => c.deletedAt.isNull())
+      ..orderBy([(c) => OrderingTerm.asc(c.name.lower())]);
+    return q.watch().map((rows) => [for (final r in rows) _consumable(r)]);
+  }
+
+  @override
+  Future<String> saveConsumable(ConsumableView c) => db.transaction(() async {
+    final name = c.name.trim();
+    if (name.isEmpty) throw ArgumentError('Nama wajib diisi');
+    final numbers = [
+      c.lastPrice,
+      c.portionsPerUnit ?? 0,
+      c.watt ?? 0,
+      c.cookMinutes ?? 0,
+      c.warmWatt,
+      c.warmMinutes,
+      c.portionsPerCook ?? 0,
+    ];
+    if (numbers.any((v) => v < 0)) throw ArgumentError('Angka tidak boleh minus');
+    final t = db.consumables;
+    if (await _taken(t, t.id, t.name, t.deletedAt, name, c.id.isEmpty ? null : c.id)) {
+      throw DuplicateNameException(name);
+    }
+    final id = c.id.isEmpty ? newId() : c.id;
+    final isYield = c.kind.purchased;
+    await db.into(t).insertOnConflictUpdate(
+      ConsumablesCompanion.insert(
+        id: id,
+        name: name,
+        kind: c.kind.dbValue,
+        unitLabel: Value(c.unitLabel.trim()),
+        lastPrice: Value(isYield ? c.lastPrice : 0),
+        portionsPerUnit: Value(isYield ? c.portionsPerUnit : null),
+        watt: Value(isYield ? null : c.watt),
+        cookMinutes: Value(isYield ? null : c.cookMinutes),
+        warmWatt: Value(isYield ? 0 : c.warmWatt),
+        warmMinutes: Value(isYield ? 0 : c.warmMinutes),
+        portionsPerCook: Value(isYield ? null : c.portionsPerCook),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await _recomputeHpp(db, productIds: await _productsUsing(db, id));
+    return id;
+  });
+
+  @override
+  Future<void> deleteConsumable(String id) => db.transaction(() async {
+    final now = DateTime.now();
+    final affected = await _productsUsing(db, id);
+    await (db.update(db.consumables)..where((t) => t.id.equals(id))).write(
+      ConsumablesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    await (db.update(db.productConsumables)
+          ..where((l) => l.consumableId.equals(id) & l.deletedAt.isNull()))
+        .write(ProductConsumablesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    await _recomputeHpp(db, productIds: affected);
+  });
+
+  @override
+  Future<({int portions, int units})?> measuredPortionsPerUnit(
+    String consumableId, {
+    int lastUnits = 4,
+  }) async {
+    final purchases = await (db.select(db.expenses)
+          ..where((e) => e.consumableId.equals(consumableId) & e.deletedAt.isNull())
+          ..orderBy([(e) => OrderingTerm.desc(e.businessDate), (e) => OrderingTerm.desc(e.id)])
+          ..limit(lastUnits + 1))
+        .get();
+    if (purchases.length < 2) return null;
+    // Unit yang sudah habis = semua pembelian di jendela kecuali yang terbaru (baru dibuka).
+    // shortcut: granularitas tanggal, bukan jam; pembelian dan penjualan di hari yang sama
+    // masuk ke unit yang baru. Cukup untuk rata-rata beberapa unit.
+    final from = purchases.last.businessDate;
+    final to = purchases.first.businessDate;
+    final units = purchases.skip(1).fold(0, (s, e) => s + e.qty);
+    final weights = {
+      for (final l in await (db.select(db.productConsumables)
+            ..where((l) => l.consumableId.equals(consumableId) & l.deletedAt.isNull()))
+          .get())
+        l.productId: l.weight,
+    };
+    final t = db.transactions;
+    final i = db.transactionItems;
+    final rows = await (db.select(i).join([innerJoin(t, t.id.equalsExp(i.transactionId))])
+          ..where(
+            t.businessDate.isBiggerOrEqualValue(from) &
+                t.businessDate.isSmallerThanValue(to) &
+                t.status.equals('void').not() &
+                i.productId.isIn(weights.keys),
+          ))
+        .get();
+    final portions = rows.fold(0, (s, r) {
+      final item = r.readTable(i);
+      return s + item.qty * weights[item.productId]!;
+    });
+    final perUnit = suggestedPortionsPerUnit(unitsPurchased: units, weightedPortionsSold: portions);
+    return perUnit == null || portions == 0 ? null : (portions: perUnit, units: units);
+  }
+
+  @override
+  Stream<ProductCost> watchProductCost(String productId) async* {
+    Future<ProductCost> load() async =>
+        (await _loadCosts(db, productIds: [productId]))[productId] ??
+        ProductCost(productId: productId);
+    yield await load();
+    final tables = <TableInfo>[db.productCostComponents, db.productConsumables];
+    await for (final _ in db.tableUpdates(TableUpdateQuery.onAllTables(tables))) {
+      yield await load();
+    }
+  }
+
+  @override
+  Future<void> saveProductCost(ProductCost cost) => db.transaction(() async {
+    if (cost.direct.any((d) => d.costPerPortion < 0 || d.name.trim().isEmpty)) {
+      throw ArgumentError('Komponen wajib bernama dan biayanya tidak boleh minus');
+    }
+    if (cost.consumables.any((l) => l.weight < 1)) {
+      throw ArgumentError('Bobot pemakaian minimal 1');
+    }
+    final now = DateTime.now();
+    final pid = cost.productId;
+    await (db.update(db.productCostComponents)
+          ..where((t) => t.productId.equals(pid) & t.deletedAt.isNull()))
+        .write(ProductCostComponentsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    await (db.update(db.productConsumables)
+          ..where((t) => t.productId.equals(pid) & t.deletedAt.isNull()))
+        .write(ProductConsumablesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    for (final d in cost.direct) {
+      await db.into(db.productCostComponents).insert(
+        ProductCostComponentsCompanion.insert(
+          id: newId(),
+          productId: pid,
+          name: d.name.trim(),
+          costPerPortion: d.costPerPortion,
+        ),
+      );
+    }
+    // Satu bahan sekali per produk: bobot digabung bila dipilih dua kali.
+    final weights = <String, int>{};
+    for (final l in cost.consumables) {
+      weights[l.consumableId] = (weights[l.consumableId] ?? 0) + l.weight;
+    }
+    for (final MapEntry(:key, :value) in weights.entries) {
+      await db.into(db.productConsumables).insert(
+        ProductConsumablesCompanion.insert(
+          id: newId(),
+          productId: pid,
+          consumableId: key,
+          weight: Value(value),
+        ),
+      );
+    }
+    await _recomputeHpp(db, productIds: [pid]);
+  });
 }
 
 class LocalTransactionRepository implements TransactionRepository {
@@ -389,6 +700,8 @@ class LocalTransactionRepository implements TransactionRepository {
     final totals = cart.totals;
     final paid = method == PaymentMethod.cash ? (received ?? 0) : totals.total;
     if (paid < totals.total) throw ArgumentError('Uang diterima kurang dari total');
+    final delivery = cart.orderType == deliveryOrderType;
+    if ((cart.deliveryFee ?? 0) < 0) throw ArgumentError('Ongkir tidak boleh minus');
 
     return db.transaction(() async {
       final now = DateTime.now();
@@ -410,12 +723,22 @@ class LocalTransactionRepository implements TransactionRepository {
           total: totals.total,
           received: paid,
           changeAmount: paid - totals.total,
+          deliveryFee: Value(delivery ? cart.deliveryFee : null),
+          deliveryCourier: Value(delivery ? cart.deliveryCourier : null),
           createdAt: Value(now),
           updatedAt: Value(now),
         ),
       );
       final p = db.products;
+      final hpps = <String, int?>{};
       for (final item in cart.items) {
+        // Snapshot HPP seperti harga: edit HPP nanti tidak mengubah item ini.
+        final hpp = await (db.selectOnly(p)
+              ..addColumns([p.hpp])
+              ..where(p.id.equals(item.productId)))
+            .map((r) => r.read(p.hpp))
+            .getSingleOrNull();
+        hpps[item.productId] = hpp;
         await db.into(db.transactionItems).insert(
           TransactionItemsCompanion.insert(
             id: newId(),
@@ -425,6 +748,7 @@ class LocalTransactionRepository implements TransactionRepository {
             price: item.price,
             qty: item.qty,
             lineTotal: item.lineTotal,
+            hpp: Value(hpp),
           ),
         );
         final updated = await (db.update(p)..where(
@@ -448,7 +772,13 @@ class LocalTransactionRepository implements TransactionRepository {
         orderType: cart.orderType,
         items: [
           for (final i in cart.items)
-            TransactionItemView(productId: i.productId, name: i.name, price: i.price, qty: i.qty),
+            TransactionItemView(
+              productId: i.productId,
+              name: i.name,
+              price: i.price,
+              qty: i.qty,
+              hpp: hpps[i.productId],
+            ),
         ],
         subtotal: totals.subtotal,
         taxName: cart.tax.name,
@@ -457,6 +787,8 @@ class LocalTransactionRepository implements TransactionRepository {
         taxAmount: totals.tax,
         total: totals.total,
         received: paid,
+        deliveryFee: delivery ? cart.deliveryFee : null,
+        deliveryCourier: delivery ? cart.deliveryCourier : null,
       );
     });
   }
@@ -525,6 +857,7 @@ class LocalTransactionRepository implements TransactionRepository {
                   name: i.productName,
                   price: i.price,
                   qty: i.qty,
+                  hpp: i.hpp,
                 ),
             ],
             subtotal: r.subtotal,
@@ -536,9 +869,40 @@ class LocalTransactionRepository implements TransactionRepository {
             received: r.received,
             status: r.status == 'void' ? TransactionStatus.voided : TransactionStatus.completed,
             voidReason: r.voidReason,
+            deliveryFee: r.deliveryFee,
+            deliveryCourier: r.deliveryCourier,
           ),
       ];
     });
+  }
+
+  @override
+  Future<void> setDelivery(String id, {int? fee, String? courier}) =>
+      db.transaction(() async {
+        final trx = await (db.select(db.transactions)..where((t) => t.id.equals(id))).getSingle();
+        if (trx.status == 'void') throw StateError('Transaksi void tidak bisa diubah');
+        if (trx.orderType != deliveryOrderType) throw StateError('Bukan pesanan delivery');
+        if ((fee ?? 0) < 0) throw ArgumentError('Ongkir tidak boleh minus');
+        await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+          TransactionsCompanion(
+            deliveryFee: Value(fee),
+            deliveryCourier: Value(_clean(courier)),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      });
+
+  @override
+  Future<List<int>> recentDeliveryFees({int limit = 5}) async {
+    final t = db.transactions;
+    final rows = await (db.selectOnly(t)
+          ..addColumns([t.deliveryFee])
+          ..where(t.deliveryFee.isNotNull())
+          ..orderBy([OrderingTerm.desc(t.id)])
+          ..limit(50))
+        .map((r) => r.read(t.deliveryFee)!)
+        .get();
+    return rows.toSet().take(limit).toList();
   }
 
   @override
@@ -576,20 +940,7 @@ class LocalExpenseRepository implements ExpenseRepository {
     final q = db.select(db.expenses)
       ..where((e) => e.businessDate.equals(_dateKey(day)) & e.deletedAt.isNull())
       ..orderBy([(e) => OrderingTerm.desc(e.id)]);
-    return q.watch().map(
-          (rows) => [
-            for (final r in rows)
-              ExpenseView(
-                id: r.id,
-                category: r.category,
-                amount: r.amount,
-                source: ExpensePaymentSource.fromDb(r.paymentSource),
-                createdAt: r.createdAt,
-                item: r.item,
-                note: r.note,
-              ),
-          ],
-        );
+    return q.watch().map((rows) => [for (final r in rows) _expense(r)]);
   }
 
   @override
@@ -625,48 +976,69 @@ class LocalExpenseRepository implements ExpenseRepository {
     required DateTime date,
     String? item,
     String? note,
-  }) async {
+    CostType? costType,
+    String? consumableId,
+    int qty = 1,
+    bool isPlnBill = false,
+  }) => db.transaction(() async {
     final trimmedCategory = category.trim();
     if (trimmedCategory.isEmpty) throw ArgumentError('Kategori pengeluaran wajib diisi');
     if (amount <= 0) throw ArgumentError('Nominal pengeluaran harus lebih dari 0');
+    if (qty < 1) throw ArgumentError('Jumlah unit minimal 1');
+    final type = costType ?? defaultCostType(trimmedCategory);
+    final link = _clean(consumableId);
 
     final now = DateTime.now();
-    final trimmedItem = item?.trim();
-    final cleanItem = (trimmedItem == null || trimmedItem.isEmpty) ? null : trimmedItem;
-    final trimmedNote = note?.trim();
-    final cleanNote = (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote;
     final businessDate = _dateKey(date);
-
-    if (id == null) {
-      final expenseId = newId();
-      await db.into(db.expenses).insert(
-        ExpensesCompanion.insert(
-          id: expenseId,
-          businessDate: businessDate,
-          category: trimmedCategory,
-          amount: amount,
-          paymentSource: Value(source.dbValue),
-          item: Value(cleanItem),
-          note: Value(cleanNote),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-      return expenseId;
-    }
-
-    await (db.update(db.expenses)..where((e) => e.id.equals(id))).write(
-      ExpensesCompanion(
-        businessDate: Value(businessDate),
-        category: Value(trimmedCategory),
-        amount: Value(amount),
-        paymentSource: Value(source.dbValue),
-        item: Value(cleanItem),
-        note: Value(cleanNote),
-        updatedAt: Value(now),
-      ),
+    final key = id ?? newId();
+    final fields = ExpensesCompanion(
+      businessDate: Value(businessDate),
+      category: Value(trimmedCategory),
+      amount: Value(amount),
+      paymentSource: Value(source.dbValue),
+      item: Value(_clean(item)),
+      note: Value(_clean(note)),
+      costType: Value(type.name),
+      consumableId: Value(link),
+      qty: Value(link == null ? 1 : qty),
+      isPlnBill: Value(isPlnBill),
+      updatedAt: Value(now),
     );
-    return id;
+    if (id == null) {
+      await db.into(db.expenses).insert(
+        fields.copyWith(id: Value(key), createdAt: Value(now)),
+      );
+    } else {
+      await (db.update(db.expenses)..where((e) => e.id.equals(id))).write(fields);
+    }
+    if (link != null) await _updateLastPrice(link);
+    return key;
+  });
+
+  /// Harga terakhir bahan = nominal / unit dari pembelian terbaru (tanggal, lalu waktu catat),
+  /// supaya mengedit pembelian lama tidak menimpa harga yang lebih baru.
+  Future<void> _updateLastPrice(String consumableId) async {
+    final latest = await (db.select(db.expenses)
+          ..where((e) => e.consumableId.equals(consumableId) & e.deletedAt.isNull())
+          ..orderBy([
+            (e) => OrderingTerm.desc(e.businessDate),
+            (e) => OrderingTerm.desc(e.createdAt),
+            (e) => OrderingTerm.desc(e.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+    if (latest == null) return;
+    final unitPrice = (latest.amount * 2 + latest.qty) ~/ (latest.qty * 2); // half up
+    final updated = await (db.update(db.consumables)
+          ..where(
+            (c) =>
+                c.id.equals(consumableId) &
+                c.deletedAt.isNull() &
+                c.kind.equals(ConsumableKind.appliance.dbValue).not() &
+                c.lastPrice.equals(unitPrice).not(),
+          ))
+        .write(ConsumablesCompanion(lastPrice: Value(unitPrice), updatedAt: Value(DateTime.now())));
+    if (updated > 0) await _recomputeHpp(db, productIds: await _productsUsing(db, consumableId));
   }
 
   @override
@@ -678,5 +1050,139 @@ class LocalExpenseRepository implements ExpenseRepository {
         updatedAt: Value(now),
       ),
     );
+  }
+}
+
+ExpenseView _expense(ExpenseRow r) => ExpenseView(
+  id: r.id,
+  category: r.category,
+  amount: r.amount,
+  source: ExpensePaymentSource.fromDb(r.paymentSource),
+  createdAt: r.createdAt,
+  businessDate: _parseDateKey(r.businessDate),
+  item: r.item,
+  note: r.note,
+  costType: CostType.fromDb(r.costType),
+  consumableId: r.consumableId,
+  qty: r.qty,
+  isPlnBill: r.isPlnBill,
+);
+
+class LocalBepRepository implements BepRepository {
+  LocalBepRepository(this.db);
+  final PosDatabase db;
+
+  @override
+  Future<BepReport> monthReport(DateTime month) async {
+    final from = _dateKey(DateTime(month.year, month.month));
+    final to = _dateKey(DateTime(month.year, month.month + 1));
+    final settings = await (db.select(db.storeSettingsTable)
+          ..where((t) => t.id.equals(_settingsId)))
+        .getSingleOrNull();
+
+    final productRows = await (db.select(db.products)..where((p) => p.deletedAt.isNull())).get();
+    final consumables = await _activeConsumables(db);
+
+    final t = db.transactions;
+    final i = db.transactionItems;
+    final soldRows = await (db.select(i).join([innerJoin(t, t.id.equalsExp(i.transactionId))])
+          ..where(
+            t.businessDate.isBiggerOrEqualValue(from) &
+                t.businessDate.isSmallerThanValue(to) &
+                t.status.equals('void').not(),
+          )
+          ..orderBy([OrderingTerm.asc(i.id)]))
+        .get();
+
+    final deliveryRows = await (db.select(t)
+          ..where(
+            (x) =>
+                x.businessDate.isBiggerOrEqualValue(from) &
+                x.businessDate.isSmallerThanValue(to) &
+                x.status.equals('void').not() &
+                x.orderType.equals(deliveryOrderType),
+          )
+          ..orderBy([(x) => OrderingTerm.asc(x.id)]))
+        .get();
+
+    final expenseRows = await (db.select(db.expenses)
+          ..where(
+            (e) =>
+                e.businessDate.isBiggerOrEqualValue(from) &
+                e.businessDate.isSmallerThanValue(to) &
+                e.deletedAt.isNull(),
+          )
+          ..orderBy([(e) => OrderingTerm.asc(e.businessDate), (e) => OrderingTerm.asc(e.id)]))
+        .get();
+
+    return buildBepReport(
+      month: month,
+      daysOpen: settings?.daysOpenPerMonth ?? defaultDaysOpenPerMonth,
+      tariffSenPerKwh: settings?.plnTariffSen ?? defaultPlnTariffSen,
+      products: [
+        for (final p in productRows)
+          ProductView(
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            categoryId: p.categoryId,
+            active: p.active,
+            hpp: p.hpp,
+          ),
+      ],
+      costs: await _loadCosts(db),
+      consumables: consumables.values.toList(),
+      sold: [
+        for (final r in soldRows)
+          SoldItem(
+            productId: r.readTable(i).productId,
+            productName: r.readTable(i).productName,
+            date: _parseDateKey(r.readTable(t).businessDate),
+            price: r.readTable(i).price,
+            qty: r.readTable(i).qty,
+            lineTotal: r.readTable(i).lineTotal,
+            hpp: r.readTable(i).hpp,
+          ),
+      ],
+      expenses: [for (final e in expenseRows) _expense(e)],
+      deliveries: [
+        for (final d in deliveryRows)
+          DeliveryOrder(
+            receiptNo: d.receiptNo,
+            date: _parseDateKey(d.businessDate),
+            foodTotal: d.total,
+            courier: d.deliveryCourier,
+            fee: d.deliveryFee,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<int> applyCurrentHppToUnsnapshotted() => db.customUpdate(
+    'UPDATE transaction_items SET hpp = '
+    '(SELECT p.hpp FROM products p WHERE p.id = transaction_items.product_id), updated_at = ? '
+    'WHERE hpp IS NULL AND '
+    '(SELECT p.hpp FROM products p WHERE p.id = transaction_items.product_id) IS NOT NULL',
+    variables: [Variable(DateTime.now())],
+    updates: {db.transactionItems},
+  );
+
+  @override
+  Stream<BepReport> watchMonthReport(DateTime month) async* {
+    yield await monthReport(month);
+    final tables = TableUpdateQuery.onAllTables([
+      db.storeSettingsTable,
+      db.products,
+      db.transactions,
+      db.transactionItems,
+      db.expenses,
+      db.consumables,
+      db.productCostComponents,
+      db.productConsumables,
+    ]);
+    await for (final _ in db.tableUpdates(tables)) {
+      yield await monthReport(month);
+    }
   }
 }

@@ -34,6 +34,11 @@ class StoreSettingsTable extends Table with SyncColumns {
   TextColumn get paper => text().withDefault(const Constant('mm58'))();
   TextColumn get printerAddress => text().nullable()();
   TextColumn get printerName => text().nullable()();
+  /// Sen per kWh (Rp1.444,70 = 144470).
+  IntColumn get plnTariffSen => integer().withDefault(const Constant(144470))();
+  IntColumn get daysOpenPerMonth => integer().withDefault(const Constant(26))();
+  /// ARGB; null = warna bawaan (hitam).
+  IntColumn get brandColor => integer().nullable()();
 }
 
 /// Satu pengguna default di pre-launch; kolom role disiapkan untuk v1.0.
@@ -61,6 +66,42 @@ class Products extends Table with SyncColumns {
   IntColumn get minStock => integer().withDefault(const Constant(0))();
   TextColumn get photoPath => text().nullable()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
+  /// Cache HPP per porsi dari komponen biaya; null = belum diatur.
+  IntColumn get hpp => integer().nullable()();
+}
+
+/// Biaya variabel yang dipakai bersama: gas/minyak (yield) atau listrik alat (appliance).
+@DataClassName('ConsumableRow')
+class Consumables extends Table with SyncColumns {
+  TextColumn get name => text()();
+  /// 'yield' | 'appliance'
+  TextColumn get kind => text()();
+  TextColumn get unitLabel => text().withDefault(const Constant(''))();
+  IntColumn get lastPrice => integer().withDefault(const Constant(0))();
+  IntColumn get portionsPerUnit => integer().nullable()();
+  IntColumn get watt => integer().nullable()();
+  IntColumn get cookMinutes => integer().nullable()();
+  IntColumn get warmWatt => integer().withDefault(const Constant(0))();
+  IntColumn get warmMinutes => integer().withDefault(const Constant(0))();
+  IntColumn get portionsPerCook => integer().nullable()();
+}
+
+/// Komponen biaya langsung per porsi (ayam, nasi, kemasan). Diganti utuh setiap simpan.
+@TableIndex(name: 'idx_product_cost_components_product_id', columns: {#productId})
+@DataClassName('ProductCostComponentRow')
+class ProductCostComponents extends Table with SyncColumns {
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get name => text()();
+  IntColumn get costPerPortion => integer()();
+}
+
+/// Bahan habis pakai yang dipakai produk, dengan bobot pemakaian (default 1).
+@TableIndex(name: 'idx_product_consumables_product_id', columns: {#productId})
+@DataClassName('ProductConsumableRow')
+class ProductConsumables extends Table with SyncColumns {
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get consumableId => text().references(Consumables, #id)();
+  IntColumn get weight => integer().withDefault(const Constant(1))();
 }
 
 @DataClassName('StockMovementRow')
@@ -93,6 +134,11 @@ class Transactions extends Table with SyncColumns {
   TextColumn get status => text().withDefault(const Constant('completed'))();
   TextColumn get voidReason => text().nullable()();
   DateTimeColumn get voidedAt => dateTime().nullable()();
+  /// Ongkir delivery yang dibayar toko (bukan pelanggan). Null = belum diisi.
+  IntColumn get deliveryFee => integer().nullable()();
+  TextColumn get deliveryCourier => text().nullable()();
+  /// 'cash' (dari laci) | 'nontunai'.
+  TextColumn get deliveryFeeSource => text().withDefault(const Constant('cash'))();
 }
 
 /// Snapshot nama dan harga saat transaksi, bukan hanya product_id.
@@ -105,6 +151,8 @@ class TransactionItems extends Table with SyncColumns {
   IntColumn get price => integer()();
   IntColumn get qty => integer()();
   IntColumn get lineTotal => integer()();
+  /// Snapshot HPP saat checkout, seperti [price]. Edit HPP produk tidak mengubah item lama.
+  IntColumn get hpp => integer().nullable()();
 }
 
 @TableIndex(name: 'idx_expenses_business_date', columns: {#businessDate})
@@ -117,4 +165,9 @@ class Expenses extends Table with SyncColumns {
   TextColumn get paymentSource => text().withDefault(const Constant('cash'))();
   TextColumn get item => text().nullable()();
   TextColumn get note => text().nullable()();
+  /// 'variable' | 'fixed'; bawaan mengikuti kategori.
+  TextColumn get costType => text().withDefault(const Constant('fixed'))();
+  TextColumn get consumableId => text().nullable()();
+  IntColumn get qty => integer().withDefault(const Constant(1))();
+  BoolColumn get isPlnBill => boolean().withDefault(const Constant(false))();
 }

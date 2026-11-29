@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:pos_core/pos_core.dart' show variableExpenseCategories;
 
 import 'tables.dart';
 
@@ -15,6 +16,9 @@ part 'database.g.dart';
     Transactions,
     TransactionItems,
     Expenses,
+    Consumables,
+    ProductCostComponents,
+    ProductConsumables,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -33,7 +37,7 @@ class PosDatabase extends _$PosDatabase {
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 7;
 
   Future<void> _ensureExpenseItemColumn() async {
     final cols = await customSelect("PRAGMA table_info('expenses')").get();
@@ -52,6 +56,48 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 4) {
         await _ensureExpenseItemColumn();
+      }
+      if (from < 5) {
+        await m.createTable(consumables);
+        await m.createTable(productCostComponents);
+        await m.createTable(productConsumables);
+        await m.createIndex(idxProductCostComponentsProductId);
+        await m.createIndex(idxProductConsumablesProductId);
+        // Produk lama: HPP belum diatur (null), bukan 0.
+        await m.addColumn(products, products.hpp);
+        await m.addColumn(transactionItems, transactionItems.hpp);
+        // Kolom ongkir delivery (spec Step 5) ikut v5 karena v5 belum dirilis.
+        await m.addColumn(transactions, transactions.deliveryFee);
+        await m.addColumn(transactions, transactions.deliveryCourier);
+        await m.addColumn(transactions, transactions.deliveryFeeSource);
+        await m.addColumn(storeSettingsTable, storeSettingsTable.plnTariffSen);
+        await m.addColumn(storeSettingsTable, storeSettingsTable.daysOpenPerMonth);
+        // Tabel expenses yang baru dibuat di langkah from < 2 sudah berisi kolom v5.
+        if (from >= 2) {
+          await m.addColumn(expenses, expenses.costType);
+          await m.addColumn(expenses, expenses.consumableId);
+          await m.addColumn(expenses, expenses.qty);
+          await m.addColumn(expenses, expenses.isPlnBill);
+        }
+        // Jenis biaya dari kategori: kolom default 'fixed', kategori variabel diubah di sini.
+        final cats = variableExpenseCategories.toList();
+        await customUpdate(
+          "UPDATE expenses SET cost_type = 'variable' "
+          'WHERE category IN (${List.filled(cats.length, '?').join(', ')})',
+          variables: [for (final c in cats) Variable.withString(c)],
+          updates: {expenses},
+        );
+      }
+      if (from < 6) {
+        // Takaran bahan baku kini × 1000 (supaya 0,5 pcs bisa); tabel tidak berubah.
+        await customUpdate(
+          'UPDATE product_consumables SET weight = weight * 1000 WHERE consumable_id IN '
+          "(SELECT id FROM consumables WHERE kind = 'ingredient')",
+          updates: {productConsumables},
+        );
+      }
+      if (from < 7) {
+        await m.addColumn(storeSettingsTable, storeSettingsTable.brandColor);
       }
     },
     beforeOpen: (_) async {
