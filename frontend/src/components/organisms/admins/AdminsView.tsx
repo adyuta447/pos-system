@@ -8,6 +8,8 @@ import type { UserRole } from "@/config/nav";
 import type { AdminAccount, BranchItem } from "@/data/mock";
 import type { useAdminForm } from "@/hooks/useAdminForm";
 import { useAdminsView } from "@/hooks/useAdminsView";
+import { useDemoGuard } from "@/hooks/useDemoGuard";
+import { DemoLock } from "@/components/atoms/DemoLock";
 import { AdminFormDialog } from "./AdminFormDialog";
 import { AdminsTable } from "./AdminsTable";
 
@@ -22,6 +24,7 @@ interface AdminsViewProps {
 
 export function AdminsView({ admins, branches, currentRole, onSaveAdmin, onToggleStatus, onDeleteAdmin }: AdminsViewProps) {
   const view = useAdminsView({ admins, currentRole });
+  const { guard } = useDemoGuard();
   const { pendingDelete } = view;
 
   return (
@@ -29,8 +32,8 @@ export function AdminsView({ admins, branches, currentRole, onSaveAdmin, onToggl
       <Panel
         title="MANAJEMEN AKUN ADMIN DAN HAK AKSES"
         actions={
-          <Button size="sm" variant="dark" onClick={view.openCreate}>
-            <Plus className="size-3.5" /> Tambah Admin
+          <Button size="sm" variant="dark" onClick={guard(view.openCreate)}>
+            <Plus className="size-3.5" /> Tambah Admin <DemoLock />
           </Button>
         }
         bodyClassName="overflow-hidden"
