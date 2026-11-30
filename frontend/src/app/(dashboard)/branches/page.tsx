@@ -41,7 +41,13 @@ export default function BranchesPage() {
         onPay={isOwner ? (branch) => setPayment({ kind: "pay", branch }) : undefined}
         onHistory={isOwner ? (branch) => setPayment({ kind: "history", branch }) : undefined}
       />
-      {payment?.kind === "pay" && <PaymentFormDialog branch={payment.branch} onClose={() => setPayment(null)} />}
+      {payment?.kind === "pay" && (
+        <PaymentFormDialog
+          branch={payment.branch}
+          onClose={() => setPayment(null)}
+          onDone={branchStore.reload}
+        />
+      )}
       {payment?.kind === "history" && <PaymentHistoryDialog branch={payment.branch} onClose={() => setPayment(null)} />}
       {dialog === "umkm" && (
         <UmkmFormDialog onClose={() => setDialog(null)} onSave={(v: UmkmFormValues) => save(() => createUmkm(v))} />
