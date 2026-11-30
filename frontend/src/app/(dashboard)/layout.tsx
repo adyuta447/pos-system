@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/organisms/layout/AppShell";
+import { DemoNoticeDialog } from "@/components/organisms/layout/DemoNoticeDialog";
 import { PageHeader } from "@/components/organisms/layout/PageHeader";
 import { canAccess, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
 import { useDashboard } from "@/hooks/useDashboard";
@@ -81,6 +82,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
 
   return (
     <DashboardProvider value={d}>
+      <DemoNoticeDialog />
       <AppShell
         activePage={pageId ?? homeFor(d.role)}
         onNavigate={navigate}
