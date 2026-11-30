@@ -3,6 +3,8 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_data/pos_data.dart';
 import 'package:pos_printer/pos_printer.dart';
 
+import 'demo_boot.dart';
+
 final databaseProvider = Provider<PosDatabase>((ref) {
   final db = PosDatabase();
   ref.onDispose(db.close);
@@ -51,7 +53,9 @@ final movementsProvider = StreamProvider.family<List<StockMovementView>, String>
 );
 
 /// Pre-launch: satu pengguna dengan akses penuh. v1.2: mapping role ke daftar permission.
-final permissionsProvider = Provider<Set<Permission>>((ref) => Permission.values.toSet());
+final permissionsProvider = Provider<Set<Permission>>(
+  (ref) => Permission.values.toSet().difference(isDemoBuild ? demoLockedPermissions : const {}),
+);
 
 final bepRepositoryProvider = Provider<BepRepository>(
   (ref) => LocalBepRepository(ref.watch(databaseProvider)),

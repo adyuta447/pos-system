@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'demo_boot.dart';
 import 'images.dart';
 import 'providers.dart';
 import 'receipt_printer.dart';
@@ -42,8 +43,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ],
               bottomItems: const [PosNavItem(LucideIcons.settings, 'Pengaturan')],
               selected: widget.shell.currentIndex,
-              onSelect: (i) =>
-                  widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
+              onSelect: (i) => isDemoBuild && i == demoLockedNavIndex
+                  ? showDemoLocked(context)
+                  : widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex),
               logo: fileImage(s.logoPath),
               // Belum ada foto pengguna: pakai logo toko, bukan inisial.
               footer: PosAvatar(
