@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'app/demo_boot.dart';
 import 'app/providers.dart';
 import 'app/receipt_printer.dart';
 import 'app/router.dart';
@@ -14,7 +15,24 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
-  runApp(const ProviderScope(child: KasirApp()));
+  final container = ProviderContainer();
+  if (isDemoBuild) {
+    // Seeding pertama bisa puluhan detik di browser; tampilkan pesan supaya tidak terlihat macet.
+    runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: posTheme(),
+      home: const Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
+            CircularProgressIndicator(),
+            Text('Menyiapkan data contoh…'),
+          ]),
+        ),
+      ),
+    ));
+    await bootDemo(container);
+  }
+  runApp(UncontrolledProviderScope(container: container, child: const KasirApp()));
 }
 
 class KasirApp extends ConsumerWidget {
