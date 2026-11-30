@@ -12,6 +12,7 @@ import (
 )
 
 func TestHealth(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
 	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
 	NewRouter(config.Load(), nil).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
@@ -32,6 +33,7 @@ func TestHealth(t *testing.T) {
 }
 
 func TestCORSPreflight(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
 	gin.SetMode(gin.TestMode)
 	cfg := config.Load()
 	cfg.CORSAllowedOrigins = []string{"http://localhost:3000"}

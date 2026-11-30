@@ -14,6 +14,7 @@
     { "key": "subscription_id", "value": "" },
     { "key": "license_id", "value": "" },
     { "key": "license_key", "value": "" },
+    { "key": "expires_at", "value": "" },
     { "key": "transaction_id", "value": "" },
     { "key": "notification_id", "value": "" }
   ],
@@ -512,9 +513,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.subscription && data.subscription.id) {",
-                  "    pm.collectionVariables.set('subscription_id', data.subscription && data.subscription.id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('subscription_id', data.id);",
                   "  }",
                   "}"
                 ]
@@ -523,10 +524,13 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"payment_method\": \"transfer BCA\",\n  \"payment_proof_url\": \"https://example.com/bukti.jpg\",\n  \"notes\": \"\"\n}"
+              "mode": "formdata",
+              "formdata": [
+                { "key": "proof", "type": "file", "src": "" },
+                { "key": "payment_method", "value": "transfer", "type": "text" },
+                { "key": "notes", "value": "", "type": "text" }
+              ]
             },
             "url": {
               "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/subscriptions",
@@ -547,6 +551,17 @@
           }
         },
         {
+          "name": "Get Payment Proof",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/subscriptions/{{subscription_id}}/proof",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "subscriptions", "{{subscription_id}}", "proof"]
+            }
+          }
+        },
+        {
           "name": "List Branch Licenses",
           "request": {
             "method": "GET",
@@ -554,22 +569,6 @@
               "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/licenses",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "branches", "{{branch_id}}", "licenses"]
-            }
-          }
-        },
-        {
-          "name": "Activate License Key",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"license_key\": \"{{license_key}}\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/licenses/activate",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "licenses", "activate"]
             }
           }
         }
@@ -587,9 +586,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.subscriptions && data.subscriptions[0] && data.subscriptions[0].id) {",
-                  "    pm.collectionVariables.set('subscription_id', data.subscriptions && data.subscriptions[0] && data.subscriptions[0].id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data[0] && data[0].id) {",
+                  "    pm.collectionVariables.set('subscription_id', data[0].id);",
                   "  }",
                   "}"
                 ]
@@ -607,6 +606,33 @@
           }
         },
         {
+          "name": "Default Expiry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.expires_at) {",
+                  "    pm.collectionVariables.set('expires_at', data.expires_at);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/subscriptions/{{subscription_id}}/default-expiry",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "subscriptions", "{{subscription_id}}", "default-expiry"]
+            }
+          }
+        },
+        {
           "name": "Confirm Subscription & Issue Key",
           "event": [
             {
@@ -615,12 +641,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.license && data.license.id) {",
-                  "    pm.collectionVariables.set('license_id', data.license && data.license.id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('license_id', data.id);",
                   "  }",
-                  "  if (data.license && data.license.license_key) {",
-                  "    pm.collectionVariables.set('license_key', data.license && data.license.license_key);",
+                  "  if (data && data.license_key) {",
+                  "    pm.collectionVariables.set('license_key', data.license_key);",
                   "  }",
                   "}"
                 ]
@@ -632,7 +658,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"duration_days\": 30,\n  \"notes\": \"\"\n}"
+              "raw": "{\n  \"expires_at\": \"{{expires_at}}\",\n  \"notes\": \"\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/admin/subscriptions/{{subscription_id}}/confirm",
@@ -677,6 +703,40 @@
               "raw": "{{base_url}}/api/v1/admin/licenses/{{license_id}}/revoke",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "admin", "licenses", "{{license_id}}", "revoke"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Licenses (Tablet, Public)",
+      "item": [
+        {
+          "name": "Verify License (Tablet)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"license_key\": \"{{license_key}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/licenses/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "licenses", "verify"]
+            }
+          }
+        },
+        {
+          "name": "License Public Key",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/licenses/public-key",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "licenses", "public-key"]
             }
           }
         }

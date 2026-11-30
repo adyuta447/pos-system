@@ -367,12 +367,18 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 #### `GET /api/v1/admin/subscriptions`
 - **Auth:** Bearer (`superadmin`)
 - **Query:** `?status=pending|confirmed|rejected&umkm_id=&branch_id=`
-- **200 OK:** Array of `SubscriptionTransaction` di dalam `data`.
+- **200 OK:** Array of `SubscriptionTransaction` di dalam `data`. Tiap item memuat `has_proof` (boolean), `umkm_name`, `branch_name`; item `confirmed` juga memuat `license_key` dan `expires_at`. Path file bukti tidak pernah dikirim; unduh lewat `GET /api/v1/subscriptions/:id/proof`.
+
+#### `GET /api/v1/admin/subscriptions/:id/default-expiry`
+- **Auth:** Bearer (`superadmin`)
+- **200 OK:** `{ "message": "Default expiry calculated", "data": { "expires_at": "YYYY-MM-DD" }, "status": 200 }` — 30 hari setelah tanggal terakhir dari (hari ini WIB, akhir periode lisensi cabang saat ini).
+- **Errors:** `404` (langganan tidak ada).
 
 #### `PATCH /api/v1/admin/subscriptions/:id/confirm`
 - **Auth:** Bearer (`superadmin`)
-- **Request (opsional):** `{ "duration_days": 30, "notes": "Transfer BCA terverifikasi" }`
-- **200 OK:** Mengembalikan `BranchLicense` yang baru diterbitkan di dalam `data` (`license_key`, `status: "unused"`, `duration_days: 30`, dll.).
+- **Request:** `{ "expires_at": "YYYY-MM-DD", "notes": "Transfer BCA terverifikasi" }` — `expires_at` wajib, `notes` opsional. `expires_at` adalah hari pertama tablet terkunci (WIB).
+- **200 OK:** `BranchLicense` baru di dalam `data` (`license_key`, `status: "active"`, `duration_days`, `expires_at`). Format key: `POS1.<base64url(payload JSON)>.<base64url(signature Ed25519)>` tanpa padding; payload `{"lid":"<license_id>","bid":"<branch_id>","exp":"YYYY-MM-DD"}`.
+- **Errors:** `422` `"expires_at must be a YYYY-MM-DD date after today and at most 366 days ahead"`; `404` (langganan tidak ada); `409` `"Resource is not in a valid state for this action"` (bukan `pending`).
 
 #### `PATCH /api/v1/admin/subscriptions/:id/reject`
 - **Auth:** Bearer (`superadmin`)
@@ -394,12 +400,24 @@ Langganan dan lisensi tetap per cabang; cabang `:id` harus milik salah satu UMKM
 
 #### `POST /api/v1/branches/:id/subscriptions`
 - **Auth:** Bearer (`owner`)
-- **Request:** `{ "payment_method": "BCA Transfer", "payment_proof_url": "https://...", "notes": "Bayar bulan Desember" }`
-- **201 Created:** `SubscriptionTransaction` (`amount: 30000`, `status: "pending"`) di dalam `data`.
+- **Request:** `multipart/form-data` dengan field `proof` (file, wajib), `payment_method` (`transfer` | `qris`, wajib), `notes` (opsional).
+- **201 Created:** `{ "message": "Subscription submitted", "data": SubscriptionTransaction, "status": 201 }` (`amount: 30000`, `status: "pending"`, `has_proof: true`).
+- **Errors:**
+  - `422` `"Payment proof must be a multipart upload of at most 5 MB"` (bukan multipart / body terlalu besar)
+  - `422` `"payment_method must be transfer or qris"`
+  - `422` `"proof is required"`
+  - `422` `"Payment proof must be a JPEG, PNG, WEBP or PDF file of at most 5 MB"` (jenis dideteksi dari isi file, maks 5 MB)
+  - `409` `"Payment already pending"` (cabang masih punya pembayaran `pending`)
+  - `404` (cabang bukan milik owner)
 
 #### `GET /api/v1/branches/:id/subscriptions`
 - **Auth:** Bearer (`owner`)
-- **200 OK:** Array of `SubscriptionTransaction` di dalam `data`.
+- **200 OK:** Array of `SubscriptionTransaction` di dalam `data`; item `confirmed` memuat `license_key` dan `expires_at`.
+
+#### `GET /api/v1/subscriptions/:id/proof`
+- **Auth:** Bearer (`superadmin`, atau `owner` pemilik cabang langganan)
+- **200 OK:** Isi file bukti (`Content-Type` `image/jpeg` | `image/png` | `image/webp` | `application/pdf`, `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`).
+- **Errors:** `404` (langganan tidak ada, bukan milik owner, atau file tidak ada).
 
 #### `GET /api/v1/branches/:id/licenses`
 - **Auth:** Bearer (`owner`)
@@ -415,10 +433,7 @@ Langganan dan lisensi tetap per cabang; cabang `:id` harus milik salah satu UMKM
   }
   ```
 
-#### `POST /api/v1/branches/:id/licenses/activate`
-- **Auth:** Bearer (`owner`)
-- **Request:** `{ "license_key": "ABCD-EFGH-IJKL-MNOP" }`
-- **200 OK:** `BranchLicense` dengan `status: "active"`, `activated_at`, dan `expires_at` di dalam `data`.
+Endpoint `POST /api/v1/branches/:id/licenses/activate` dihapus; tablet membuka kunci lewat `POST /api/v1/licenses/verify`.
 
 #### `GET /api/v1/notifications`
 - **Auth:** Bearer (`owner`)
@@ -429,6 +444,22 @@ Langganan dan lisensi tetap per cabang; cabang `:id` harus milik salah satu UMKM
 #### `PATCH /api/v1/notifications/:id/read`
 - **Auth:** Bearer (`owner`) — notifikasi harus milik salah satu UMKM owner, selain itu `404`.
 - **200 OK:** `{ "message": "Notification marked as read", "data": null, "status": 200 }`
+
+### 4.3 Publik / Tablet (`/api/v1/licenses/*`, tanpa auth)
+
+#### `GET /api/v1/licenses/public-key`
+- **Auth:** tidak ada
+- **200 OK:** `{ "message": "Public key retrieved", "data": { "algorithm": "ed25519", "public_key": "<base64 std, 32 byte>" }, "status": 200 }`
+
+#### `POST /api/v1/licenses/verify`
+- **Auth:** tidak ada (key bertanda tangan adalah kredensialnya)
+- **Request:** `{ "license_key": "POS1.<payload>.<signature>" }`
+- **200 OK:** `{ "message": "License verified", "data": { "branch_id": "...", "branch_name": "...", "umkm_name": "...", "expires_at": "YYYY-MM-DD" }, "status": 200 }` — verifikasi pertama menandai lisensi `active`. Key valid bila tanggal hari ini (WIB) < `exp`.
+- **Errors:**
+  - `422` `"Invalid license key"` (format/tanda tangan salah atau key tidak dikenal)
+  - `403` `"License revoked"`
+  - `403` `"License expired"`
+  - `403` `"Branch inactive"` (cabang atau UMKM nonaktif)
 
 ---
 
