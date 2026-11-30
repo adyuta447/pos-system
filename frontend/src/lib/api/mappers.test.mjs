@@ -130,3 +130,45 @@ test("toBranchAdminAccount: admin cabang dari API jadi baris tabel admin", async
   assert.equal(a.branchLabel, "Cabang Sudirman");
   assert.equal(a.status, "Aktif");
 });
+
+const { toPayment } = await import(new URL("./mappers.ts", import.meta.url));
+
+const pay = {
+  id: "s-1", umkm_id: "u-1", umkm_name: "Kopi Nusantara", branch_id: "b-1", branch_name: "Cabang Sudirman",
+  amount: 150000, payment_method: "transfer", status: "pending", notes: "", has_proof: true,
+  created_at: "2026-11-29T18:30:00Z",
+};
+
+test("toPayment: pending transfer", () => {
+  const p = toPayment(pay);
+  assert.equal(p.method, "Transfer");
+  assert.equal(p.status, "Menunggu");
+  assert.equal(p.licenseKey, "");
+  assert.equal(p.expiresAt, "");
+  assert.equal(p.hasProof, true);
+  assert.equal(p.umkmName, "Kopi Nusantara");
+  // 18:30Z = 01:30 WIB keesokan harinya.
+  assert.equal(p.submittedAt, "30 Nov 2026");
+});
+
+test("toPayment: confirmed qris dengan lisensi", () => {
+  const p = toPayment({ ...pay, payment_method: "qris", status: "confirmed", license_key: "POS1.a.b", expires_at: "2026-12-30T00:00:00+07:00" });
+  assert.equal(p.method, "QRIS");
+  assert.equal(p.status, "Dikonfirmasi");
+  assert.equal(p.licenseKey, "POS1.a.b");
+  assert.equal(p.expiresAt, "30 Des 2026");
+  assert.equal(p.licenseRevoked, false);
+});
+
+test("toPayment: lisensi dicabut", () => {
+  const p = toPayment({ ...pay, status: "confirmed", license_key: "POS1.a.b", license_status: "revoked" });
+  assert.equal(p.licenseRevoked, true);
+  assert.equal(toPayment({ ...pay, status: "confirmed", license_key: "POS1.a.b", license_status: "active" }).licenseRevoked, false);
+});
+
+test("toPayment: rejected meneruskan notes", () => {
+  const p = toPayment({ ...pay, status: "rejected", notes: "Bukti buram", umkm_name: undefined, branch_name: undefined });
+  assert.equal(p.status, "Ditolak");
+  assert.equal(p.notes, "Bukti buram");
+  assert.equal(p.branchName, "");
+});

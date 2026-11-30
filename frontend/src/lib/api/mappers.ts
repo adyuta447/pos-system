@@ -196,3 +196,64 @@ export function toBranchAdminAccount(dto: BranchAdminDto): AdminAccount {
     lastLogin: "—",
   };
 }
+
+export type PaymentDto = {
+  id: string;
+  umkm_id: string;
+  umkm_name?: string;
+  branch_id: string;
+  branch_name?: string;
+  amount: number;
+  payment_method: string;
+  status: "pending" | "confirmed" | "rejected";
+  notes: string;
+  has_proof: boolean;
+  created_at: string;
+  license_key?: string;
+  expires_at?: string;
+  license_status?: string;
+};
+
+export type Payment = {
+  id: string;
+  umkmName: string;
+  branchId: string;
+  branchName: string;
+  amount: number;
+  method: "Transfer" | "QRIS";
+  status: "Menunggu" | "Dikonfirmasi" | "Ditolak";
+  notes: string;
+  hasProof: boolean;
+  /** "30 Nov 2026" */
+  submittedAt: string;
+  licenseKey: string;
+  /** "30 Des 2026" atau "" */
+  expiresAt: string;
+  licenseRevoked: boolean;
+};
+
+const PAYMENT_STATUS = { pending: "Menunggu", confirmed: "Dikonfirmasi", rejected: "Ditolak" } as const;
+
+/** Tanggal kalender WIB (UTC+7, tanpa DST) dari timestamp RFC3339, tidak bergantung zona browser. */
+function wibDate(iso: string): string {
+  const d = new Date(Date.parse(iso) + 7 * 60 * 60 * 1000);
+  return formatDisplayDate(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+
+export function toPayment(dto: PaymentDto): Payment {
+  return {
+    id: dto.id,
+    umkmName: dto.umkm_name ?? "",
+    branchId: dto.branch_id,
+    branchName: dto.branch_name ?? "",
+    amount: dto.amount,
+    method: dto.payment_method === "qris" ? "QRIS" : "Transfer",
+    status: PAYMENT_STATUS[dto.status],
+    notes: dto.notes,
+    hasProof: dto.has_proof,
+    submittedAt: wibDate(dto.created_at),
+    licenseKey: dto.license_key ?? "",
+    expiresAt: dto.expires_at ? wibDate(dto.expires_at) : "",
+    licenseRevoked: dto.license_status === "revoked",
+  };
+}

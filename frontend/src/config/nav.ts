@@ -6,6 +6,7 @@ import {
   HandCoins,
   LayoutDashboard,
   Package,
+  Receipt,
   Settings,
   ShieldCheck,
   Wallet,
@@ -23,6 +24,7 @@ export type PageId =
   | "products"
   | "branches"
   | "users"
+  | "payments"
   | "logs"
   | "settings";
 
@@ -101,6 +103,12 @@ export const NAV: NavGroup[] = [
         roles: ["superadmin", "owner"],
       },
       {
+        id: "payments",
+        label: "Pembayaran Langganan",
+        icon: Receipt,
+        roles: ["superadmin"],
+      },
+      {
         id: "logs",
         label: "Log Aktivitas",
         icon: Activity,
@@ -126,6 +134,7 @@ export const PAGE_TITLES: Record<PageId, string> = {
   products: "Produk dan Stok",
   branches: "Manajemen Cabang dan Lisensi",
   users: "Manajemen Akun Admin",
+  payments: "Pembayaran Langganan",
   logs: "Log Aktivitas Sistem",
   settings: "Pengaturan Sistem",
 };

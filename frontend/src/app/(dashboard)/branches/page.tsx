@@ -4,13 +4,17 @@ import { useMemo, useState } from "react";
 import { LoadState } from "@/components/molecules/LoadState";
 import { BranchFormDialog, type BranchFormValues } from "@/components/organisms/system/BranchFormDialog";
 import { BranchesView } from "@/components/organisms/system/BranchesView";
+import { PaymentFormDialog } from "@/components/organisms/system/PaymentFormDialog";
+import { PaymentHistoryDialog } from "@/components/organisms/system/PaymentHistoryDialog";
 import { UmkmFormDialog, type UmkmFormValues } from "@/components/organisms/system/UmkmFormDialog";
+import type { BranchItem } from "@/data/mock";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
 import { createBranch, createUmkm } from "@/lib/api/resources";
 
 export default function BranchesPage() {
   const { branchStore, role } = useDashboardContext();
   const [dialog, setDialog] = useState<"umkm" | "branch" | null>(null);
+  const [payment, setPayment] = useState<{ kind: "pay" | "history"; branch: BranchItem } | null>(null);
   const isOwner = role === "owner";
   const umkmNames = useMemo(() => branchStore.umkms.map((u) => u.name), [branchStore.umkms]);
 
@@ -34,7 +38,11 @@ export default function BranchesPage() {
         onAddUmkm={isOwner ? () => setDialog("umkm") : undefined}
         // Cabang selalu milik satu UMKM: tombolnya baru ada setelah owner punya UMKM.
         onAddBranch={isOwner && branchStore.umkms.length > 0 ? () => setDialog("branch") : undefined}
+        onPay={isOwner ? (branch) => setPayment({ kind: "pay", branch }) : undefined}
+        onHistory={isOwner ? (branch) => setPayment({ kind: "history", branch }) : undefined}
       />
+      {payment?.kind === "pay" && <PaymentFormDialog branch={payment.branch} onClose={() => setPayment(null)} />}
+      {payment?.kind === "history" && <PaymentHistoryDialog branch={payment.branch} onClose={() => setPayment(null)} />}
       {dialog === "umkm" && (
         <UmkmFormDialog onClose={() => setDialog(null)} onSave={(v: UmkmFormValues) => save(() => createUmkm(v))} />
       )}

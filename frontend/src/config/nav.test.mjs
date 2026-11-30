@@ -49,3 +49,11 @@ test("initialsOf mengambil dua huruf awal nama", async () => {
   assert.equal(initialsOf("Andi Budi Citra"), "AB");
   assert.equal(initialsOf("  "), "?");
 });
+
+test("halaman payments hanya untuk superadmin", () => {
+  assert.equal(canAccess("superadmin", "payments"), true);
+  assert.equal(canAccess("owner", "payments"), false);
+  assert.equal(canAccess("branch_admin", "payments"), false);
+  assert.equal(pathFor("payments"), "/payments");
+  assert.equal(homeFor("superadmin"), "users");
+});

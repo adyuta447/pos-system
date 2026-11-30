@@ -17,11 +17,14 @@ interface BranchesViewProps {
   /** Owner saja: membuat UMKM dan cabang baru. */
   onAddUmkm?: () => void;
   onAddBranch?: () => void;
+  /** Owner saja: bayar langganan dan lihat riwayat pembayaran per cabang. */
+  onPay?: (branch: BranchItem) => void;
+  onHistory?: (branch: BranchItem) => void;
 }
 
 /** Satu baris per UMKM; klik baris untuk membuka daftar cabangnya. */
-export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAddUmkm, onAddBranch }: BranchesViewProps) {
-  const canManage = role === "superadmin";
+export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAddUmkm, onAddBranch, onPay, onHistory }: BranchesViewProps) {
+  const canManage = role === "superadmin" || Boolean(onPay || onHistory);
   const { groups, isOpen, toggle, copied, copyKey } = useBranchesView(branches, umkmNames);
   const columns = [
     { label: "UMKM / CABANG" },
@@ -131,13 +134,23 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
                     </td>
                     {canManage && (
                       <td className="px-4 text-right">
-                        <Button
-                          size="sm"
-                          variant={b.status === "Aktif" ? "outline" : "dark"}
-                          onClick={() => onToggleLicense(b.id)}
-                        >
-                          {b.status === "Aktif" ? "Nonaktifkan" : "Aktifkan Lisensi"}
-                        </Button>
+                        <span className="flex justify-end gap-2">
+                          {role === "superadmin" && b.status === "Aktif" && (
+                            <Button size="sm" variant="outline" onClick={() => onToggleLicense(b.id)}>
+                              Nonaktifkan
+                            </Button>
+                          )}
+                          {onPay && (
+                            <Button size="sm" variant="dark" onClick={() => onPay(b)}>
+                              Bayar Langganan
+                            </Button>
+                          )}
+                          {onHistory && (
+                            <Button size="sm" variant="outline" onClick={() => onHistory(b)}>
+                              Riwayat
+                            </Button>
+                          )}
+                        </span>
                       </td>
                     )}
                   </tr>
