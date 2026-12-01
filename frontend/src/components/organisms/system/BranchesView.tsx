@@ -1,5 +1,6 @@
 import { Check, ChevronRight, Copy, Plus } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
+import { DemoLock } from "@/components/atoms/DemoLock";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
@@ -44,12 +45,12 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
         <>
           {onAddUmkm && (
             <Button size="sm" variant="outline" onClick={onAddUmkm}>
-              <Plus className="size-3.5" /> Tambah UMKM
+              <Plus className="size-3.5" /> Tambah UMKM <DemoLock />
             </Button>
           )}
           {onAddBranch && (
             <Button size="sm" onClick={onAddBranch}>
-              <Plus className="size-3.5" /> Tambah Cabang
+              <Plus className="size-3.5" /> Tambah Cabang <DemoLock />
             </Button>
           )}
         </>
@@ -137,12 +138,12 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
                         <span className="flex justify-end gap-2">
                           {role === "superadmin" && b.status === "Aktif" && (
                             <Button size="sm" variant="outline" onClick={() => onToggleLicense(b.id)}>
-                              Nonaktifkan
+                              Nonaktifkan <DemoLock />
                             </Button>
                           )}
                           {onPay && (
                             <Button size="sm" variant="dark" onClick={() => onPay(b)}>
-                              Bayar Langganan
+                              Bayar Langganan <DemoLock />
                             </Button>
                           )}
                           {onHistory && (
