@@ -8,9 +8,14 @@ import 'package:pos_data/pos_data.dart';
 /// Pilih gambar dari galeri dan salin ke folder app, supaya tetap ada walau file asli dihapus.
 /// Null bila dibatalkan.
 Future<String?> pickAndStoreImage({double maxWidth = 1024}) async {
-  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: maxWidth);
+  final picked = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: maxWidth,
+  );
   if (picked == null) return null;
-  final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/images');
+  final dir = Directory(
+    '${(await getApplicationDocumentsDirectory()).path}/images',
+  );
   await dir.create(recursive: true);
   final ext = picked.path.contains('.')
       ? picked.path.substring(picked.path.lastIndexOf('.'))
@@ -19,4 +24,5 @@ Future<String?> pickAndStoreImage({double maxWidth = 1024}) async {
   return saved.path;
 }
 
-ImageProvider? fileImage(String? path) => path == null ? null : FileImage(File(path));
+ImageProvider? fileImage(String? path) =>
+    path == null ? null : FileImage(File(path));

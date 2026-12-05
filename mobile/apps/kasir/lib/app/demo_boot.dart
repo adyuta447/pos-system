@@ -20,13 +20,15 @@ Future<void> bootDemo(ProviderContainer container) async {
   } on StateError {
     // Data contoh sudah ada dari kunjungan sebelumnya.
   }
-  await settings.save(current.copyWith(
-    setupDone: true,
-    storeName: 'Kopi Laris Nusantara',
-    address: 'Jakarta Selatan',
-    phone: '021 555 0102',
-    userName: 'Kasir Demo',
-  ));
+  await settings.save(
+    current.copyWith(
+      setupDone: true,
+      storeName: 'Kopi Laris Nusantara',
+      address: 'Jakarta Selatan',
+      phone: '021 555 0102',
+      userName: 'Kasir Demo',
+    ),
+  );
 }
 
 /// Izin yang dicabut di build demo: menyentuh transaksi, katalog, pengaturan, dan printer sungguhan.
@@ -38,17 +40,24 @@ const demoLockedPermissions = {
   Permission.managePrinter,
 };
 
-/// Indeks menu BEP di sidebar; laporan BEP dikunci di demo.
-const demoLockedNavIndex = 4;
+/// Laporan BEP dikunci di demo; dicocokkan lewat rute supaya urutan menu bebas berubah.
+const demoLockedPath = '/laporan-bep';
 
-Future<void> showDemoLocked(BuildContext context) => showDialog<void>(
+Future<void> showDemoLocked(BuildContext context) => showPosDialog<void>(
   context: context,
-  builder: (d) => AlertDialog(
-    icon: const Icon(LucideIcons.lock),
-    title: const Text('Mode demo'),
-    content: const Text('Fitur ini tidak tersedia di mode demo. Daftar untuk memakainya.'),
+  builder: (d) => PosFormDialog(
+    title: 'Mode demo',
+    maxWidth: 440,
+    body: Text(
+      'Fitur ini belum aktif di mode demo. Daftar dulu biar bisa dipakai.',
+      style: PosText.bodyMuted.copyWith(height: 1.5),
+    ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(d), child: const Text('Eksplor fitur lain')),
+      PosButton.primary(
+        label: 'Coba fitur lain',
+        size: PosButtonSize.md,
+        onPressed: () => Navigator.pop(d),
+      ),
     ],
   ),
 );

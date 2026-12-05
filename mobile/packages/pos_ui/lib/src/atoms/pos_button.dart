@@ -1,23 +1,32 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../molecules/loading_dialog.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
-enum PosButtonVariant { primary, secondary, danger, ghost }
+/// Jeda singkat sebelum aksi utama (Bayar, Simpan, Ekspor, Hapus) berjalan: dialog loading
+/// (logo dan bar seperti splash) tampil, lalu aksi jalan. Proses beruntun tidak saling tabrak.
+/// Sengaja pendek karena alurnya cepat.
+const posActionDelay = Duration(milliseconds: 300);
 
-/// Tinggi minimal 48dp (PRD: tap target).
-enum PosButtonSize {
-  sm(48, 14),
-  md(52, 15),
-  lg(56, 16);
+class PosButton extends StatefulWidget {
+  final String label;
 
-  const PosButtonSize(this.height, this.fontSize);
-  final double height;
-  final double fontSize;
-}
+  /// Boleh async. Tombol utama/bahaya menunggu [posActionDelay] sebelum memanggilnya dan terkunci
+  /// sampai selesai; tombol sekunder/ghost (Batal, Tutup, navigasi) langsung jalan.
+  final FutureOr<void> Function()? onPressed;
 
-class PosButton extends StatelessWidget {
+  final PosButtonVariant variant;
+
+  final PosButtonSize size;
+
+  final IconData? icon;
+
+  /// Isi lebar penuh parent.
+  final bool expand;
   const PosButton({
     super.key,
     required this.label,
@@ -27,7 +36,22 @@ class PosButton extends StatelessWidget {
     this.icon,
     this.expand = false,
   });
-
+  const PosButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.size = PosButtonSize.lg,
+    this.icon,
+    this.expand = false,
+  }) : variant = PosButtonVariant.danger;
+  const PosButton.ghost({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.size = PosButtonSize.lg,
+    this.icon,
+    this.expand = false,
+  }) : variant = PosButtonVariant.ghost;
   const PosButton.primary({
     super.key,
     required this.label,
@@ -46,50 +70,58 @@ class PosButton extends StatelessWidget {
     this.expand = false,
   }) : variant = PosButtonVariant.secondary;
 
-  const PosButton.danger({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.size = PosButtonSize.lg,
-    this.icon,
-    this.expand = false,
-  }) : variant = PosButtonVariant.danger;
+  @override
+  State<PosButton> createState() => _PosButtonState();
+}
 
-  const PosButton.ghost({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.size = PosButtonSize.lg,
-    this.icon,
-    this.expand = false,
-  }) : variant = PosButtonVariant.ghost;
+class _PosButtonState extends State<PosButton> {
+  var _busy = false;
 
-  final String label;
-  final VoidCallback? onPressed;
-  final PosButtonVariant variant;
-  final PosButtonSize size;
-  final IconData? icon;
+  String get label => widget.label;
+  PosButtonVariant get variant => widget.variant;
+  PosButtonSize get size => widget.size;
+  IconData? get icon => widget.icon;
+  bool get expand => widget.expand;
 
-  /// Isi lebar penuh parent.
-  final bool expand;
+  bool get _delayed =>
+      variant == PosButtonVariant.primary || variant == PosButtonVariant.danger;
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (_delayed) await showPosLoading(context, posActionDelay);
+      if (mounted) await widget.onPressed!();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filled = variant == PosButtonVariant.primary || variant == PosButtonVariant.danger;
+    final onPressed = widget.onPressed == null ? null : _tap;
+    final filled =
+        variant == PosButtonVariant.primary ||
+        variant == PosButtonVariant.danger;
     final style = TextButton.styleFrom(
       backgroundColor: switch (variant) {
         PosButtonVariant.primary => context.brand,
         PosButtonVariant.danger => PosColors.red,
-        _ => Colors.transparent,
+        // Putih + garis hangat seperti kartu, supaya tetap terlihat di latar krem.
+        PosButtonVariant.secondary => PosColors.surface,
+        PosButtonVariant.ghost => Colors.transparent,
       },
       foregroundColor: switch (variant) {
         PosButtonVariant.primary => context.onBrand,
-        PosButtonVariant.danger => Colors.white,
+        PosButtonVariant.danger => PosColors.onStatus,
         _ => PosColors.ink,
       },
       disabledBackgroundColor: filled ? PosColors.disabled : Colors.transparent,
-      disabledForegroundColor: filled ? Colors.white : PosColors.disabled,
-      side: variant == PosButtonVariant.secondary ? const BorderSide(color: PosColors.line) : null,
+      // Putih di atas disabled hanya 1,6:1; cokelat muted tetap terbaca.
+      disabledForegroundColor: filled ? PosColors.muted : PosColors.disabled,
+      side: variant == PosButtonVariant.secondary
+          ? BorderSide(color: PosColors.line)
+          : null,
       minimumSize: Size(size.height, size.height),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(
@@ -97,7 +129,11 @@ class PosButton extends StatelessWidget {
       ),
       textStyle: PosText.button.copyWith(fontSize: size.fontSize),
     );
-    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    // Label mengecil di tombol sempit (font sistem besar), tidak dipotong dengan "...".
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1),
+    );
     final button = icon == null
         ? TextButton(style: style, onPressed: onPressed, child: text)
         : TextButton.icon(
@@ -106,6 +142,23 @@ class PosButton extends StatelessWidget {
             icon: Icon(icon, size: 18),
             label: text,
           );
-    return SizedBox(width: expand ? double.infinity : null, height: size.height, child: button);
+    return SizedBox(
+      width: expand ? double.infinity : null,
+      height: size.height,
+      child: button,
+    );
   }
 }
+
+/// Tinggi minimal 48dp (PRD: tap target).
+enum PosButtonSize {
+  sm(48, 14),
+  md(52, 15),
+  lg(56, 16);
+
+  final double height;
+  final double fontSize;
+  const PosButtonSize(this.height, this.fontSize);
+}
+
+enum PosButtonVariant { primary, secondary, danger, ghost }

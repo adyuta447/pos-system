@@ -25,7 +25,20 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>(
   (ref) => LocalExpenseRepository(ref.watch(databaseProvider)),
 );
 
-final printerServiceProvider = Provider<PrinterService>((ref) => const UnavailablePrinterService());
+final activityRepositoryProvider = Provider<ActivityRepository>(
+  (ref) => LocalActivityRepository(ref.watch(databaseProvider)),
+);
+final activityProvider = StreamProvider<List<ActivityView>>(
+  (ref) => ref.watch(activityRepositoryProvider).watchRecent(limit: 5),
+);
+
+final whatsappRepositoryProvider = Provider<WhatsappRepository>(
+  (ref) => LocalWhatsappRepository(ref.watch(databaseProvider)),
+);
+
+final printerServiceProvider = Provider<PrinterService>(
+  (ref) => const UnavailablePrinterService(),
+);
 
 final settingsProvider = StreamProvider<StoreSettings>(
   (ref) => ref.watch(settingsRepositoryProvider).watch(),
@@ -40,21 +53,37 @@ final categoriesProvider = StreamProvider<List<CategoryView>>(
   (ref) => ref.watch(catalogRepositoryProvider).watchCategories(),
 );
 
-final transactionsByDateProvider = StreamProvider.family<List<TransactionView>, DateTime>(
-  (ref, day) => ref.watch(transactionRepositoryProvider).watchByDate(day),
+/// Riwayat pesan WhatsApp yang dibuka dari app, terbaru dulu.
+final whatsappMessagesProvider = StreamProvider<List<WhatsappMessageView>>(
+  (ref) => ref.watch(whatsappRepositoryProvider).watch(),
 );
 
-final expensesByDateProvider = StreamProvider.family<List<ExpenseView>, DateTime>(
-  (ref, day) => ref.watch(expenseRepositoryProvider).watchByDate(day),
-);
+/// Rentang tanggal inklusif, untuk Laporan penjualan.
+final transactionsByRangeProvider = StreamProvider.autoDispose
+    .family<List<TransactionView>, DateSpan>(
+      (ref, r) => ref
+          .watch(transactionRepositoryProvider)
+          .watchByDate(r.from, until: r.to),
+    );
 
-final movementsProvider = StreamProvider.family<List<StockMovementView>, String>(
-  (ref, productId) => ref.watch(catalogRepositoryProvider).watchMovements(productId),
-);
+/// Rentang tanggal inklusif, untuk Riwayat dan Biaya.
+final expensesByRangeProvider = StreamProvider.autoDispose
+    .family<List<ExpenseView>, DateSpan>(
+      (ref, r) =>
+          ref.watch(expenseRepositoryProvider).watchByDate(r.from, until: r.to),
+    );
+
+final movementsProvider =
+    StreamProvider.family<List<StockMovementView>, String>(
+      (ref, productId) =>
+          ref.watch(catalogRepositoryProvider).watchMovements(productId),
+    );
 
 /// Pre-launch: satu pengguna dengan akses penuh. v1.2: mapping role ke daftar permission.
 final permissionsProvider = Provider<Set<Permission>>(
-  (ref) => Permission.values.toSet().difference(isDemoBuild ? demoLockedPermissions : const {}),
+  (ref) => Permission.values.toSet().difference(
+    isDemoBuild ? demoLockedPermissions : const {},
+  ),
 );
 
 final bepRepositoryProvider = Provider<BepRepository>(
@@ -67,10 +96,27 @@ final consumablesProvider = StreamProvider<List<ConsumableView>>(
 );
 
 final productCostProvider = StreamProvider.family<ProductCost, String>(
-  (ref, productId) => ref.watch(catalogRepositoryProvider).watchProductCost(productId),
+  (ref, productId) =>
+      ref.watch(catalogRepositoryProvider).watchProductCost(productId),
 );
 
-/// Laporan BEP untuk bulan dari tanggal ini (pakai hari pertama bulan sebagai kunci).
-final monthReportProvider = StreamProvider.family<BepReport, DateTime>(
-  (ref, month) => ref.watch(bepRepositoryProvider).watchMonthReport(month),
+/// Laporan BEP untuk rentang tanggal (inklusif). Bulan penuh: awal bulan sampai [endOfMonth].
+typedef BepPeriod = ({DateTime start, DateTime end});
+
+final bepReportProvider = StreamProvider.autoDispose
+    .family<BepReport, BepPeriod>(
+      (ref, p) =>
+          ref.watch(bepRepositoryProvider).watchPeriodReport(p.start, p.end),
+    );
+
+/// Produk yang harus langsung terpilih saat halaman Produk dibuka (dari notifikasi).
+final focusProductProvider = NotifierProvider<FocusProduct, String?>(
+  FocusProduct.new,
 );
+
+class FocusProduct extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String id) => state = id;
+  void clear() => state = null;
+}

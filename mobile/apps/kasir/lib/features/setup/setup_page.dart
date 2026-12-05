@@ -12,9 +12,16 @@ const _steps = [
   ('Data toko', 'Nama, alamat, dan teks di struk'),
   ('Nomor struk', 'Format nomor setiap transaksi'),
   ('Pajak', 'Bisa diubah nanti di Pengaturan'),
-  ('Printer', 'Boleh dilewati dan diatur nanti'),
-  ('Produk pertama', 'Boleh dikosongkan, tambah nanti di menu Produk'),
+  ('Printer', 'Boleh dilewati, atur nanti juga bisa'),
+  ('Produk pertama', 'Boleh dilewati, tambah nanti di menu Produk'),
 ];
+
+typedef _FirstProduct = ({
+  String category,
+  String product,
+  String price,
+  String stock,
+});
 
 /// Wizard pertama kali app dibuka. Setelah selesai tidak tampil lagi (setupDone).
 class SetupPage extends ConsumerStatefulWidget {
@@ -24,6 +31,97 @@ class SetupPage extends ConsumerStatefulWidget {
   ConsumerState<SetupPage> createState() => _SetupPageState();
 }
 
+class _FirstProductFields extends StatelessWidget {
+  final _FirstProduct value;
+  final ValueChanged<_FirstProduct> onChanged;
+  const _FirstProductFields({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    final digits = [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(9),
+    ];
+    bool hasProduct() => v.product.trim().isNotEmpty;
+    return Column(
+      spacing: 16,
+      children: [
+        TextFormField(
+          initialValue: v.category,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Kategori',
+            hintText: 'Misalnya Minuman',
+          ),
+          validator: (s) => hasProduct() && (s ?? '').trim().isEmpty
+              ? 'Produk wajib punya kategori'
+              : null,
+          onChanged: (s) => onChanged((
+            category: s,
+            product: v.product,
+            price: v.price,
+            stock: v.stock,
+          )),
+        ),
+        TextFormField(
+          initialValue: v.product,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nama produk',
+            hintText: 'Misalnya Kopi Susu',
+          ),
+          onChanged: (s) => onChanged((
+            category: v.category,
+            product: s,
+            price: v.price,
+            stock: v.stock,
+          )),
+        ),
+        FieldRow(
+          children: [
+            Expanded(
+              child: TextFormField(
+                initialValue: v.price,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsInputFormatter()],
+                decoration: const InputDecoration(
+                  labelText: 'Harga',
+                  prefixText: 'Rp ',
+                ),
+                validator: (s) =>
+                    hasProduct() && (parseFormattedInt(s) ?? 0) <= 0
+                    ? 'Harga wajib diisi'
+                    : null,
+                onChanged: (s) => onChanged((
+                  category: v.category,
+                  product: v.product,
+                  price: s,
+                  stock: v.stock,
+                )),
+              ),
+            ),
+            Expanded(
+              child: TextFormField(
+                initialValue: v.stock,
+                keyboardType: TextInputType.number,
+                inputFormatters: digits,
+                decoration: const InputDecoration(labelText: 'Stok awal'),
+                onChanged: (s) => onChanged((
+                  category: v.category,
+                  product: v.product,
+                  price: v.price,
+                  stock: s,
+                )),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _SetupPageState extends ConsumerState<SetupPage> {
   final _form = GlobalKey<FormState>();
   var _step = 0;
@@ -31,42 +129,12 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   var _first = (category: '', product: '', price: '', stock: '');
   var _saving = false;
 
-  Future<void> _next() async {
-    if (!_form.currentState!.validate()) return;
-    if (_step < _steps.length - 1) return setState(() => _step++);
-    setState(() => _saving = true);
-    try {
-      final catalog = ref.read(catalogRepositoryProvider);
-      final f = _first;
-      if (f.category.trim().isNotEmpty) {
-        final categoryId = await catalog.saveCategory(name: f.category);
-        if (f.product.trim().isNotEmpty) {
-          await catalog.saveProduct(
-            ProductView(
-              id: '',
-              name: f.product,
-              price: parseFormattedInt(f.price) ?? 0,
-              categoryId: categoryId,
-              stock: int.tryParse(f.stock) ?? 0,
-              minStock: 5,
-            ),
-            isNew: true,
-          );
-        }
-      }
-      // Router pindah ke kasir begitu setupDone tersimpan.
-      await ref.read(settingsRepositoryProvider).save(_draft!.copyWith(setupDone: true));
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final saved = ref.watch(settingsProvider).value;
-    if (saved == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (saved == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final draft = _draft ??= saved;
     void set(StoreSettings s) => setState(() => _draft = s);
     final (title, subtitle) = _steps[_step];
@@ -115,8 +183,15 @@ class _SetupPageState extends ConsumerState<SetupPage> {
                           children: [
                             SectionTitle(title, subtitle: subtitle),
                             switch (_step) {
-                              0 => StoreFields(draft: draft, onChanged: set, showLogo: false),
-                              1 => ReceiptNumberFields(draft: draft, onChanged: set),
+                              0 => StoreFields(
+                                draft: draft,
+                                onChanged: set,
+                                showLogo: false,
+                              ),
+                              1 => ReceiptNumberFields(
+                                draft: draft,
+                                onChanged: set,
+                              ),
                               2 => TaxFields(draft: draft, onChanged: set),
                               3 => PrinterFields(draft: draft, onChanged: set),
                               _ => _FirstProductFields(
@@ -151,7 +226,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
                         onPressed: () => setState(() => _step++),
                       ),
                     PosButton.primary(
-                      label: last ? 'Selesai, mulai berjualan' : 'Lanjut',
+                      label: last ? 'Yuk, mulai jualan' : 'Lanjut',
                       size: PosButtonSize.md,
                       onPressed: _saving ? null : _next,
                     ),
@@ -165,71 +240,39 @@ class _SetupPageState extends ConsumerState<SetupPage> {
       ),
     );
   }
-}
 
-typedef _FirstProduct = ({String category, String product, String price, String stock});
-
-class _FirstProductFields extends StatelessWidget {
-  const _FirstProductFields({required this.value, required this.onChanged});
-  final _FirstProduct value;
-  final ValueChanged<_FirstProduct> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final v = value;
-    final digits = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(9)];
-    bool hasProduct() => v.product.trim().isNotEmpty;
-    return Column(
-      spacing: 16,
-      children: [
-        TextFormField(
-          initialValue: v.category,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Kategori', hintText: 'Contoh: Minuman'),
-          validator: (s) =>
-              hasProduct() && (s ?? '').trim().isEmpty ? 'Kategori wajib untuk produk' : null,
-          onChanged: (s) =>
-              onChanged((category: s, product: v.product, price: v.price, stock: v.stock)),
-        ),
-        TextFormField(
-          initialValue: v.product,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Nama produk',
-            hintText: 'Contoh: Kopi Susu',
-          ),
-          onChanged: (s) =>
-              onChanged((category: v.category, product: s, price: v.price, stock: v.stock)),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Expanded(
-              child: TextFormField(
-                initialValue: v.price,
-                keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsInputFormatter()],
-                decoration: const InputDecoration(labelText: 'Harga', prefixText: 'Rp '),
-                validator: (s) =>
-                    hasProduct() && (parseFormattedInt(s) ?? 0) <= 0 ? 'Harga wajib diisi' : null,
-                onChanged: (s) =>
-                    onChanged((category: v.category, product: v.product, price: s, stock: v.stock)),
-              ),
+  Future<void> _next() async {
+    if (!_form.currentState!.validate()) return;
+    if (_step < _steps.length - 1) return setState(() => _step++);
+    setState(() => _saving = true);
+    try {
+      final catalog = ref.read(catalogRepositoryProvider);
+      final f = _first;
+      if (f.category.trim().isNotEmpty) {
+        final categoryId = await catalog.saveCategory(name: f.category);
+        if (f.product.trim().isNotEmpty) {
+          await catalog.saveProduct(
+            ProductView(
+              id: '',
+              name: f.product,
+              price: parseFormattedInt(f.price) ?? 0,
+              categoryId: categoryId,
+              stock: int.tryParse(f.stock) ?? 0,
+              minStock: 5,
             ),
-            Expanded(
-              child: TextFormField(
-                initialValue: v.stock,
-                keyboardType: TextInputType.number,
-                inputFormatters: digits,
-                decoration: const InputDecoration(labelText: 'Stok awal'),
-                onChanged: (s) =>
-                    onChanged((category: v.category, product: v.product, price: v.price, stock: s)),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+            isNew: true,
+          );
+        }
+      }
+      // Router pindah ke kasir begitu setupDone tersimpan.
+      await ref
+          .read(settingsRepositoryProvider)
+          .save(_draft!.copyWith(setupDone: true));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal disimpan. $e')));
+    }
   }
 }

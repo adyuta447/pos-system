@@ -6,8 +6,12 @@ import '../molecules/totals_summary.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_text.dart';
 
-/// Keranjang: [header], daftar item dengan stepper, ringkasan total, lalu [actions].
 class CartPanel extends StatelessWidget {
+  final Cart cart;
+  final void Function(String productId, int qty) onQtyChanged;
+  final ValueChanged<String> onRemove;
+  final Widget? header;
+  final List<Widget> actions;
   const CartPanel({
     super.key,
     required this.cart,
@@ -16,44 +20,54 @@ class CartPanel extends StatelessWidget {
     this.header,
     this.actions = const [],
   });
-  final Cart cart;
-  final void Function(String productId, int qty) onQtyChanged;
-  final ValueChanged<String> onRemove;
-  final Widget? header;
-  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final totals = cart.totals;
     return Column(
       children: [
-        ?header,
+        // Header dan daftar item digulir bersama: di layar pendek (landscape) header yang tinggi
+        // (mis. isian ongkir) tidak menghabiskan ruang daftar.
         Expanded(
-          child: cart.isEmpty
-              ? Center(
-                  child: Text(
-                    'Belum ada item.\nKetuk produk untuk menambahkan.',
-                    textAlign: TextAlign.center,
-                    style: PosText.bodyMuted.copyWith(height: 1.5),
+          child: CustomScrollView(
+            slivers: [
+              if (header case final h?) SliverToBoxAdapter(child: h),
+              if (cart.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        'Keranjang masih kosong.\nKetuk produk untuk menambahkan.',
+                        textAlign: TextAlign.center,
+                        style: PosText.bodyMuted.copyWith(height: 1.5),
+                      ),
+                    ),
                   ),
                 )
-              : ListView.separated(
+              else
+                SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: cart.items.length,
-                  separatorBuilder: (_, _) => const Divider(),
-                  itemBuilder: (_, i) {
-                    final item = cart.items[i];
-                    return _CartLine(
-                      item: item,
-                      onMinus: () => item.qty <= 1
-                          ? onRemove(item.productId)
-                          : onQtyChanged(item.productId, item.qty - 1),
-                      onPlus: item.qty < item.stock
-                          ? () => onQtyChanged(item.productId, item.qty + 1)
-                          : null,
-                    );
-                  },
+                  sliver: SliverList.separated(
+                    itemCount: cart.items.length,
+                    separatorBuilder: (_, _) => const Divider(),
+                    itemBuilder: (_, i) {
+                      final item = cart.items[i];
+                      return _CartLine(
+                        item: item,
+                        onMinus: () => item.qty <= 1
+                            ? onRemove(item.productId)
+                            : onQtyChanged(item.productId, item.qty - 1),
+                        onPlus: item.qty < item.stock
+                            ? () => onQtyChanged(item.productId, item.qty + 1)
+                            : null,
+                      );
+                    },
+                  ),
                 ),
+            ],
+          ),
         ),
         const Divider(),
         Padding(
@@ -64,7 +78,10 @@ class CartPanel extends StatelessWidget {
                 subtotal: totals.subtotal,
                 taxLabel: cart.taxLabel,
                 tax: totals.tax,
-                total: totals.total,
+                total: cart.total,
+                deliveryFee: cart.orderType == deliveryOrderType
+                    ? cart.deliveryCharge
+                    : null,
               ),
               for (final a in actions) ...[const SizedBox(height: 12), a],
             ],
@@ -76,10 +93,14 @@ class CartPanel extends StatelessWidget {
 }
 
 class _CartLine extends StatelessWidget {
-  const _CartLine({required this.item, required this.onMinus, required this.onPlus});
   final CartItem item;
   final VoidCallback onMinus;
   final VoidCallback? onPlus;
+  const _CartLine({
+    required this.item,
+    required this.onMinus,
+    required this.onPlus,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -102,14 +123,20 @@ class _CartLine extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Stok tidak cukup, sisa ${item.stock}',
-                style: PosText.caption.copyWith(color: PosColors.red, fontWeight: FontWeight.w600),
+                'Stok kurang, sisa ${item.stock}',
+                style: PosText.caption.copyWith(
+                  color: PosColors.red,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('${item.qty} × ${formatRupiah(item.price)}', style: PosText.subtitle),
+              Text(
+                '${item.qty} × ${formatRupiah(item.price)}',
+                style: PosText.subtitle,
+              ),
               const Spacer(),
               QtyStepper(qty: item.qty, onMinus: onMinus, onPlus: onPlus),
             ],

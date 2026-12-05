@@ -16,20 +16,32 @@ void main() {
     expect(r.fixedCost, greaterThan(0));
     expect(r.bep.bepRupiah, isNotNull);
     // ignore: avoid_print
-    print('trx=$n fixed=${r.fixedCost} bep=${r.bep.bepRupiah} profit=${r.profit}');
+    print(
+      'trx=$n fixed=${r.fixedCost} bep=${r.bep.bepRupiah} profit=${r.profit}',
+    );
     // Tanggal benar-benar tersebar sebulan, pengeluaran ikut tersimpan, seed ulang ditolak.
     final days = await db
-        .customSelect('SELECT COUNT(DISTINCT business_date) n FROM transactions')
+        .customSelect(
+          'SELECT COUNT(DISTINCT business_date) n FROM transactions',
+        )
         .getSingle();
     expect(days.read<int>('n'), 28);
-    final exp = await db.customSelect('SELECT COUNT(*) n FROM expenses').getSingle();
+    final exp = await db
+        .customSelect('SELECT COUNT(*) n FROM expenses')
+        .getSingle();
     expect(exp.read<int>('n'), greaterThan(30));
     final spendDays = await db
         .customSelect('SELECT COUNT(DISTINCT business_date) n FROM expenses')
         .getSingle();
-    expect(spendDays.read<int>('n'), 28, reason: 'pengeluaran tersebar tiap hari');
+    expect(
+      spendDays.read<int>('n'),
+      28,
+      reason: 'pengeluaran tersebar tiap hari',
+    );
     final out = Platform.environment['DEMO_XLSX_OUT'];
-    if (out != null) File(out).writeAsBytesSync(buildBepXlsx(r, storeName: 'Warung Contoh'));
+    if (out != null) {
+      File(out).writeAsBytesSync(buildBepXlsx(r, storeName: 'Warung Contoh'));
+    }
     await expectLater(seedDemoMonth(db), throwsStateError);
     await db.close();
   });

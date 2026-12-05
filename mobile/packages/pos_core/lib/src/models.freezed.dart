@@ -283,11 +283,293 @@ as bool,
 }
 
 /// @nodoc
+mixin _$WhatsappMessageView {
+
+ String get id;/// Sudah dinormalisasi: 628…
+ String get phone; WhatsappKind get kind; String get message; DateTime get sentAt; String? get receiptNo;
+/// Create a copy of WhatsappMessageView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WhatsappMessageViewCopyWith<WhatsappMessageView> get copyWith => _$WhatsappMessageViewCopyWithImpl<WhatsappMessageView>(this as WhatsappMessageView, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as WhatsappMessageView;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WhatsappMessageView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.sentAt, _this.sentAt) || other.sentAt == _this.sentAt)&&(identical(other.receiptNo, _this.receiptNo) || other.receiptNo == _this.receiptNo));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as WhatsappMessageView;
+  return Object.hash(runtimeType,_this.id,_this.phone,_this.kind,_this.message,_this.sentAt,_this.receiptNo);
+}
+
+@override
+String toString() {
+  final _this = this as WhatsappMessageView;
+  return 'WhatsappMessageView(id: ${_this.id}, phone: ${_this.phone}, kind: ${_this.kind}, message: ${_this.message}, sentAt: ${_this.sentAt}, receiptNo: ${_this.receiptNo})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WhatsappMessageViewCopyWith<$Res>  {
+  factory $WhatsappMessageViewCopyWith(WhatsappMessageView value, $Res Function(WhatsappMessageView) _then) = _$WhatsappMessageViewCopyWithImpl;
+@useResult
+$Res call({
+ String id, String phone, WhatsappKind kind, String message, DateTime sentAt, String? receiptNo
+});
+
+
+
+
+}
+/// @nodoc
+class _$WhatsappMessageViewCopyWithImpl<$Res>
+    implements $WhatsappMessageViewCopyWith<$Res> {
+  _$WhatsappMessageViewCopyWithImpl(this._self, this._then);
+
+  final WhatsappMessageView _self;
+  final $Res Function(WhatsappMessageView) _then;
+
+/// Create a copy of WhatsappMessageView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? phone = null,Object? kind = null,Object? message = null,Object? sentAt = null,Object? receiptNo = freezed,}) {
+  return _then(WhatsappMessageView(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as WhatsappKind,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,sentAt: null == sentAt ? _self.sentAt : sentAt // ignore: cast_nullable_to_non_nullable
+as DateTime,receiptNo: freezed == receiptNo ? _self.receiptNo : receiptNo // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [WhatsappMessageView].
+extension WhatsappMessageViewPatterns on WhatsappMessageView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _WhatsappMessageView value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _WhatsappMessageView() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _WhatsappMessageView value)  $default,){
+final _that = this;
+switch (_that) {
+case _WhatsappMessageView():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _WhatsappMessageView value)?  $default,){
+final _that = this;
+switch (_that) {
+case _WhatsappMessageView() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String phone,  WhatsappKind kind,  String message,  DateTime sentAt,  String? receiptNo)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _WhatsappMessageView() when $default != null:
+return $default(_that.id,_that.phone,_that.kind,_that.message,_that.sentAt,_that.receiptNo);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String phone,  WhatsappKind kind,  String message,  DateTime sentAt,  String? receiptNo)  $default,) {final _that = this;
+switch (_that) {
+case _WhatsappMessageView():
+return $default(_that.id,_that.phone,_that.kind,_that.message,_that.sentAt,_that.receiptNo);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String phone,  WhatsappKind kind,  String message,  DateTime sentAt,  String? receiptNo)?  $default,) {final _that = this;
+switch (_that) {
+case _WhatsappMessageView() when $default != null:
+return $default(_that.id,_that.phone,_that.kind,_that.message,_that.sentAt,_that.receiptNo);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _WhatsappMessageView implements WhatsappMessageView {
+  const _WhatsappMessageView({required this.id, required this.phone, required this.kind, required this.message, required this.sentAt, this.receiptNo});
+  
+
+@override final  String id;
+/// Sudah dinormalisasi: 628…
+@override final  String phone;
+@override final  WhatsappKind kind;
+@override final  String message;
+@override final  DateTime sentAt;
+@override final  String? receiptNo;
+
+/// Create a copy of WhatsappMessageView
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$WhatsappMessageViewCopyWith<_WhatsappMessageView> get copyWith => __$WhatsappMessageViewCopyWithImpl<_WhatsappMessageView>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WhatsappMessageView&&(identical(other.id, id) || other.id == id)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.message, message) || other.message == message)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt)&&(identical(other.receiptNo, receiptNo) || other.receiptNo == receiptNo));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,phone,kind,message,sentAt,receiptNo);
+}
+
+@override
+String toString() {
+    return 'WhatsappMessageView(id: $id, phone: $phone, kind: $kind, message: $message, sentAt: $sentAt, receiptNo: $receiptNo)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$WhatsappMessageViewCopyWith<$Res> implements $WhatsappMessageViewCopyWith<$Res> {
+  factory _$WhatsappMessageViewCopyWith(_WhatsappMessageView value, $Res Function(_WhatsappMessageView) _then) = __$WhatsappMessageViewCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String phone, WhatsappKind kind, String message, DateTime sentAt, String? receiptNo
+});
+
+
+
+
+}
+/// @nodoc
+class __$WhatsappMessageViewCopyWithImpl<$Res>
+    implements _$WhatsappMessageViewCopyWith<$Res> {
+  __$WhatsappMessageViewCopyWithImpl(this._self, this._then);
+
+  final _WhatsappMessageView _self;
+  final $Res Function(_WhatsappMessageView) _then;
+
+/// Create a copy of WhatsappMessageView
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? phone = null,Object? kind = null,Object? message = null,Object? sentAt = null,Object? receiptNo = freezed,}) {
+  return _then(_WhatsappMessageView(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as WhatsappKind,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,sentAt: null == sentAt ? _self.sentAt : sentAt // ignore: cast_nullable_to_non_nullable
+as DateTime,receiptNo: freezed == receiptNo ? _self.receiptNo : receiptNo // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$ProductView {
 
  String get id; String get name; int get price; String get categoryId; String get categoryName; String? get sku; String? get photoPath; int get stock; int get minStock; bool get active;/// Produk yang sudah pernah terjual hanya bisa dinonaktifkan, tidak dihapus.
  bool get hasSales;/// HPP per porsi (cache dari komponen biaya). Null = "HPP belum diatur", bukan 0.
- int? get hpp;
+ int? get hpp;/// Terakhir diubah: edit, ubah stok, terjual, atau void.
+ DateTime? get updatedAt;
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -299,20 +581,20 @@ $ProductViewCopyWith<ProductView> get copyWith => _$ProductViewCopyWithImpl<Prod
 @override
 bool operator ==(Object other) {
   final _this = this as ProductView;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.photoPath, _this.photoPath) || other.photoPath == _this.photoPath)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.minStock, _this.minStock) || other.minStock == _this.minStock)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.hasSales, _this.hasSales) || other.hasSales == _this.hasSales)&&(identical(other.hpp, _this.hpp) || other.hpp == _this.hpp));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.photoPath, _this.photoPath) || other.photoPath == _this.photoPath)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.minStock, _this.minStock) || other.minStock == _this.minStock)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.hasSales, _this.hasSales) || other.hasSales == _this.hasSales)&&(identical(other.hpp, _this.hpp) || other.hpp == _this.hpp)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ProductView;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.price,_this.categoryId,_this.categoryName,_this.sku,_this.photoPath,_this.stock,_this.minStock,_this.active,_this.hasSales,_this.hpp);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.price,_this.categoryId,_this.categoryName,_this.sku,_this.photoPath,_this.stock,_this.minStock,_this.active,_this.hasSales,_this.hpp,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as ProductView;
-  return 'ProductView(id: ${_this.id}, name: ${_this.name}, price: ${_this.price}, categoryId: ${_this.categoryId}, categoryName: ${_this.categoryName}, sku: ${_this.sku}, photoPath: ${_this.photoPath}, stock: ${_this.stock}, minStock: ${_this.minStock}, active: ${_this.active}, hasSales: ${_this.hasSales}, hpp: ${_this.hpp})';
+  return 'ProductView(id: ${_this.id}, name: ${_this.name}, price: ${_this.price}, categoryId: ${_this.categoryId}, categoryName: ${_this.categoryName}, sku: ${_this.sku}, photoPath: ${_this.photoPath}, stock: ${_this.stock}, minStock: ${_this.minStock}, active: ${_this.active}, hasSales: ${_this.hasSales}, hpp: ${_this.hpp}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -323,7 +605,7 @@ abstract mixin class $ProductViewCopyWith<$Res>  {
   factory $ProductViewCopyWith(ProductView value, $Res Function(ProductView) _then) = _$ProductViewCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp
+ String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
 });
 
 
@@ -340,7 +622,7 @@ class _$ProductViewCopyWithImpl<$Res>
 
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
   return _then(ProductView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -354,7 +636,8 @@ as int,minStock: null == minStock ? _self.minStock : minStock // ignore: cast_nu
 as int,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,hasSales: null == hasSales ? _self.hasSales : hasSales // ignore: cast_nullable_to_non_nullable
 as bool,hpp: freezed == hpp ? _self.hpp : hpp // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -439,10 +722,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProductView() when $default != null:
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -460,10 +743,10 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _ProductView():
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -480,10 +763,10 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ProductView() when $default != null:
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   return null;
 
 }
@@ -495,7 +778,7 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 
 
 class _ProductView extends ProductView {
-  const _ProductView({required this.id, required this.name, required this.price, required this.categoryId, this.categoryName = '', this.sku, this.photoPath, this.stock = 0, this.minStock = 0, this.active = true, this.hasSales = false, this.hpp}): super._();
+  const _ProductView({required this.id, required this.name, required this.price, required this.categoryId, this.categoryName = '', this.sku, this.photoPath, this.stock = 0, this.minStock = 0, this.active = true, this.hasSales = false, this.hpp, this.updatedAt}): super._();
   
 
 @override final  String id;
@@ -512,6 +795,8 @@ class _ProductView extends ProductView {
 @override@JsonKey() final  bool hasSales;
 /// HPP per porsi (cache dari komponen biaya). Null = "HPP belum diatur", bukan 0.
 @override final  int? hpp;
+/// Terakhir diubah: edit, ubah stok, terjual, atau void.
+@override final  DateTime? updatedAt;
 
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
@@ -523,18 +808,18 @@ _$ProductViewCopyWith<_ProductView> get copyWith => __$ProductViewCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductView&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.photoPath, photoPath) || other.photoPath == photoPath)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.minStock, minStock) || other.minStock == minStock)&&(identical(other.active, active) || other.active == active)&&(identical(other.hasSales, hasSales) || other.hasSales == hasSales)&&(identical(other.hpp, hpp) || other.hpp == hpp));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductView&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.photoPath, photoPath) || other.photoPath == photoPath)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.minStock, minStock) || other.minStock == minStock)&&(identical(other.active, active) || other.active == active)&&(identical(other.hasSales, hasSales) || other.hasSales == hasSales)&&(identical(other.hpp, hpp) || other.hpp == hpp)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,price,categoryId,categoryName,sku,photoPath,stock,minStock,active,hasSales,hpp);
+    return Object.hash(runtimeType,id,name,price,categoryId,categoryName,sku,photoPath,stock,minStock,active,hasSales,hpp,updatedAt);
 }
 
 @override
 String toString() {
-    return 'ProductView(id: $id, name: $name, price: $price, categoryId: $categoryId, categoryName: $categoryName, sku: $sku, photoPath: $photoPath, stock: $stock, minStock: $minStock, active: $active, hasSales: $hasSales, hpp: $hpp)';
+    return 'ProductView(id: $id, name: $name, price: $price, categoryId: $categoryId, categoryName: $categoryName, sku: $sku, photoPath: $photoPath, stock: $stock, minStock: $minStock, active: $active, hasSales: $hasSales, hpp: $hpp, updatedAt: $updatedAt)';
 }
 
 
@@ -545,7 +830,7 @@ abstract mixin class _$ProductViewCopyWith<$Res> implements $ProductViewCopyWith
   factory _$ProductViewCopyWith(_ProductView value, $Res Function(_ProductView) _then) = __$ProductViewCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp
+ String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
 });
 
 
@@ -562,7 +847,7 @@ class __$ProductViewCopyWithImpl<$Res>
 
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
   return _then(_ProductView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -576,7 +861,8 @@ as int,minStock: null == minStock ? _self.minStock : minStock // ignore: cast_nu
 as int,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,hasSales: null == hasSales ? _self.hasSales : hasSales // ignore: cast_nullable_to_non_nullable
 as bool,hpp: freezed == hpp ? _self.hpp : hpp // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -867,8 +1153,8 @@ as bool,
 /// @nodoc
 mixin _$Cart {
 
- List<CartItem> get items; TaxSettings get tax; String get orderType;/// Ongkir delivery: dana talangan yang dikembalikan driver, hanya dicatat. Tidak masuk
-/// total, pajak, struk, maupun BEP. Null = belum diisi.
+ List<CartItem> get items; TaxSettings get tax; String get orderType;/// Ongkir delivery yang ditagih ke pelanggan: masuk total dan struk, tidak kena pajak.
+/// Wajib diisi (boleh 0) untuk pesanan delivery. Null = belum diisi.
  int? get deliveryFee; String? get deliveryCourier;
 /// Create a copy of Cart
 /// with the given fields replaced by the non-null parameter values.
@@ -1091,8 +1377,8 @@ class _Cart extends Cart {
 
 @override@JsonKey() final  TaxSettings tax;
 @override@JsonKey() final  String orderType;
-/// Ongkir delivery: dana talangan yang dikembalikan driver, hanya dicatat. Tidak masuk
-/// total, pajak, struk, maupun BEP. Null = belum diisi.
+/// Ongkir delivery yang ditagih ke pelanggan: masuk total dan struk, tidak kena pajak.
+/// Wajib diisi (boleh 0) untuk pesanan delivery. Null = belum diisi.
 @override final  int? deliveryFee;
 @override final  String? deliveryCourier;
 
@@ -1449,7 +1735,8 @@ as int?,
 /// @nodoc
 mixin _$TransactionView {
 
- String get id; String get receiptNo; DateTime get createdAt; PaymentMethod get method; String get orderType; List<TransactionItemView> get items; int get subtotal; String get taxName; int get taxRateBp; bool get taxInclusive; int get taxAmount; int get total; int get received; TransactionStatus get status; String? get voidReason; int? get deliveryFee; String? get deliveryCourier;
+ String get id; String get receiptNo; DateTime get createdAt; PaymentMethod get method; String get orderType; List<TransactionItemView> get items; int get subtotal; String get taxName; int get taxRateBp; bool get taxInclusive; int get taxAmount; int get total; int get received; TransactionStatus get status; String? get voidReason; int? get deliveryFee; String? get deliveryCourier;/// True bila [deliveryFee] ikut dalam [total]. Order lama (ongkir hanya dicatat) false.
+ bool get deliveryFeeCharged;
 /// Create a copy of TransactionView
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1461,20 +1748,20 @@ $TransactionViewCopyWith<TransactionView> get copyWith => _$TransactionViewCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TransactionView;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receiptNo, _this.receiptNo) || other.receiptNo == _this.receiptNo)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.orderType, _this.orderType) || other.orderType == _this.orderType)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.subtotal, _this.subtotal) || other.subtotal == _this.subtotal)&&(identical(other.taxName, _this.taxName) || other.taxName == _this.taxName)&&(identical(other.taxRateBp, _this.taxRateBp) || other.taxRateBp == _this.taxRateBp)&&(identical(other.taxInclusive, _this.taxInclusive) || other.taxInclusive == _this.taxInclusive)&&(identical(other.taxAmount, _this.taxAmount) || other.taxAmount == _this.taxAmount)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.received, _this.received) || other.received == _this.received)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.voidReason, _this.voidReason) || other.voidReason == _this.voidReason)&&(identical(other.deliveryFee, _this.deliveryFee) || other.deliveryFee == _this.deliveryFee)&&(identical(other.deliveryCourier, _this.deliveryCourier) || other.deliveryCourier == _this.deliveryCourier));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransactionView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.receiptNo, _this.receiptNo) || other.receiptNo == _this.receiptNo)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.orderType, _this.orderType) || other.orderType == _this.orderType)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.subtotal, _this.subtotal) || other.subtotal == _this.subtotal)&&(identical(other.taxName, _this.taxName) || other.taxName == _this.taxName)&&(identical(other.taxRateBp, _this.taxRateBp) || other.taxRateBp == _this.taxRateBp)&&(identical(other.taxInclusive, _this.taxInclusive) || other.taxInclusive == _this.taxInclusive)&&(identical(other.taxAmount, _this.taxAmount) || other.taxAmount == _this.taxAmount)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.received, _this.received) || other.received == _this.received)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.voidReason, _this.voidReason) || other.voidReason == _this.voidReason)&&(identical(other.deliveryFee, _this.deliveryFee) || other.deliveryFee == _this.deliveryFee)&&(identical(other.deliveryCourier, _this.deliveryCourier) || other.deliveryCourier == _this.deliveryCourier)&&(identical(other.deliveryFeeCharged, _this.deliveryFeeCharged) || other.deliveryFeeCharged == _this.deliveryFeeCharged));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TransactionView;
-  return Object.hash(runtimeType,_this.id,_this.receiptNo,_this.createdAt,_this.method,_this.orderType,const DeepCollectionEquality().hash(_this.items),_this.subtotal,_this.taxName,_this.taxRateBp,_this.taxInclusive,_this.taxAmount,_this.total,_this.received,_this.status,_this.voidReason,_this.deliveryFee,_this.deliveryCourier);
+  return Object.hash(runtimeType,_this.id,_this.receiptNo,_this.createdAt,_this.method,_this.orderType,const DeepCollectionEquality().hash(_this.items),_this.subtotal,_this.taxName,_this.taxRateBp,_this.taxInclusive,_this.taxAmount,_this.total,_this.received,_this.status,_this.voidReason,_this.deliveryFee,_this.deliveryCourier,_this.deliveryFeeCharged);
 }
 
 @override
 String toString() {
   final _this = this as TransactionView;
-  return 'TransactionView(id: ${_this.id}, receiptNo: ${_this.receiptNo}, createdAt: ${_this.createdAt}, method: ${_this.method}, orderType: ${_this.orderType}, items: ${_this.items}, subtotal: ${_this.subtotal}, taxName: ${_this.taxName}, taxRateBp: ${_this.taxRateBp}, taxInclusive: ${_this.taxInclusive}, taxAmount: ${_this.taxAmount}, total: ${_this.total}, received: ${_this.received}, status: ${_this.status}, voidReason: ${_this.voidReason}, deliveryFee: ${_this.deliveryFee}, deliveryCourier: ${_this.deliveryCourier})';
+  return 'TransactionView(id: ${_this.id}, receiptNo: ${_this.receiptNo}, createdAt: ${_this.createdAt}, method: ${_this.method}, orderType: ${_this.orderType}, items: ${_this.items}, subtotal: ${_this.subtotal}, taxName: ${_this.taxName}, taxRateBp: ${_this.taxRateBp}, taxInclusive: ${_this.taxInclusive}, taxAmount: ${_this.taxAmount}, total: ${_this.total}, received: ${_this.received}, status: ${_this.status}, voidReason: ${_this.voidReason}, deliveryFee: ${_this.deliveryFee}, deliveryCourier: ${_this.deliveryCourier}, deliveryFeeCharged: ${_this.deliveryFeeCharged})';
 }
 
 
@@ -1485,7 +1772,7 @@ abstract mixin class $TransactionViewCopyWith<$Res>  {
   factory $TransactionViewCopyWith(TransactionView value, $Res Function(TransactionView) _then) = _$TransactionViewCopyWithImpl;
 @useResult
 $Res call({
- String id, String receiptNo, DateTime createdAt, PaymentMethod method, String orderType, List<TransactionItemView> items, int subtotal, String taxName, int taxRateBp, bool taxInclusive, int taxAmount, int total, int received, TransactionStatus status, String? voidReason, int? deliveryFee, String? deliveryCourier
+ String id, String receiptNo, DateTime createdAt, PaymentMethod method, String orderType, List<TransactionItemView> items, int subtotal, String taxName, int taxRateBp, bool taxInclusive, int taxAmount, int total, int received, TransactionStatus status, String? voidReason, int? deliveryFee, String? deliveryCourier, bool deliveryFeeCharged
 });
 
 
@@ -1502,7 +1789,7 @@ class _$TransactionViewCopyWithImpl<$Res>
 
 /// Create a copy of TransactionView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receiptNo = null,Object? createdAt = null,Object? method = null,Object? orderType = null,Object? items = null,Object? subtotal = null,Object? taxName = null,Object? taxRateBp = null,Object? taxInclusive = null,Object? taxAmount = null,Object? total = null,Object? received = null,Object? status = null,Object? voidReason = freezed,Object? deliveryFee = freezed,Object? deliveryCourier = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? receiptNo = null,Object? createdAt = null,Object? method = null,Object? orderType = null,Object? items = null,Object? subtotal = null,Object? taxName = null,Object? taxRateBp = null,Object? taxInclusive = null,Object? taxAmount = null,Object? total = null,Object? received = null,Object? status = null,Object? voidReason = freezed,Object? deliveryFee = freezed,Object? deliveryCourier = freezed,Object? deliveryFeeCharged = null,}) {
   return _then(TransactionView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,receiptNo: null == receiptNo ? _self.receiptNo : receiptNo // ignore: cast_nullable_to_non_nullable
@@ -1521,7 +1808,8 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as TransactionStatus,voidReason: freezed == voidReason ? _self.voidReason : voidReason // ignore: cast_nullable_to_non_nullable
 as String?,deliveryFee: freezed == deliveryFee ? _self.deliveryFee : deliveryFee // ignore: cast_nullable_to_non_nullable
 as int?,deliveryCourier: freezed == deliveryCourier ? _self.deliveryCourier : deliveryCourier // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,deliveryFeeCharged: null == deliveryFeeCharged ? _self.deliveryFeeCharged : deliveryFeeCharged // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -1606,10 +1894,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier,  bool deliveryFeeCharged)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransactionView() when $default != null:
-return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier);case _:
+return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier,_that.deliveryFeeCharged);case _:
   return orElse();
 
 }
@@ -1627,10 +1915,10 @@ return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orde
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier,  bool deliveryFeeCharged)  $default,) {final _that = this;
 switch (_that) {
 case _TransactionView():
-return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier);case _:
+return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier,_that.deliveryFeeCharged);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1647,10 +1935,10 @@ return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orde
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String receiptNo,  DateTime createdAt,  PaymentMethod method,  String orderType,  List<TransactionItemView> items,  int subtotal,  String taxName,  int taxRateBp,  bool taxInclusive,  int taxAmount,  int total,  int received,  TransactionStatus status,  String? voidReason,  int? deliveryFee,  String? deliveryCourier,  bool deliveryFeeCharged)?  $default,) {final _that = this;
 switch (_that) {
 case _TransactionView() when $default != null:
-return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier);case _:
+return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orderType,_that.items,_that.subtotal,_that.taxName,_that.taxRateBp,_that.taxInclusive,_that.taxAmount,_that.total,_that.received,_that.status,_that.voidReason,_that.deliveryFee,_that.deliveryCourier,_that.deliveryFeeCharged);case _:
   return null;
 
 }
@@ -1662,7 +1950,7 @@ return $default(_that.id,_that.receiptNo,_that.createdAt,_that.method,_that.orde
 
 
 class _TransactionView extends TransactionView {
-  const _TransactionView({required this.id, required this.receiptNo, required this.createdAt, required this.method, required this.orderType, required  List<TransactionItemView> items, required this.subtotal, required this.taxName, required this.taxRateBp, required this.taxInclusive, required this.taxAmount, required this.total, required this.received, this.status = TransactionStatus.completed, this.voidReason, this.deliveryFee, this.deliveryCourier}): _items = items,super._();
+  const _TransactionView({required this.id, required this.receiptNo, required this.createdAt, required this.method, required this.orderType, required  List<TransactionItemView> items, required this.subtotal, required this.taxName, required this.taxRateBp, required this.taxInclusive, required this.taxAmount, required this.total, required this.received, this.status = TransactionStatus.completed, this.voidReason, this.deliveryFee, this.deliveryCourier, this.deliveryFeeCharged = false}): _items = items,super._();
   
 
 @override final  String id;
@@ -1688,6 +1976,8 @@ class _TransactionView extends TransactionView {
 @override final  String? voidReason;
 @override final  int? deliveryFee;
 @override final  String? deliveryCourier;
+/// True bila [deliveryFee] ikut dalam [total]. Order lama (ongkir hanya dicatat) false.
+@override@JsonKey() final  bool deliveryFeeCharged;
 
 /// Create a copy of TransactionView
 /// with the given fields replaced by the non-null parameter values.
@@ -1699,18 +1989,18 @@ _$TransactionViewCopyWith<_TransactionView> get copyWith => __$TransactionViewCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionView&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNo, receiptNo) || other.receiptNo == receiptNo)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.method, method) || other.method == method)&&(identical(other.orderType, orderType) || other.orderType == orderType)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.subtotal, subtotal) || other.subtotal == subtotal)&&(identical(other.taxName, taxName) || other.taxName == taxName)&&(identical(other.taxRateBp, taxRateBp) || other.taxRateBp == taxRateBp)&&(identical(other.taxInclusive, taxInclusive) || other.taxInclusive == taxInclusive)&&(identical(other.taxAmount, taxAmount) || other.taxAmount == taxAmount)&&(identical(other.total, total) || other.total == total)&&(identical(other.received, received) || other.received == received)&&(identical(other.status, status) || other.status == status)&&(identical(other.voidReason, voidReason) || other.voidReason == voidReason)&&(identical(other.deliveryFee, deliveryFee) || other.deliveryFee == deliveryFee)&&(identical(other.deliveryCourier, deliveryCourier) || other.deliveryCourier == deliveryCourier));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransactionView&&(identical(other.id, id) || other.id == id)&&(identical(other.receiptNo, receiptNo) || other.receiptNo == receiptNo)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.method, method) || other.method == method)&&(identical(other.orderType, orderType) || other.orderType == orderType)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.subtotal, subtotal) || other.subtotal == subtotal)&&(identical(other.taxName, taxName) || other.taxName == taxName)&&(identical(other.taxRateBp, taxRateBp) || other.taxRateBp == taxRateBp)&&(identical(other.taxInclusive, taxInclusive) || other.taxInclusive == taxInclusive)&&(identical(other.taxAmount, taxAmount) || other.taxAmount == taxAmount)&&(identical(other.total, total) || other.total == total)&&(identical(other.received, received) || other.received == received)&&(identical(other.status, status) || other.status == status)&&(identical(other.voidReason, voidReason) || other.voidReason == voidReason)&&(identical(other.deliveryFee, deliveryFee) || other.deliveryFee == deliveryFee)&&(identical(other.deliveryCourier, deliveryCourier) || other.deliveryCourier == deliveryCourier)&&(identical(other.deliveryFeeCharged, deliveryFeeCharged) || other.deliveryFeeCharged == deliveryFeeCharged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,receiptNo,createdAt,method,orderType,const DeepCollectionEquality().hash(_items),subtotal,taxName,taxRateBp,taxInclusive,taxAmount,total,received,status,voidReason,deliveryFee,deliveryCourier);
+    return Object.hash(runtimeType,id,receiptNo,createdAt,method,orderType,const DeepCollectionEquality().hash(_items),subtotal,taxName,taxRateBp,taxInclusive,taxAmount,total,received,status,voidReason,deliveryFee,deliveryCourier,deliveryFeeCharged);
 }
 
 @override
 String toString() {
-    return 'TransactionView(id: $id, receiptNo: $receiptNo, createdAt: $createdAt, method: $method, orderType: $orderType, items: $items, subtotal: $subtotal, taxName: $taxName, taxRateBp: $taxRateBp, taxInclusive: $taxInclusive, taxAmount: $taxAmount, total: $total, received: $received, status: $status, voidReason: $voidReason, deliveryFee: $deliveryFee, deliveryCourier: $deliveryCourier)';
+    return 'TransactionView(id: $id, receiptNo: $receiptNo, createdAt: $createdAt, method: $method, orderType: $orderType, items: $items, subtotal: $subtotal, taxName: $taxName, taxRateBp: $taxRateBp, taxInclusive: $taxInclusive, taxAmount: $taxAmount, total: $total, received: $received, status: $status, voidReason: $voidReason, deliveryFee: $deliveryFee, deliveryCourier: $deliveryCourier, deliveryFeeCharged: $deliveryFeeCharged)';
 }
 
 
@@ -1721,7 +2011,7 @@ abstract mixin class _$TransactionViewCopyWith<$Res> implements $TransactionView
   factory _$TransactionViewCopyWith(_TransactionView value, $Res Function(_TransactionView) _then) = __$TransactionViewCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String receiptNo, DateTime createdAt, PaymentMethod method, String orderType, List<TransactionItemView> items, int subtotal, String taxName, int taxRateBp, bool taxInclusive, int taxAmount, int total, int received, TransactionStatus status, String? voidReason, int? deliveryFee, String? deliveryCourier
+ String id, String receiptNo, DateTime createdAt, PaymentMethod method, String orderType, List<TransactionItemView> items, int subtotal, String taxName, int taxRateBp, bool taxInclusive, int taxAmount, int total, int received, TransactionStatus status, String? voidReason, int? deliveryFee, String? deliveryCourier, bool deliveryFeeCharged
 });
 
 
@@ -1738,7 +2028,7 @@ class __$TransactionViewCopyWithImpl<$Res>
 
 /// Create a copy of TransactionView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receiptNo = null,Object? createdAt = null,Object? method = null,Object? orderType = null,Object? items = null,Object? subtotal = null,Object? taxName = null,Object? taxRateBp = null,Object? taxInclusive = null,Object? taxAmount = null,Object? total = null,Object? received = null,Object? status = null,Object? voidReason = freezed,Object? deliveryFee = freezed,Object? deliveryCourier = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? receiptNo = null,Object? createdAt = null,Object? method = null,Object? orderType = null,Object? items = null,Object? subtotal = null,Object? taxName = null,Object? taxRateBp = null,Object? taxInclusive = null,Object? taxAmount = null,Object? total = null,Object? received = null,Object? status = null,Object? voidReason = freezed,Object? deliveryFee = freezed,Object? deliveryCourier = freezed,Object? deliveryFeeCharged = null,}) {
   return _then(_TransactionView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,receiptNo: null == receiptNo ? _self.receiptNo : receiptNo // ignore: cast_nullable_to_non_nullable
@@ -1757,7 +2047,8 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as TransactionStatus,voidReason: freezed == voidReason ? _self.voidReason : voidReason // ignore: cast_nullable_to_non_nullable
 as String?,deliveryFee: freezed == deliveryFee ? _self.deliveryFee : deliveryFee // ignore: cast_nullable_to_non_nullable
 as int?,deliveryCourier: freezed == deliveryCourier ? _self.deliveryCourier : deliveryCourier // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,deliveryFeeCharged: null == deliveryFeeCharged ? _self.deliveryFeeCharged : deliveryFeeCharged // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -2052,7 +2343,10 @@ mixin _$StoreSettings {
  bool get setupDone; String get storeName; String get address; String get phone; String get receiptHeader; String get receiptFooter; String? get logoPath; String get receiptPrefix;/// true: nomor struk mulai dari 1 setiap hari (INV-261121-0001).
  bool get dailyReset; TaxSettings get tax; PaperWidth get paper; String? get printerAddress; String? get printerName; String get userName; String? get userPhotoPath;/// Tarif listrik PLN dalam sen per kWh: Rp1.444,70 = 144470.
  int get plnTariffSen; int get daysOpenPerMonth;/// Warna merek ARGB untuk aksen app dan Excel, diambil dari logo atau dipilih. Null = hitam.
- int? get brandColor;
+ int? get brandColor;/// Tema warna: 'warm', 'light', atau 'dark' (PosScheme di pos_ui).
+ String get colorScheme;/// Gambar QRIS toko: ditampilkan saat bayar QRIS dan bisa dikirim ke pelanggan.
+ String? get qrisImagePath;/// Kurir/provider delivery buatan toko, di luar [deliveryCouriers].
+ List<String> get customCouriers;
 /// Create a copy of StoreSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2064,20 +2358,20 @@ $StoreSettingsCopyWith<StoreSettings> get copyWith => _$StoreSettingsCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as StoreSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StoreSettings&&(identical(other.setupDone, _this.setupDone) || other.setupDone == _this.setupDone)&&(identical(other.storeName, _this.storeName) || other.storeName == _this.storeName)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.receiptHeader, _this.receiptHeader) || other.receiptHeader == _this.receiptHeader)&&(identical(other.receiptFooter, _this.receiptFooter) || other.receiptFooter == _this.receiptFooter)&&(identical(other.logoPath, _this.logoPath) || other.logoPath == _this.logoPath)&&(identical(other.receiptPrefix, _this.receiptPrefix) || other.receiptPrefix == _this.receiptPrefix)&&(identical(other.dailyReset, _this.dailyReset) || other.dailyReset == _this.dailyReset)&&(identical(other.tax, _this.tax) || other.tax == _this.tax)&&(identical(other.paper, _this.paper) || other.paper == _this.paper)&&(identical(other.printerAddress, _this.printerAddress) || other.printerAddress == _this.printerAddress)&&(identical(other.printerName, _this.printerName) || other.printerName == _this.printerName)&&(identical(other.userName, _this.userName) || other.userName == _this.userName)&&(identical(other.userPhotoPath, _this.userPhotoPath) || other.userPhotoPath == _this.userPhotoPath)&&(identical(other.plnTariffSen, _this.plnTariffSen) || other.plnTariffSen == _this.plnTariffSen)&&(identical(other.daysOpenPerMonth, _this.daysOpenPerMonth) || other.daysOpenPerMonth == _this.daysOpenPerMonth)&&(identical(other.brandColor, _this.brandColor) || other.brandColor == _this.brandColor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StoreSettings&&(identical(other.setupDone, _this.setupDone) || other.setupDone == _this.setupDone)&&(identical(other.storeName, _this.storeName) || other.storeName == _this.storeName)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.receiptHeader, _this.receiptHeader) || other.receiptHeader == _this.receiptHeader)&&(identical(other.receiptFooter, _this.receiptFooter) || other.receiptFooter == _this.receiptFooter)&&(identical(other.logoPath, _this.logoPath) || other.logoPath == _this.logoPath)&&(identical(other.receiptPrefix, _this.receiptPrefix) || other.receiptPrefix == _this.receiptPrefix)&&(identical(other.dailyReset, _this.dailyReset) || other.dailyReset == _this.dailyReset)&&(identical(other.tax, _this.tax) || other.tax == _this.tax)&&(identical(other.paper, _this.paper) || other.paper == _this.paper)&&(identical(other.printerAddress, _this.printerAddress) || other.printerAddress == _this.printerAddress)&&(identical(other.printerName, _this.printerName) || other.printerName == _this.printerName)&&(identical(other.userName, _this.userName) || other.userName == _this.userName)&&(identical(other.userPhotoPath, _this.userPhotoPath) || other.userPhotoPath == _this.userPhotoPath)&&(identical(other.plnTariffSen, _this.plnTariffSen) || other.plnTariffSen == _this.plnTariffSen)&&(identical(other.daysOpenPerMonth, _this.daysOpenPerMonth) || other.daysOpenPerMonth == _this.daysOpenPerMonth)&&(identical(other.brandColor, _this.brandColor) || other.brandColor == _this.brandColor)&&(identical(other.colorScheme, _this.colorScheme) || other.colorScheme == _this.colorScheme)&&(identical(other.qrisImagePath, _this.qrisImagePath) || other.qrisImagePath == _this.qrisImagePath)&&const DeepCollectionEquality().equals(other.customCouriers, _this.customCouriers));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StoreSettings;
-  return Object.hash(runtimeType,_this.setupDone,_this.storeName,_this.address,_this.phone,_this.receiptHeader,_this.receiptFooter,_this.logoPath,_this.receiptPrefix,_this.dailyReset,_this.tax,_this.paper,_this.printerAddress,_this.printerName,_this.userName,_this.userPhotoPath,_this.plnTariffSen,_this.daysOpenPerMonth,_this.brandColor);
+  return Object.hashAll([runtimeType,_this.setupDone,_this.storeName,_this.address,_this.phone,_this.receiptHeader,_this.receiptFooter,_this.logoPath,_this.receiptPrefix,_this.dailyReset,_this.tax,_this.paper,_this.printerAddress,_this.printerName,_this.userName,_this.userPhotoPath,_this.plnTariffSen,_this.daysOpenPerMonth,_this.brandColor,_this.colorScheme,_this.qrisImagePath,const DeepCollectionEquality().hash(_this.customCouriers)]);
 }
 
 @override
 String toString() {
   final _this = this as StoreSettings;
-  return 'StoreSettings(setupDone: ${_this.setupDone}, storeName: ${_this.storeName}, address: ${_this.address}, phone: ${_this.phone}, receiptHeader: ${_this.receiptHeader}, receiptFooter: ${_this.receiptFooter}, logoPath: ${_this.logoPath}, receiptPrefix: ${_this.receiptPrefix}, dailyReset: ${_this.dailyReset}, tax: ${_this.tax}, paper: ${_this.paper}, printerAddress: ${_this.printerAddress}, printerName: ${_this.printerName}, userName: ${_this.userName}, userPhotoPath: ${_this.userPhotoPath}, plnTariffSen: ${_this.plnTariffSen}, daysOpenPerMonth: ${_this.daysOpenPerMonth}, brandColor: ${_this.brandColor})';
+  return 'StoreSettings(setupDone: ${_this.setupDone}, storeName: ${_this.storeName}, address: ${_this.address}, phone: ${_this.phone}, receiptHeader: ${_this.receiptHeader}, receiptFooter: ${_this.receiptFooter}, logoPath: ${_this.logoPath}, receiptPrefix: ${_this.receiptPrefix}, dailyReset: ${_this.dailyReset}, tax: ${_this.tax}, paper: ${_this.paper}, printerAddress: ${_this.printerAddress}, printerName: ${_this.printerName}, userName: ${_this.userName}, userPhotoPath: ${_this.userPhotoPath}, plnTariffSen: ${_this.plnTariffSen}, daysOpenPerMonth: ${_this.daysOpenPerMonth}, brandColor: ${_this.brandColor}, colorScheme: ${_this.colorScheme}, qrisImagePath: ${_this.qrisImagePath}, customCouriers: ${_this.customCouriers})';
 }
 
 
@@ -2088,7 +2382,7 @@ abstract mixin class $StoreSettingsCopyWith<$Res>  {
   factory $StoreSettingsCopyWith(StoreSettings value, $Res Function(StoreSettings) _then) = _$StoreSettingsCopyWithImpl;
 @useResult
 $Res call({
- bool setupDone, String storeName, String address, String phone, String receiptHeader, String receiptFooter, String? logoPath, String receiptPrefix, bool dailyReset, TaxSettings tax, PaperWidth paper, String? printerAddress, String? printerName, String userName, String? userPhotoPath, int plnTariffSen, int daysOpenPerMonth, int? brandColor
+ bool setupDone, String storeName, String address, String phone, String receiptHeader, String receiptFooter, String? logoPath, String receiptPrefix, bool dailyReset, TaxSettings tax, PaperWidth paper, String? printerAddress, String? printerName, String userName, String? userPhotoPath, int plnTariffSen, int daysOpenPerMonth, int? brandColor, String colorScheme, String? qrisImagePath, List<String> customCouriers
 });
 
 
@@ -2105,7 +2399,7 @@ class _$StoreSettingsCopyWithImpl<$Res>
 
 /// Create a copy of StoreSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? setupDone = null,Object? storeName = null,Object? address = null,Object? phone = null,Object? receiptHeader = null,Object? receiptFooter = null,Object? logoPath = freezed,Object? receiptPrefix = null,Object? dailyReset = null,Object? tax = null,Object? paper = null,Object? printerAddress = freezed,Object? printerName = freezed,Object? userName = null,Object? userPhotoPath = freezed,Object? plnTariffSen = null,Object? daysOpenPerMonth = null,Object? brandColor = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? setupDone = null,Object? storeName = null,Object? address = null,Object? phone = null,Object? receiptHeader = null,Object? receiptFooter = null,Object? logoPath = freezed,Object? receiptPrefix = null,Object? dailyReset = null,Object? tax = null,Object? paper = null,Object? printerAddress = freezed,Object? printerName = freezed,Object? userName = null,Object? userPhotoPath = freezed,Object? plnTariffSen = null,Object? daysOpenPerMonth = null,Object? brandColor = freezed,Object? colorScheme = null,Object? qrisImagePath = freezed,Object? customCouriers = null,}) {
   return _then(StoreSettings(
 setupDone: null == setupDone ? _self.setupDone : setupDone // ignore: cast_nullable_to_non_nullable
 as bool,storeName: null == storeName ? _self.storeName : storeName // ignore: cast_nullable_to_non_nullable
@@ -2125,7 +2419,10 @@ as String,userPhotoPath: freezed == userPhotoPath ? _self.userPhotoPath : userPh
 as String?,plnTariffSen: null == plnTariffSen ? _self.plnTariffSen : plnTariffSen // ignore: cast_nullable_to_non_nullable
 as int,daysOpenPerMonth: null == daysOpenPerMonth ? _self.daysOpenPerMonth : daysOpenPerMonth // ignore: cast_nullable_to_non_nullable
 as int,brandColor: freezed == brandColor ? _self.brandColor : brandColor // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,colorScheme: null == colorScheme ? _self.colorScheme : colorScheme // ignore: cast_nullable_to_non_nullable
+as String,qrisImagePath: freezed == qrisImagePath ? _self.qrisImagePath : qrisImagePath // ignore: cast_nullable_to_non_nullable
+as String?,customCouriers: null == customCouriers ? _self.customCouriers : customCouriers // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 /// Create a copy of StoreSettings
@@ -2219,10 +2516,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor,  String colorScheme,  String? qrisImagePath,  List<String> customCouriers)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StoreSettings() when $default != null:
-return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor);case _:
+return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor,_that.colorScheme,_that.qrisImagePath,_that.customCouriers);case _:
   return orElse();
 
 }
@@ -2240,10 +2537,10 @@ return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor,  String colorScheme,  String? qrisImagePath,  List<String> customCouriers)  $default,) {final _that = this;
 switch (_that) {
 case _StoreSettings():
-return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor);case _:
+return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor,_that.colorScheme,_that.qrisImagePath,_that.customCouriers);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2260,10 +2557,10 @@ return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool setupDone,  String storeName,  String address,  String phone,  String receiptHeader,  String receiptFooter,  String? logoPath,  String receiptPrefix,  bool dailyReset,  TaxSettings tax,  PaperWidth paper,  String? printerAddress,  String? printerName,  String userName,  String? userPhotoPath,  int plnTariffSen,  int daysOpenPerMonth,  int? brandColor,  String colorScheme,  String? qrisImagePath,  List<String> customCouriers)?  $default,) {final _that = this;
 switch (_that) {
 case _StoreSettings() when $default != null:
-return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor);case _:
+return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.receiptHeader,_that.receiptFooter,_that.logoPath,_that.receiptPrefix,_that.dailyReset,_that.tax,_that.paper,_that.printerAddress,_that.printerName,_that.userName,_that.userPhotoPath,_that.plnTariffSen,_that.daysOpenPerMonth,_that.brandColor,_that.colorScheme,_that.qrisImagePath,_that.customCouriers);case _:
   return null;
 
 }
@@ -2275,7 +2572,7 @@ return $default(_that.setupDone,_that.storeName,_that.address,_that.phone,_that.
 
 
 class _StoreSettings implements StoreSettings {
-  const _StoreSettings({this.setupDone = false, this.storeName = '', this.address = '', this.phone = '', this.receiptHeader = '', this.receiptFooter = 'Terima kasih atas kunjungan Anda', this.logoPath, this.receiptPrefix = 'INV', this.dailyReset = true, this.tax = const TaxSettings(), this.paper = PaperWidth.mm58, this.printerAddress, this.printerName, this.userName = 'Pengguna', this.userPhotoPath, this.plnTariffSen = defaultPlnTariffSen, this.daysOpenPerMonth = defaultDaysOpenPerMonth, this.brandColor});
+  const _StoreSettings({this.setupDone = false, this.storeName = '', this.address = '', this.phone = '', this.receiptHeader = '', this.receiptFooter = 'Terima kasih atas kunjungan Anda', this.logoPath, this.receiptPrefix = 'INV', this.dailyReset = true, this.tax = const TaxSettings(), this.paper = PaperWidth.mm58, this.printerAddress, this.printerName, this.userName = 'Pengguna', this.userPhotoPath, this.plnTariffSen = defaultPlnTariffSen, this.daysOpenPerMonth = defaultDaysOpenPerMonth, this.brandColor, this.colorScheme = 'warm', this.qrisImagePath,  List<String> customCouriers = const <String>[]}): _customCouriers = customCouriers;
   
 
 @override@JsonKey() final  bool setupDone;
@@ -2299,6 +2596,19 @@ class _StoreSettings implements StoreSettings {
 @override@JsonKey() final  int daysOpenPerMonth;
 /// Warna merek ARGB untuk aksen app dan Excel, diambil dari logo atau dipilih. Null = hitam.
 @override final  int? brandColor;
+/// Tema warna: 'warm', 'light', atau 'dark' (PosScheme di pos_ui).
+@override@JsonKey() final  String colorScheme;
+/// Gambar QRIS toko: ditampilkan saat bayar QRIS dan bisa dikirim ke pelanggan.
+@override final  String? qrisImagePath;
+/// Kurir/provider delivery buatan toko, di luar [deliveryCouriers].
+ final  List<String> _customCouriers;
+/// Kurir/provider delivery buatan toko, di luar [deliveryCouriers].
+@override@JsonKey() List<String> get customCouriers {
+  if (_customCouriers is EqualUnmodifiableListView) return _customCouriers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_customCouriers);
+}
+
 
 /// Create a copy of StoreSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -2310,18 +2620,18 @@ _$StoreSettingsCopyWith<_StoreSettings> get copyWith => __$StoreSettingsCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StoreSettings&&(identical(other.setupDone, setupDone) || other.setupDone == setupDone)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.address, address) || other.address == address)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.receiptHeader, receiptHeader) || other.receiptHeader == receiptHeader)&&(identical(other.receiptFooter, receiptFooter) || other.receiptFooter == receiptFooter)&&(identical(other.logoPath, logoPath) || other.logoPath == logoPath)&&(identical(other.receiptPrefix, receiptPrefix) || other.receiptPrefix == receiptPrefix)&&(identical(other.dailyReset, dailyReset) || other.dailyReset == dailyReset)&&(identical(other.tax, tax) || other.tax == tax)&&(identical(other.paper, paper) || other.paper == paper)&&(identical(other.printerAddress, printerAddress) || other.printerAddress == printerAddress)&&(identical(other.printerName, printerName) || other.printerName == printerName)&&(identical(other.userName, userName) || other.userName == userName)&&(identical(other.userPhotoPath, userPhotoPath) || other.userPhotoPath == userPhotoPath)&&(identical(other.plnTariffSen, plnTariffSen) || other.plnTariffSen == plnTariffSen)&&(identical(other.daysOpenPerMonth, daysOpenPerMonth) || other.daysOpenPerMonth == daysOpenPerMonth)&&(identical(other.brandColor, brandColor) || other.brandColor == brandColor));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StoreSettings&&(identical(other.setupDone, setupDone) || other.setupDone == setupDone)&&(identical(other.storeName, storeName) || other.storeName == storeName)&&(identical(other.address, address) || other.address == address)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.receiptHeader, receiptHeader) || other.receiptHeader == receiptHeader)&&(identical(other.receiptFooter, receiptFooter) || other.receiptFooter == receiptFooter)&&(identical(other.logoPath, logoPath) || other.logoPath == logoPath)&&(identical(other.receiptPrefix, receiptPrefix) || other.receiptPrefix == receiptPrefix)&&(identical(other.dailyReset, dailyReset) || other.dailyReset == dailyReset)&&(identical(other.tax, tax) || other.tax == tax)&&(identical(other.paper, paper) || other.paper == paper)&&(identical(other.printerAddress, printerAddress) || other.printerAddress == printerAddress)&&(identical(other.printerName, printerName) || other.printerName == printerName)&&(identical(other.userName, userName) || other.userName == userName)&&(identical(other.userPhotoPath, userPhotoPath) || other.userPhotoPath == userPhotoPath)&&(identical(other.plnTariffSen, plnTariffSen) || other.plnTariffSen == plnTariffSen)&&(identical(other.daysOpenPerMonth, daysOpenPerMonth) || other.daysOpenPerMonth == daysOpenPerMonth)&&(identical(other.brandColor, brandColor) || other.brandColor == brandColor)&&(identical(other.colorScheme, colorScheme) || other.colorScheme == colorScheme)&&(identical(other.qrisImagePath, qrisImagePath) || other.qrisImagePath == qrisImagePath)&&const DeepCollectionEquality().equals(other.customCouriers, _customCouriers));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,setupDone,storeName,address,phone,receiptHeader,receiptFooter,logoPath,receiptPrefix,dailyReset,tax,paper,printerAddress,printerName,userName,userPhotoPath,plnTariffSen,daysOpenPerMonth,brandColor);
+    return Object.hashAll([runtimeType,setupDone,storeName,address,phone,receiptHeader,receiptFooter,logoPath,receiptPrefix,dailyReset,tax,paper,printerAddress,printerName,userName,userPhotoPath,plnTariffSen,daysOpenPerMonth,brandColor,colorScheme,qrisImagePath,const DeepCollectionEquality().hash(_customCouriers)]);
 }
 
 @override
 String toString() {
-    return 'StoreSettings(setupDone: $setupDone, storeName: $storeName, address: $address, phone: $phone, receiptHeader: $receiptHeader, receiptFooter: $receiptFooter, logoPath: $logoPath, receiptPrefix: $receiptPrefix, dailyReset: $dailyReset, tax: $tax, paper: $paper, printerAddress: $printerAddress, printerName: $printerName, userName: $userName, userPhotoPath: $userPhotoPath, plnTariffSen: $plnTariffSen, daysOpenPerMonth: $daysOpenPerMonth, brandColor: $brandColor)';
+    return 'StoreSettings(setupDone: $setupDone, storeName: $storeName, address: $address, phone: $phone, receiptHeader: $receiptHeader, receiptFooter: $receiptFooter, logoPath: $logoPath, receiptPrefix: $receiptPrefix, dailyReset: $dailyReset, tax: $tax, paper: $paper, printerAddress: $printerAddress, printerName: $printerName, userName: $userName, userPhotoPath: $userPhotoPath, plnTariffSen: $plnTariffSen, daysOpenPerMonth: $daysOpenPerMonth, brandColor: $brandColor, colorScheme: $colorScheme, qrisImagePath: $qrisImagePath, customCouriers: $customCouriers)';
 }
 
 
@@ -2332,7 +2642,7 @@ abstract mixin class _$StoreSettingsCopyWith<$Res> implements $StoreSettingsCopy
   factory _$StoreSettingsCopyWith(_StoreSettings value, $Res Function(_StoreSettings) _then) = __$StoreSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- bool setupDone, String storeName, String address, String phone, String receiptHeader, String receiptFooter, String? logoPath, String receiptPrefix, bool dailyReset, TaxSettings tax, PaperWidth paper, String? printerAddress, String? printerName, String userName, String? userPhotoPath, int plnTariffSen, int daysOpenPerMonth, int? brandColor
+ bool setupDone, String storeName, String address, String phone, String receiptHeader, String receiptFooter, String? logoPath, String receiptPrefix, bool dailyReset, TaxSettings tax, PaperWidth paper, String? printerAddress, String? printerName, String userName, String? userPhotoPath, int plnTariffSen, int daysOpenPerMonth, int? brandColor, String colorScheme, String? qrisImagePath, List<String> customCouriers
 });
 
 
@@ -2349,7 +2659,7 @@ class __$StoreSettingsCopyWithImpl<$Res>
 
 /// Create a copy of StoreSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? setupDone = null,Object? storeName = null,Object? address = null,Object? phone = null,Object? receiptHeader = null,Object? receiptFooter = null,Object? logoPath = freezed,Object? receiptPrefix = null,Object? dailyReset = null,Object? tax = null,Object? paper = null,Object? printerAddress = freezed,Object? printerName = freezed,Object? userName = null,Object? userPhotoPath = freezed,Object? plnTariffSen = null,Object? daysOpenPerMonth = null,Object? brandColor = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? setupDone = null,Object? storeName = null,Object? address = null,Object? phone = null,Object? receiptHeader = null,Object? receiptFooter = null,Object? logoPath = freezed,Object? receiptPrefix = null,Object? dailyReset = null,Object? tax = null,Object? paper = null,Object? printerAddress = freezed,Object? printerName = freezed,Object? userName = null,Object? userPhotoPath = freezed,Object? plnTariffSen = null,Object? daysOpenPerMonth = null,Object? brandColor = freezed,Object? colorScheme = null,Object? qrisImagePath = freezed,Object? customCouriers = null,}) {
   return _then(_StoreSettings(
 setupDone: null == setupDone ? _self.setupDone : setupDone // ignore: cast_nullable_to_non_nullable
 as bool,storeName: null == storeName ? _self.storeName : storeName // ignore: cast_nullable_to_non_nullable
@@ -2369,7 +2679,10 @@ as String,userPhotoPath: freezed == userPhotoPath ? _self.userPhotoPath : userPh
 as String?,plnTariffSen: null == plnTariffSen ? _self.plnTariffSen : plnTariffSen // ignore: cast_nullable_to_non_nullable
 as int,daysOpenPerMonth: null == daysOpenPerMonth ? _self.daysOpenPerMonth : daysOpenPerMonth // ignore: cast_nullable_to_non_nullable
 as int,brandColor: freezed == brandColor ? _self.brandColor : brandColor // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,colorScheme: null == colorScheme ? _self.colorScheme : colorScheme // ignore: cast_nullable_to_non_nullable
+as String,qrisImagePath: freezed == qrisImagePath ? _self.qrisImagePath : qrisImagePath // ignore: cast_nullable_to_non_nullable
+as String?,customCouriers: null == customCouriers ? _self._customCouriers : customCouriers // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

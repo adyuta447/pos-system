@@ -18,7 +18,7 @@ void main() {
 
   test('Excel memakai warna merek di styles', () {
     final r = buildBepReport(
-      month: DateTime(2026, 11),
+      start: DateTime(2026, 11),
       daysOpen: 26,
       tariffSenPerKwh: defaultPlnTariffSen,
       costs: const {},
@@ -27,8 +27,12 @@ void main() {
       expenses: const [],
       consumables: const [],
     );
-    final zip = ZipDecoder().decodeBytes(buildBepXlsx(r, brandColor: 0xFFC62828));
-    final styles = utf8.decode(zip.findFile('xl/styles.xml')!.content as List<int>);
+    final zip = ZipDecoder().decodeBytes(
+      buildBepXlsx(r, brandColor: 0xFFC62828),
+    );
+    final styles = utf8.decode(
+      zip.findFile('xl/styles.xml')!.content as List<int>,
+    );
     expect(styles, contains('FFC62828'));
     expect(styles, isNot(contains('FF1F4E79')));
   });

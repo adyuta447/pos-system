@@ -11,7 +11,10 @@ void main() {
 
   group('calculateTax', () {
     test('disabled tax adds nothing', () {
-      expect(calculateTax(10000, const TaxSettings()), const TaxResult(subtotal: 10000, tax: 0, total: 10000));
+      expect(
+        calculateTax(10000, const TaxSettings()),
+        const TaxResult(subtotal: 10000, tax: 0, total: 10000),
+      );
     });
 
     test('exclusive tax is added and rounded half up', () {
@@ -21,11 +24,19 @@ void main() {
       // 12.345 * 11% = 1357.95 -> 1358
       expect(calculateTax(12345, ppn).tax, 1358);
       // 2.5% of 100 = 2.5 -> 3
-      expect(calculateTax(100, const TaxSettings(enabled: true, rateBp: 250)).tax, 3);
+      expect(
+        calculateTax(100, const TaxSettings(enabled: true, rateBp: 250)).tax,
+        3,
+      );
     });
 
     test('inclusive tax is extracted from the price, total unchanged', () {
-      const pb1 = TaxSettings(enabled: true, name: 'PB1', rateBp: 1000, inclusive: true);
+      const pb1 = TaxSettings(
+        enabled: true,
+        name: 'PB1',
+        rateBp: 1000,
+        inclusive: true,
+      );
       final r = calculateTax(11000, pb1); // 11000 * 10/110 = 1000
       expect(r.tax, 1000);
       expect(r.total, 11000);
@@ -63,10 +74,142 @@ void main() {
   });
 
   test('stock flags use the per-product minimum', () {
-    const p = ProductView(id: '1', name: 'A', price: 1, categoryId: 'c', stock: 3, minStock: 5);
+    const p = ProductView(
+      id: '1',
+      name: 'A',
+      price: 1,
+      categoryId: 'c',
+      stock: 3,
+      minStock: 5,
+    );
     expect(p.lowStock, isTrue);
     expect(p.copyWith(stock: 0).soldOut, isTrue);
     expect(p.copyWith(stock: 0).lowStock, isFalse);
     expect(p.copyWith(stock: 6).lowStock, isFalse);
+  });
+
+  test('whatsappUri normalizes Indonesian numbers and encodes the message', () {
+    expect(normalizeWhatsappNumber('0812-3456-7890'), '6281234567890');
+    expect(normalizeWhatsappNumber('+62 812 3456 7890'), '6281234567890');
+    expect(normalizeWhatsappNumber('81234567890'), '6281234567890');
+    expect(normalizeWhatsappNumber(''), isNull);
+    expect(normalizeWhatsappNumber('123'), isNull);
+    expect(
+      whatsappUri('0812-3456-7890', 'Total Rp1.000\nTerima kasih').toString(),
+      'https://wa.me/6281234567890?text=Total%20Rp1.000%0ATerima%20kasih',
+    );
+    expect(whatsappUri('', 'x'), isNull);
+  });
+
+  test('whatsappContacts groups by number, newest first, counts receipts', () {
+    WhatsappMessageView m(String phone, int day, WhatsappKind kind) =>
+        WhatsappMessageView(
+          id: '$phone$day',
+          phone: phone,
+          kind: kind,
+          message: 'x',
+          sentAt: DateTime(2026, 11, day),
+        );
+    final contacts = whatsappContacts([
+      m('6281111111111', 1, WhatsappKind.receipt),
+      m('6282222222222', 2, WhatsappKind.receipt),
+      m('6281111111111', 3, WhatsappKind.receipt),
+      m('6282222222222', 4, WhatsappKind.broadcast),
+    ]);
+    expect(contacts.map((c) => (c.phone, c.receipts)), [
+      ('6282222222222', 1),
+      ('6281111111111', 2),
+    ]);
+    expect(contacts.first.lastSentAt, DateTime(2026, 11, 4));
+    expect(displayPhone('6281111111111'), '0811-1111-1111');
+    expect(displayPhone('6281234567'), '0812-3456-7');
+  });
+
+  group('SalesReport', () {
+    TransactionView trx(
+      DateTime at,
+      List<TransactionItemView> items, {
+      PaymentMethod method = PaymentMethod.cash,
+      String orderType = 'Dine in',
+      bool voided = false,
+    }) {
+      final total = items.fold(0, (s, i) => s + i.lineTotal);
+      return TransactionView(
+        id: '$at',
+        receiptNo: 'INV',
+        createdAt: at,
+        method: method,
+        orderType: orderType,
+        items: items,
+        subtotal: total,
+        taxName: '',
+        taxRateBp: 0,
+        taxInclusive: false,
+        taxAmount: 0,
+        total: total,
+        received: total,
+        status: voided ? TransactionStatus.voided : TransactionStatus.completed,
+      );
+    }
+
+    const kopi = TransactionItemView(
+      productId: 'k',
+      name: 'Kopi',
+      price: 10000,
+      qty: 1,
+    );
+    const teh = TransactionItemView(
+      productId: 't',
+      name: 'Teh',
+      price: 5000,
+      qty: 3,
+    );
+    final day = DateTime(2026, 11, 22);
+    final trxs = [
+      trx(day.add(const Duration(hours: 9)), [kopi]),
+      trx(
+        day.add(const Duration(hours: 11, minutes: 30)),
+        [kopi, teh],
+        method: PaymentMethod.qrisManual,
+        orderType: 'Take away',
+      ),
+      trx(day.add(const Duration(hours: 10)), [teh], voided: true),
+    ];
+
+    test('one day: totals skip void, bars per opening hour', () {
+      final r = SalesReport.build(trxs, from: day, to: day);
+      expect(r.sales, 35000);
+      expect(r.count, 2);
+      expect(r.voidCount, 1);
+      expect(r.average, 17500);
+      expect(r.byMethod, {
+        PaymentMethod.cash: 10000,
+        PaymentMethod.qrisManual: 25000,
+      });
+      expect(r.byOrderType, {
+        'Dine in': 10000,
+        'Take away': 25000,
+        'Delivery': 0,
+      });
+      expect(r.hourly, isTrue);
+      expect(r.bars.map((b) => (b.start.hour, b.amount)), [
+        (9, 10000),
+        (10, 0),
+        (11, 25000),
+      ]);
+      expect(r.topProducts.first, (name: 'Teh', qty: 3, amount: 15000));
+      expect(r.topProducts.length, 2);
+    });
+
+    test('range: one bar per day, empty days included', () {
+      final r = SalesReport.build(
+        trxs,
+        from: day.subtract(const Duration(days: 2)),
+        to: day,
+      );
+      expect(r.hourly, isFalse);
+      expect(r.bars.map((b) => b.amount), [0, 0, 35000]);
+      expect(SalesReport.build(const [], from: day, to: day).bars, isEmpty);
+    });
   });
 }

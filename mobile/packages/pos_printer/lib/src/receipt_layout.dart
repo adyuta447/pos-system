@@ -23,9 +23,7 @@ class ReceiptLayout {
         ReceiptLine('${' ' * ((w - l.length) ~/ 2)}$l', bold: bold),
     ];
 
-    final d = trx.createdAt;
-    String two(int n) => n.toString().padLeft(2, '0');
-    final when = '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+    final when = _when(trx.createdAt);
     final taxLabel = trx.taxLabel;
 
     return [
@@ -43,14 +41,23 @@ class ReceiptLayout {
       dash,
       for (final i in trx.items) ...[
         for (final l in _wrap(i.name, w)) ReceiptLine(l),
-        ReceiptLine(row('  ${i.qty} x ${formatRupiah(i.price)}', formatRupiah(i.lineTotal))),
+        ReceiptLine(
+          row(
+            '  ${i.qty} x ${formatRupiah(i.price)}',
+            formatRupiah(i.lineTotal),
+          ),
+        ),
       ],
       dash,
       ReceiptLine(row('Subtotal', formatRupiah(trx.subtotal))),
-      if (taxLabel != null) ReceiptLine(row(taxLabel, formatRupiah(trx.taxAmount))),
+      if (taxLabel != null)
+        ReceiptLine(row(taxLabel, formatRupiah(trx.taxAmount))),
+      if (trx.deliveryCharge > 0)
+        ReceiptLine(row('Ongkir', formatRupiah(trx.deliveryCharge))),
       ReceiptLine(row('TOTAL', formatRupiah(trx.total)), bold: true),
       ReceiptLine(row(trx.method.label, formatRupiah(trx.received))),
-      if (trx.method == PaymentMethod.cash) ReceiptLine(row('Kembalian', formatRupiah(trx.change))),
+      if (trx.method == PaymentMethod.cash)
+        ReceiptLine(row('Kembalian', formatRupiah(trx.change))),
       dash,
       if (store.receiptFooter.isNotEmpty) ...center(store.receiptFooter),
     ];
@@ -84,17 +91,72 @@ class ReceiptLayout {
 
   /// Transaksi contoh untuk preview di Pengaturan: 3 item supaya pajak, total, dan
   /// kembalian ikut terlihat.
+  /// Struk sebagai teks WhatsApp yang rapi di layar HP (bukan kolom printer).
+  static String whatsappText({
+    required TransactionView trx,
+    required StoreSettings store,
+    bool copy = false,
+  }) {
+    final when = _when(trx.createdAt);
+    final taxLabel = trx.taxLabel;
+    return [
+      if (store.storeName.isNotEmpty) '*${store.storeName}*',
+      if (store.address.isNotEmpty) store.address,
+      if (store.phone.isNotEmpty) 'Telp ${store.phone}',
+      if (store.receiptHeader.isNotEmpty) store.receiptHeader,
+      '',
+      '*Struk ${trx.receiptNo}*',
+      if (copy) '_Salinan struk_',
+      if (trx.isVoid) '*Transaksi ini sudah di-void*',
+      'Tanggal: $when',
+      'Pesanan: ${trx.orderType}',
+      'Kasir: ${store.userName}',
+      '',
+      '*Daftar belanja*',
+      for (final (n, i) in trx.items.indexed) ...[
+        '${n + 1}. ${i.name}',
+        '    ${i.qty} x ${formatRupiah(i.price)} = *${formatRupiah(i.lineTotal)}*',
+      ],
+      '',
+      'Subtotal: ${formatRupiah(trx.subtotal)}',
+      if (taxLabel != null) '$taxLabel: ${formatRupiah(trx.taxAmount)}',
+      if (trx.deliveryCharge > 0) 'Ongkir: ${formatRupiah(trx.deliveryCharge)}',
+      '*Total: ${formatRupiah(trx.total)}*',
+      '',
+      'Bayar ${trx.method.label}: ${formatRupiah(trx.received)}',
+      if (trx.method == PaymentMethod.cash)
+        'Kembalian: ${formatRupiah(trx.change)}',
+      if (store.receiptFooter.isNotEmpty) ...['', '_${store.receiptFooter}_'],
+    ].join('\n');
+  }
+
   static TransactionView sample(StoreSettings store) {
     const items = [
-      TransactionItemView(productId: '1', name: 'Kopi Susu Gula Aren', price: 22000, qty: 2),
-      TransactionItemView(productId: '2', name: 'Croissant Cokelat', price: 19000, qty: 1),
-      TransactionItemView(productId: '3', name: 'Air Mineral', price: 8000, qty: 1),
+      TransactionItemView(
+        productId: '1',
+        name: 'Kopi Susu Gula Aren',
+        price: 22000,
+        qty: 2,
+      ),
+      TransactionItemView(
+        productId: '2',
+        name: 'Croissant Cokelat',
+        price: 19000,
+        qty: 1,
+      ),
+      TransactionItemView(
+        productId: '3',
+        name: 'Air Mineral',
+        price: 8000,
+        qty: 1,
+      ),
     ];
     final subtotal = items.fold(0, (s, i) => s + i.lineTotal);
     final t = calculateTax(subtotal, store.tax);
     return TransactionView(
       id: 'preview',
-      receiptNo: '${store.receiptPrefix.isEmpty ? 'INV' : store.receiptPrefix}-'
+      receiptNo:
+          '${store.receiptPrefix.isEmpty ? 'INV' : store.receiptPrefix}-'
           '${store.dailyReset ? '261121-0001' : '000001'}',
       createdAt: DateTime(2026, 11, 21, 9, 30),
       method: PaymentMethod.cash,
@@ -109,4 +171,10 @@ class ReceiptLayout {
       received: ((t.total + 49999) ~/ 50000) * 50000,
     );
   }
+}
+
+/// "05/12/2026 13:05"
+String _when(DateTime d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
 }

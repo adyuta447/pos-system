@@ -66,13 +66,20 @@ class XDate extends XCell {
 /// Rumus tanpa `=` di depan. [cached] = hasil yang sudah dihitung aplikasi: num, String
 /// (termasuk '' untuk hasil kosong), atau null bila tidak ada.
 class XFormula extends XCell {
-  const XFormula(this.formula, {this.cached, XStyle style = XStyle.normal}) : super(style);
+  const XFormula(this.formula, {this.cached, XStyle style = XStyle.normal})
+    : super(style);
   final String formula;
   final Object? cached;
 }
 
 class XSheet {
-  XSheet(this.name, {this.widths = const [], this.freezeRows = 0, this.filterRow, this.tabColor});
+  XSheet(
+    this.name, {
+    this.widths = const [],
+    this.freezeRows = 0,
+    this.filterRow,
+    this.tabColor,
+  });
   final String name;
 
   /// Jumlah baris atas yang dibekukan saat digulir.
@@ -111,7 +118,8 @@ String colName(int index) {
 }
 
 /// Referensi sel lintas sheet, mis. `'Per Produk'!$G$5`.
-String ref(String sheet, String col, int row) => "'${sheet.replaceAll("'", "''")}'!\$$col\$$row";
+String ref(String sheet, String col, int row) =>
+    "'${sheet.replaceAll("'", "''")}'!\$$col\$$row";
 
 String _esc(String s) => s
     .replaceAll('&', '&amp;')
@@ -119,7 +127,8 @@ String _esc(String s) => s
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-String _num(num v) => v is int || v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _num(num v) =>
+    v is int || v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 final _epoch = DateTime.utc(1899, 12, 30);
 
@@ -133,7 +142,8 @@ String _cell(XCell c, String r) {
       '<c r="$r"$s><v>${DateTime.utc(date.year, date.month, date.day).difference(_epoch).inDays}</v></c>',
     XFormula(:final formula, :final cached) => switch (cached) {
       final num n => '<c r="$r"$s><f>${_esc(formula)}</f><v>${_num(n)}</v></c>',
-      final String t => '<c r="$r"$s t="str"><f>${_esc(formula)}</f><v>${_esc(t)}</v></c>',
+      final String t =>
+        '<c r="$r"$s t="str"><f>${_esc(formula)}</f><v>${_esc(t)}</v></c>',
       _ => '<c r="$r"$s><f>${_esc(formula)}</f></c>',
     },
   };
@@ -142,8 +152,12 @@ String _cell(XCell c, String r) {
 String _sheetXml(XSheet sheet) {
   final b = StringBuffer()
     ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-    ..write('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
-  if (sheet.tabColor case final c?) b.write('<sheetPr><tabColor rgb="FF$c"/></sheetPr>');
+    ..write(
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+    );
+  if (sheet.tabColor case final c?) {
+    b.write('<sheetPr><tabColor rgb="FF$c"/></sheetPr>');
+  }
   b.write('<sheetViews><sheetView workbookViewId="0" showGridLines="0">');
   if (sheet.freezeRows > 0) {
     b.write(
@@ -155,7 +169,9 @@ String _sheetXml(XSheet sheet) {
   if (sheet.widths.isNotEmpty) {
     b.write('<cols>');
     for (final (i, w) in sheet.widths.indexed) {
-      b.write('<col min="${i + 1}" max="${i + 1}" width="$w" customWidth="1"/>');
+      b.write(
+        '<col min="${i + 1}" max="${i + 1}" width="$w" customWidth="1"/>',
+      );
     }
     b.write('</cols>');
   }
@@ -176,7 +192,9 @@ String _sheetXml(XSheet sheet) {
         sheet.rows[last].first?.style != XStyle.total) {
       last++;
     }
-    b.write('<autoFilter ref="A$f:${colName(sheet.rows[f - 1].length - 1)}$last"/>');
+    b.write(
+      '<autoFilter ref="A$f:${colName(sheet.rows[f - 1].length - 1)}$last"/>',
+    );
   }
   b.write('</worksheet>');
   return b.toString();
@@ -244,7 +262,9 @@ Uint8List buildXlsx(
   final n = sheets.length;
   final contentTypes = StringBuffer()
     ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-    ..write('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">')
+    ..write(
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+    )
     ..write(
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
     )
@@ -271,22 +291,30 @@ Uint8List buildXlsx(
 
   final workbook = StringBuffer()
     ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-    ..write('<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ')
+    ..write(
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ',
+    )
     ..write(
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>',
     );
   final rels = StringBuffer()
     ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-    ..write('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">');
+    ..write(
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+    );
   for (final (i, s) in sheets.indexed) {
-    workbook.write('<sheet name="${_esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>');
+    workbook.write(
+      '<sheet name="${_esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>',
+    );
     rels.write(
       '<Relationship Id="rId${i + 1}" '
       'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
       'Target="worksheets/sheet${i + 1}.xml"/>',
     );
   }
-  workbook.write('</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+  workbook.write(
+    '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>',
+  );
   rels
     ..write(
       '<Relationship Id="rId${n + 1}" '
@@ -295,7 +323,8 @@ Uint8List buildXlsx(
     )
     ..write('</Relationships>');
 
-  ArchiveFile file(String name, String content) => ArchiveFile.bytes(name, utf8.encode(content));
+  ArchiveFile file(String name, String content) =>
+      ArchiveFile.bytes(name, utf8.encode(content));
   final archive = Archive()
     ..add(file('[Content_Types].xml', contentTypes.toString()))
     ..add(file('_rels/.rels', rootRels))
@@ -304,7 +333,9 @@ Uint8List buildXlsx(
     ..add(
       file(
         'xl/styles.xml',
-        _styles.replaceAll('FF1F4E79', 'FF$accent').replaceAll('FFDDEBF7', 'FF$accentLight'),
+        _styles
+            .replaceAll('FF1F4E79', 'FF$accent')
+            .replaceAll('FFDDEBF7', 'FF$accentLight'),
       ),
     );
   for (final (i, s) in sheets.indexed) {

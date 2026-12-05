@@ -12,14 +12,27 @@ String _key(DateTime d) =>
 /// produk + resep, ~70 transaksi/hari, belanja bahan harian sesuai stok, gaji harian, biaya tetap.
 /// Hanya untuk debug: menambah data, tidak menghapus apa pun. Atomik: gagal = tidak ada yang tersimpan.
 /// Throws [StateError] bila data contoh sudah pernah diisi. Returns jumlah transaksi.
-Future<int> seedDemoMonth(PosDatabase db, {DateTime? today, int seed = 42}) async {
+Future<int> seedDemoMonth(
+  PosDatabase db, {
+  DateTime? today,
+  int seed = 42,
+}) async {
   final exists = await db
-      .customSelect("SELECT 1 FROM consumables WHERE name = 'Beras 5kg' AND deleted_at IS NULL")
+      .customSelect(
+        "SELECT 1 FROM consumables WHERE name = 'Beras 5kg' AND deleted_at IS NULL",
+      )
       .get();
   if (exists.isNotEmpty) {
-    throw StateError('Data contoh sudah ada. Hapus data situs dulu untuk mengulang.');
+    throw StateError(
+      'Data contoh sudah ada. Hapus data situs dulu untuk mengulang.',
+    );
   }
-  return db.transaction(() => _seed(db, today, seed));
+  return db.transaction(() async {
+    final n = await _seed(db, today, seed);
+    // Data contoh bukan aktivitas pengguna: jangan jadi notifikasi.
+    await LocalActivityRepository(db).clearAll();
+    return n;
+  });
 }
 
 Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
@@ -32,7 +45,7 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
   final days = [
     for (
       var d = start;
-      d.isBefore(DateTime(now.year, now.month, now.day));
+      d.isBefore(dateOnly(now));
       d = d.add(const Duration(days: 1))
     )
       d,
@@ -150,7 +163,16 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
   // --- Produk + resep. Takaran bahan baku disimpan × ingredientAmountScale.
   final catId = await catalog.saveCategory(name: 'Menu Contoh');
   final menus =
-      <({String name, int price, Map<String, int> ing, List<String> shared, int lo, int hi})>[
+      <
+        ({
+          String name,
+          int price,
+          Map<String, int> ing,
+          List<String> shared,
+          int lo,
+          int hi,
+        })
+      >[
         (
           name: 'Nasi Ayam Goreng',
           price: 20000,
@@ -175,13 +197,33 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
           lo: 10,
           hi: 20,
         ),
-        (name: 'Es Teh', price: 5000, ing: {teh: 1, gula: 20}, shared: [], lo: 40, hi: 70),
-        (name: 'Es Jeruk', price: 8000, ing: {jeruk: 2, gula: 15}, shared: [], lo: 8, hi: 18),
+        (
+          name: 'Es Teh',
+          price: 5000,
+          ing: {teh: 1, gula: 20},
+          shared: [],
+          lo: 40,
+          hi: 70,
+        ),
+        (
+          name: 'Es Jeruk',
+          price: 8000,
+          ing: {jeruk: 2, gula: 15},
+          shared: [],
+          lo: 8,
+          hi: 18,
+        ),
       ];
   final ids = <String>[];
   for (final m in menus) {
     final id = await catalog.saveProduct(
-      ProductView(id: '', name: m.name, price: m.price, categoryId: catId, stock: 99999),
+      ProductView(
+        id: '',
+        name: m.name,
+        price: m.price,
+        categoryId: catId,
+        stock: 99999,
+      ),
       isNew: true,
     );
     ids.add(id);
@@ -190,7 +232,10 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
         productId: id,
         consumables: [
           for (final e in m.ing.entries)
-            ConsumableLink(consumableId: e.key, weight: e.value * ingredientAmountScale),
+            ConsumableLink(
+              consumableId: e.key,
+              weight: e.value * ingredientAmountScale,
+            ),
           for (final s in m.shared) ConsumableLink(consumableId: s, weight: 1),
         ],
       ),
@@ -250,7 +295,12 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
     final busy = day.weekday >= DateTime.saturday ? 1.3 : 1.0;
     final pool = <int>[
       for (final (i, m) in menus.indexed)
-        for (var k = 0; k < ((m.lo + rnd.nextInt(m.hi - m.lo + 1)) * busy).round(); k++) i,
+        for (
+          var k = 0;
+          k < ((m.lo + rnd.nextInt(m.hi - m.lo + 1)) * busy).round();
+          k++
+        )
+          i,
     ]..shuffle(rnd);
 
     final need = <String, int>{};
@@ -268,18 +318,42 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
       final short = used - onHand[id]!;
       final qty = short <= 0 ? 0 : (short + p.$1 - 1) ~/ p.$1;
       if (qty > 0) {
-        await spend(day, 'Bahan baku', names[id]!, qty * p.$2, consumableId: id, qty: qty);
+        await spend(
+          day,
+          'Bahan baku',
+          names[id]!,
+          qty * p.$2,
+          consumableId: id,
+          qty: qty,
+        );
       }
       onHand[id] = onHand[id]! + qty * p.$1 - used;
     }
     await spend(day, 'Bahan baku', 'Es batu', 8000 + rnd.nextInt(5) * 1000);
     if (day.day % 3 == 1) {
-      await spend(day, 'Kemasan', 'Plastik & kemasan', 25000 + rnd.nextInt(3) * 5000);
+      await spend(
+        day,
+        'Kemasan',
+        'Plastik & kemasan',
+        25000 + rnd.nextInt(3) * 5000,
+      );
     }
     // Gaji harian 2 karyawan: biaya tetap yang dibayar tiap hari.
-    await spend(day, 'Gaji', 'Gaji harian 2 karyawan', 140000, type: CostType.fixed);
+    await spend(
+      day,
+      'Gaji',
+      'Gaji harian 2 karyawan',
+      140000,
+      type: CostType.fixed,
+    );
     if (day.weekday == DateTime.monday) {
-      await spend(day, 'Operasional', 'Iuran kebersihan', 20000, type: CostType.fixed);
+      await spend(
+        day,
+        'Operasional',
+        'Iuran kebersihan',
+        20000,
+        type: CostType.fixed,
+      );
     }
 
     while (pool.isNotEmpty) {
@@ -301,11 +375,15 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
               stock: 99999,
             ),
         ],
-        orderType: delivery ? deliveryOrderType : (rnd.nextBool() ? 'Dine in' : 'Take away'),
+        orderType: delivery
+            ? deliveryOrderType
+            : (rnd.nextBool() ? 'Dine in' : 'Take away'),
         deliveryFee: delivery ? 8000 + rnd.nextInt(8) * 1000 : null,
         deliveryCourier: delivery ? deliveryCouriers[rnd.nextInt(3)] : null,
       );
-      final method = rnd.nextInt(3) == 0 ? PaymentMethod.qrisManual : PaymentMethod.cash;
+      final method = rnd.nextInt(3) == 0
+          ? PaymentMethod.qrisManual
+          : PaymentMethod.cash;
       final t = await trx.checkout(cart, method, received: cart.total);
       final at = day.add(Duration(hours: 10, minutes: rnd.nextInt(11 * 60)));
       count++;

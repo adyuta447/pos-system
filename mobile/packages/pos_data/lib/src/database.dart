@@ -19,25 +19,29 @@ part 'database.g.dart';
     Consumables,
     ProductCostComponents,
     ProductConsumables,
+    WhatsappMessages,
+    ActivityLog,
   ],
 )
 class PosDatabase extends _$PosDatabase {
   /// Tanpa [executor]: file SQLite `pos` di perangkat. Test memakai NativeDatabase.memory().
   PosDatabase([QueryExecutor? executor])
-      : super(
-          executor ??
-              driftDatabase(
-                name: 'pos',
-                web: DriftWebOptions(
-                  sqlite3Wasm: Uri.parse('sqlite3.wasm'),
-                  driftWorker: Uri.parse('drift_worker.js'),
-                ),
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'pos',
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
               ),
-        );
+            ),
+      );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
+  static const currentSchemaVersion = 13;
+
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => currentSchemaVersion;
 
   Future<void> _ensureExpenseItemColumn() async {
     final cols = await customSelect("PRAGMA table_info('expenses')").get();
@@ -71,7 +75,10 @@ class PosDatabase extends _$PosDatabase {
         await m.addColumn(transactions, transactions.deliveryCourier);
         await m.addColumn(transactions, transactions.deliveryFeeSource);
         await m.addColumn(storeSettingsTable, storeSettingsTable.plnTariffSen);
-        await m.addColumn(storeSettingsTable, storeSettingsTable.daysOpenPerMonth);
+        await m.addColumn(
+          storeSettingsTable,
+          storeSettingsTable.daysOpenPerMonth,
+        );
         // Tabel expenses yang baru dibuat di langkah from < 2 sudah berisi kolom v5.
         if (from >= 2) {
           await m.addColumn(expenses, expenses.costType);
@@ -98,6 +105,28 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 7) {
         await m.addColumn(storeSettingsTable, storeSettingsTable.brandColor);
+      }
+      if (from < 8) {
+        // v8: riwayat pesan WhatsApp (kirim ulang dan pesan massal).
+        await m.createTable(whatsappMessages);
+      }
+      if (from < 9) {
+        await m.addColumn(storeSettingsTable, storeSettingsTable.qrisImagePath);
+      }
+      if (from < 10) {
+        await m.addColumn(storeSettingsTable, storeSettingsTable.colorScheme);
+      }
+      if (from < 11) {
+        await m.addColumn(
+          storeSettingsTable,
+          storeSettingsTable.customCouriers,
+        );
+      }
+      if (from < 12) {
+        await m.addColumn(transactions, transactions.deliveryFeeCharged);
+      }
+      if (from < 13) {
+        await m.createTable(activityLog);
       }
     },
     beforeOpen: (_) async {

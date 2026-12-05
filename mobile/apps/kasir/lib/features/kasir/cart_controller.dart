@@ -6,18 +6,6 @@ import '../../app/providers.dart';
 final cartProvider = NotifierProvider<CartController, Cart>(CartController.new);
 
 class CartController extends Notifier<Cart> {
-  @override
-  Cart build() {
-    // listen, bukan watch: perubahan pajak atau stok tidak boleh mengosongkan keranjang.
-    ref.listen(settingsProvider, (_, next) {
-      if (next.value case final s?) state = state.copyWith(tax: s.tax);
-    });
-    ref.listen(productsProvider, (_, next) {
-      if (next.value case final products?) _sync(products);
-    });
-    return Cart(tax: ref.read(settingsProvider).value?.tax ?? const TaxSettings());
-  }
-
   void add(ProductView p) {
     if (!p.active || p.soldOut) return;
     final qty = state.qtyOf(p.id);
@@ -26,7 +14,13 @@ class CartController extends Notifier<Cart> {
       state = state.copyWith(
         items: [
           ...state.items,
-          CartItem(productId: p.id, name: p.name, price: p.price, qty: 1, stock: p.stock),
+          CartItem(
+            productId: p.id,
+            name: p.name,
+            price: p.price,
+            qty: 1,
+            stock: p.stock,
+          ),
         ],
       );
     } else {
@@ -34,35 +28,61 @@ class CartController extends Notifier<Cart> {
     }
   }
 
+  @override
+  Cart build() {
+    ref.listen(settingsProvider, (_, next) {
+      if (next.value case final s?) state = state.copyWith(tax: s.tax);
+    });
+    ref.listen(productsProvider, (_, next) {
+      if (next.value case final products?) _sync(products);
+    });
+    return Cart(
+      tax: ref.read(settingsProvider).value?.tax ?? const TaxSettings(),
+    );
+  }
+
+  void clear() => state = state.copyWith(
+    items: const [],
+    deliveryFee: null,
+    deliveryCourier: null,
+  );
+
+  /// Dipanggil saat checkout ditolak karena stok tidak cukup.
+  void markOutOfStock(String productId) => state = state.copyWith(
+    items: [
+      for (final i in state.items)
+        i.productId == productId ? i.copyWith(outOfStock: true) : i,
+    ],
+  );
+
+  void remove(String productId) => state = state.copyWith(
+    items: [...state.items.where((i) => i.productId != productId)],
+  );
+
+  void setDelivery(int? fee, String? courier) =>
+      state = state.copyWith(deliveryFee: fee, deliveryCourier: courier);
+
+  /// Ongkir hanya untuk delivery: pindah tipe pesanan membuang isinya.
+  void setOrderType(String type) => state = type == deliveryOrderType
+      ? state.copyWith(orderType: type)
+      : state.copyWith(
+          orderType: type,
+          deliveryFee: null,
+          deliveryCourier: null,
+        );
+
   void setQty(String productId, int qty) {
     if (qty <= 0) return remove(productId);
     state = state.copyWith(
       items: [
         for (final i in state.items)
-          if (i.productId == productId) i.copyWith(qty: qty, outOfStock: qty > i.stock) else i,
+          if (i.productId == productId)
+            i.copyWith(qty: qty, outOfStock: qty > i.stock)
+          else
+            i,
       ],
     );
   }
-
-  void remove(String productId) =>
-      state = state.copyWith(items: [...state.items.where((i) => i.productId != productId)]);
-
-  /// Ongkir hanya untuk delivery: pindah tipe pesanan membuang isinya.
-  void setOrderType(String type) => state = type == deliveryOrderType
-      ? state.copyWith(orderType: type)
-      : state.copyWith(orderType: type, deliveryFee: null, deliveryCourier: null);
-
-  void setDelivery(int? fee, String? courier) =>
-      state = state.copyWith(deliveryFee: fee, deliveryCourier: courier);
-
-  void clear() => state = state.copyWith(items: const [], deliveryFee: null, deliveryCourier: null);
-
-  /// Dipanggil saat checkout ditolak karena stok tidak cukup.
-  void markOutOfStock(String productId) => state = state.copyWith(
-    items: [
-      for (final i in state.items) i.productId == productId ? i.copyWith(outOfStock: true) : i,
-    ],
-  );
 
   /// Produk diubah di halaman Produk: perbarui nama, harga, stok; buang yang dihapus atau nonaktif.
   void _sync(List<ProductView> products) {
@@ -72,7 +92,12 @@ class CartController extends Notifier<Cart> {
       items: [
         for (final i in state.items)
           if (byId[i.productId] case final p? when p.active)
-            i.copyWith(name: p.name, price: p.price, stock: p.stock, outOfStock: i.qty > p.stock),
+            i.copyWith(
+              name: p.name,
+              price: p.price,
+              stock: p.stock,
+              outOfStock: i.qty > p.stock,
+            ),
       ],
     );
   }

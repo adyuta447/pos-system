@@ -3,19 +3,22 @@ import 'package:pos_core/pos_core.dart';
 
 import 'summary_row.dart';
 
-/// Subtotal, pajak (disembunyikan bila [taxLabel] null), dan total.
 class TotalsSummary extends StatelessWidget {
+  final int subtotal;
+  final String? taxLabel;
+  final int tax;
+  final int total;
+
+  /// Ongkir yang ditagih; null = baris disembunyikan (bukan delivery).
+  final int? deliveryFee;
   const TotalsSummary({
     super.key,
     required this.subtotal,
     required this.taxLabel,
     required this.tax,
     required this.total,
+    this.deliveryFee,
   });
-  final int subtotal;
-  final String? taxLabel;
-  final int tax;
-  final int total;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,14 @@ class TotalsSummary extends StatelessWidget {
           const SizedBox(height: 8),
           SummaryRow(label, formatRupiah(tax)),
         ],
-        const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+        if (deliveryFee case final fee?) ...[
+          const SizedBox(height: 8),
+          SummaryRow('Ongkir', formatRupiah(fee)),
+        ],
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Divider(),
+        ),
         SummaryRow('Total', formatRupiah(total), strong: true),
       ],
     );

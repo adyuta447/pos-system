@@ -4,40 +4,61 @@ import 'pos_colors.dart';
 import 'pos_spacing.dart';
 import 'pos_text.dart';
 
-/// [brand] = warna merek toko (dari logo); null = hitam bawaan. Dipakai komponen aksen lewat
-/// [PosBrand]: tombol utama, menu aktif, pilihan terpilih, garis fokus.
-ThemeData posTheme({Color? brand}) => _theme(brand ?? PosColors.ink);
+/// [scheme] = tema warna (menjadi warna aktif [PosColors]). [brand] = warna merek toko (dari
+/// logo); null = warna teks tema (gelap di Hangat/Terang, krem di Gelap). Dipakai komponen aksen
+/// lewat [PosBrand]: tombol utama, menu aktif, pilihan terpilih, garis fokus.
+ThemeData posTheme({PosScheme scheme = PosScheme.warm, Color? brand}) {
+  PosColors.use(scheme);
+  // Warna merek yang hampir sama dengan latar gelap tidak terlihat: pakai bawaan tema.
+  final usable =
+      brand != null &&
+      !(scheme == PosScheme.dark && brand.computeLuminance() < 0.2);
+  return _theme(usable ? brand : PosColors.ink);
+}
 
-/// Teks/ikon di atas warna merek: putih untuk warna gelap, hitam untuk warna terang.
-Color onBrandColor(Color brand) => brand.computeLuminance() > 0.5 ? PosColors.ink : Colors.white;
+/// Teks/ikon di atas warna merek: krem untuk warna gelap, hijau tua untuk warna terang.
+Color onBrandColor(Color brand) =>
+    brand.computeLuminance() > 0.5 ? PosColors.onLight : PosColors.onDark;
 
 ThemeData _theme(Color brand) => ThemeData(
+  brightness: PosColors.brightness,
   fontFamily: 'packages/${PosText.package}/${PosText.family}',
   colorScheme: ColorScheme.fromSeed(
     seedColor: brand,
+    brightness: PosColors.brightness,
     primary: brand,
     onPrimary: onBrandColor(brand),
     surface: PosColors.surface,
     onSurface: PosColors.ink,
     error: PosColors.red,
   ),
-  scaffoldBackgroundColor: PosColors.surface,
-  dividerTheme: const DividerThemeData(color: PosColors.line, space: 1, thickness: 1),
-  snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+  scaffoldBackgroundColor: PosColors.background,
+  dividerTheme: DividerThemeData(color: PosColors.line, space: 1, thickness: 1),
   dialogTheme: DialogThemeData(
-    backgroundColor: PosColors.surface,
-    surfaceTintColor: PosColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PosRadius.xl)),
+    backgroundColor: PosColors.background,
+    surfaceTintColor: PosColors.background,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(PosRadius.xl),
+    ),
   ),
   inputDecorationTheme: InputDecorationTheme(
-    labelStyle: const TextStyle(color: PosColors.muted),
+    filled: true,
+    fillColor: PosColors.surface,
+    labelStyle: TextStyle(color: PosColors.muted),
     floatingLabelStyle: TextStyle(color: brand),
-    hintStyle: const TextStyle(color: PosColors.muted, fontSize: 14),
+    hintStyle: TextStyle(color: PosColors.muted, fontSize: 14),
     enabledBorder: _border(PosColors.line),
     focusedBorder: _border(brand),
     errorBorder: _border(PosColors.red),
     focusedErrorBorder: _border(PosColors.red),
     disabledBorder: _border(PosColors.line),
+  ),
+  checkboxTheme: CheckboxThemeData(
+    fillColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? PosColors.ink : null,
+    ),
+    side: BorderSide(color: PosColors.muted, width: 1.5),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
   ),
   switchTheme: SwitchThemeData(
     trackColor: WidgetStateProperty.resolveWith(

@@ -296,6 +296,41 @@ class $StoreSettingsTableTable extends StoreSettingsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _colorSchemeMeta = const VerificationMeta(
+    'colorScheme',
+  );
+  @override
+  late final GeneratedColumn<String> colorScheme = GeneratedColumn<String>(
+    'color_scheme',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('warm'),
+  );
+  static const VerificationMeta _qrisImagePathMeta = const VerificationMeta(
+    'qrisImagePath',
+  );
+  @override
+  late final GeneratedColumn<String> qrisImagePath = GeneratedColumn<String>(
+    'qris_image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _customCouriersMeta = const VerificationMeta(
+    'customCouriers',
+  );
+  @override
+  late final GeneratedColumn<String> customCouriers = GeneratedColumn<String>(
+    'custom_couriers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -322,6 +357,9 @@ class $StoreSettingsTableTable extends StoreSettingsTable
     plnTariffSen,
     daysOpenPerMonth,
     brandColor,
+    colorScheme,
+    qrisImagePath,
+    customCouriers,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -502,6 +540,33 @@ class $StoreSettingsTableTable extends StoreSettingsTable
         brandColor.isAcceptableOrUnknown(data['brand_color']!, _brandColorMeta),
       );
     }
+    if (data.containsKey('color_scheme')) {
+      context.handle(
+        _colorSchemeMeta,
+        colorScheme.isAcceptableOrUnknown(
+          data['color_scheme']!,
+          _colorSchemeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('qris_image_path')) {
+      context.handle(
+        _qrisImagePathMeta,
+        qrisImagePath.isAcceptableOrUnknown(
+          data['qris_image_path']!,
+          _qrisImagePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('custom_couriers')) {
+      context.handle(
+        _customCouriersMeta,
+        customCouriers.isAcceptableOrUnknown(
+          data['custom_couriers']!,
+          _customCouriersMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -607,6 +672,18 @@ class $StoreSettingsTableTable extends StoreSettingsTable
         DriftSqlType.int,
         data['${effectivePrefix}brand_color'],
       ),
+      colorScheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_scheme'],
+      )!,
+      qrisImagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}qris_image_path'],
+      ),
+      customCouriers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_couriers'],
+      )!,
     );
   }
 
@@ -645,6 +722,15 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
 
   /// ARGB; null = warna bawaan (hitam).
   final int? brandColor;
+
+  /// 'warm' | 'light' | 'dark'.
+  final String colorScheme;
+
+  /// Path gambar QRIS toko; null = belum dipasang.
+  final String? qrisImagePath;
+
+  /// Kurir buatan toko, satu per baris.
+  final String customCouriers;
   const SettingsRow({
     required this.id,
     required this.createdAt,
@@ -670,6 +756,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     required this.plnTariffSen,
     required this.daysOpenPerMonth,
     this.brandColor,
+    required this.colorScheme,
+    this.qrisImagePath,
+    required this.customCouriers,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -710,6 +799,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     if (!nullToAbsent || brandColor != null) {
       map['brand_color'] = Variable<int>(brandColor);
     }
+    map['color_scheme'] = Variable<String>(colorScheme);
+    if (!nullToAbsent || qrisImagePath != null) {
+      map['qris_image_path'] = Variable<String>(qrisImagePath);
+    }
+    map['custom_couriers'] = Variable<String>(customCouriers);
     return map;
   }
 
@@ -751,6 +845,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       brandColor: brandColor == null && nullToAbsent
           ? const Value.absent()
           : Value(brandColor),
+      colorScheme: Value(colorScheme),
+      qrisImagePath: qrisImagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qrisImagePath),
+      customCouriers: Value(customCouriers),
     );
   }
 
@@ -784,6 +883,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       plnTariffSen: serializer.fromJson<int>(json['plnTariffSen']),
       daysOpenPerMonth: serializer.fromJson<int>(json['daysOpenPerMonth']),
       brandColor: serializer.fromJson<int?>(json['brandColor']),
+      colorScheme: serializer.fromJson<String>(json['colorScheme']),
+      qrisImagePath: serializer.fromJson<String?>(json['qrisImagePath']),
+      customCouriers: serializer.fromJson<String>(json['customCouriers']),
     );
   }
   @override
@@ -814,6 +916,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'plnTariffSen': serializer.toJson<int>(plnTariffSen),
       'daysOpenPerMonth': serializer.toJson<int>(daysOpenPerMonth),
       'brandColor': serializer.toJson<int?>(brandColor),
+      'colorScheme': serializer.toJson<String>(colorScheme),
+      'qrisImagePath': serializer.toJson<String?>(qrisImagePath),
+      'customCouriers': serializer.toJson<String>(customCouriers),
     };
   }
 
@@ -842,6 +947,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     int? plnTariffSen,
     int? daysOpenPerMonth,
     Value<int?> brandColor = const Value.absent(),
+    String? colorScheme,
+    Value<String?> qrisImagePath = const Value.absent(),
+    String? customCouriers,
   }) => SettingsRow(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -869,6 +977,11 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     plnTariffSen: plnTariffSen ?? this.plnTariffSen,
     daysOpenPerMonth: daysOpenPerMonth ?? this.daysOpenPerMonth,
     brandColor: brandColor.present ? brandColor.value : this.brandColor,
+    colorScheme: colorScheme ?? this.colorScheme,
+    qrisImagePath: qrisImagePath.present
+        ? qrisImagePath.value
+        : this.qrisImagePath,
+    customCouriers: customCouriers ?? this.customCouriers,
   );
   SettingsRow copyWithCompanion(StoreSettingsTableCompanion data) {
     return SettingsRow(
@@ -918,6 +1031,15 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       brandColor: data.brandColor.present
           ? data.brandColor.value
           : this.brandColor,
+      colorScheme: data.colorScheme.present
+          ? data.colorScheme.value
+          : this.colorScheme,
+      qrisImagePath: data.qrisImagePath.present
+          ? data.qrisImagePath.value
+          : this.qrisImagePath,
+      customCouriers: data.customCouriers.present
+          ? data.customCouriers.value
+          : this.customCouriers,
     );
   }
 
@@ -947,7 +1069,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('printerName: $printerName, ')
           ..write('plnTariffSen: $plnTariffSen, ')
           ..write('daysOpenPerMonth: $daysOpenPerMonth, ')
-          ..write('brandColor: $brandColor')
+          ..write('brandColor: $brandColor, ')
+          ..write('colorScheme: $colorScheme, ')
+          ..write('qrisImagePath: $qrisImagePath, ')
+          ..write('customCouriers: $customCouriers')
           ..write(')'))
         .toString();
   }
@@ -978,6 +1103,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     plnTariffSen,
     daysOpenPerMonth,
     brandColor,
+    colorScheme,
+    qrisImagePath,
+    customCouriers,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1006,7 +1134,10 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.printerName == this.printerName &&
           other.plnTariffSen == this.plnTariffSen &&
           other.daysOpenPerMonth == this.daysOpenPerMonth &&
-          other.brandColor == this.brandColor);
+          other.brandColor == this.brandColor &&
+          other.colorScheme == this.colorScheme &&
+          other.qrisImagePath == this.qrisImagePath &&
+          other.customCouriers == this.customCouriers);
 }
 
 class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
@@ -1034,6 +1165,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
   final Value<int> plnTariffSen;
   final Value<int> daysOpenPerMonth;
   final Value<int?> brandColor;
+  final Value<String> colorScheme;
+  final Value<String?> qrisImagePath;
+  final Value<String> customCouriers;
   final Value<int> rowid;
   const StoreSettingsTableCompanion({
     this.id = const Value.absent(),
@@ -1060,6 +1194,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     this.plnTariffSen = const Value.absent(),
     this.daysOpenPerMonth = const Value.absent(),
     this.brandColor = const Value.absent(),
+    this.colorScheme = const Value.absent(),
+    this.qrisImagePath = const Value.absent(),
+    this.customCouriers = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StoreSettingsTableCompanion.insert({
@@ -1087,6 +1224,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     this.plnTariffSen = const Value.absent(),
     this.daysOpenPerMonth = const Value.absent(),
     this.brandColor = const Value.absent(),
+    this.colorScheme = const Value.absent(),
+    this.qrisImagePath = const Value.absent(),
+    this.customCouriers = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<SettingsRow> custom({
@@ -1114,6 +1254,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     Expression<int>? plnTariffSen,
     Expression<int>? daysOpenPerMonth,
     Expression<int>? brandColor,
+    Expression<String>? colorScheme,
+    Expression<String>? qrisImagePath,
+    Expression<String>? customCouriers,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1141,6 +1284,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
       if (plnTariffSen != null) 'pln_tariff_sen': plnTariffSen,
       if (daysOpenPerMonth != null) 'days_open_per_month': daysOpenPerMonth,
       if (brandColor != null) 'brand_color': brandColor,
+      if (colorScheme != null) 'color_scheme': colorScheme,
+      if (qrisImagePath != null) 'qris_image_path': qrisImagePath,
+      if (customCouriers != null) 'custom_couriers': customCouriers,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1170,6 +1316,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     Value<int>? plnTariffSen,
     Value<int>? daysOpenPerMonth,
     Value<int?>? brandColor,
+    Value<String>? colorScheme,
+    Value<String?>? qrisImagePath,
+    Value<String>? customCouriers,
     Value<int>? rowid,
   }) {
     return StoreSettingsTableCompanion(
@@ -1197,6 +1346,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
       plnTariffSen: plnTariffSen ?? this.plnTariffSen,
       daysOpenPerMonth: daysOpenPerMonth ?? this.daysOpenPerMonth,
       brandColor: brandColor ?? this.brandColor,
+      colorScheme: colorScheme ?? this.colorScheme,
+      qrisImagePath: qrisImagePath ?? this.qrisImagePath,
+      customCouriers: customCouriers ?? this.customCouriers,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1276,6 +1428,15 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
     if (brandColor.present) {
       map['brand_color'] = Variable<int>(brandColor.value);
     }
+    if (colorScheme.present) {
+      map['color_scheme'] = Variable<String>(colorScheme.value);
+    }
+    if (qrisImagePath.present) {
+      map['qris_image_path'] = Variable<String>(qrisImagePath.value);
+    }
+    if (customCouriers.present) {
+      map['custom_couriers'] = Variable<String>(customCouriers.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1309,6 +1470,9 @@ class StoreSettingsTableCompanion extends UpdateCompanion<SettingsRow> {
           ..write('plnTariffSen: $plnTariffSen, ')
           ..write('daysOpenPerMonth: $daysOpenPerMonth, ')
           ..write('brandColor: $brandColor, ')
+          ..write('colorScheme: $colorScheme, ')
+          ..write('qrisImagePath: $qrisImagePath, ')
+          ..write('customCouriers: $customCouriers, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3973,6 +4137,20 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _deliveryFeeChargedMeta =
+      const VerificationMeta('deliveryFeeCharged');
+  @override
+  late final GeneratedColumn<bool> deliveryFeeCharged = GeneratedColumn<bool>(
+    'delivery_fee_charged',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("delivery_fee_charged" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _deliveryFeeSourceMeta = const VerificationMeta(
     'deliveryFeeSource',
   );
@@ -4010,6 +4188,7 @@ class $TransactionsTable extends Transactions
     voidedAt,
     deliveryFee,
     deliveryCourier,
+    deliveryFeeCharged,
     deliveryFeeSource,
   ];
   @override
@@ -4195,6 +4374,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('delivery_fee_charged')) {
+      context.handle(
+        _deliveryFeeChargedMeta,
+        deliveryFeeCharged.isAcceptableOrUnknown(
+          data['delivery_fee_charged']!,
+          _deliveryFeeChargedMeta,
+        ),
+      );
+    }
     if (data.containsKey('delivery_fee_source')) {
       context.handle(
         _deliveryFeeSourceMeta,
@@ -4301,6 +4489,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}delivery_courier'],
       ),
+      deliveryFeeCharged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}delivery_fee_charged'],
+      )!,
       deliveryFeeSource: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}delivery_fee_source'],
@@ -4342,6 +4534,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final int? deliveryFee;
   final String? deliveryCourier;
 
+  /// True bila ongkir ditagih ke pelanggan dan ikut dalam total (order baru). Order lama false.
+  final bool deliveryFeeCharged;
+
   /// 'cash' (dari laci) | 'nontunai'.
   final String deliveryFeeSource;
   const TransactionRow({
@@ -4367,6 +4562,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.voidedAt,
     this.deliveryFee,
     this.deliveryCourier,
+    required this.deliveryFeeCharged,
     required this.deliveryFeeSource,
   });
   @override
@@ -4406,6 +4602,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || deliveryCourier != null) {
       map['delivery_courier'] = Variable<String>(deliveryCourier);
     }
+    map['delivery_fee_charged'] = Variable<bool>(deliveryFeeCharged);
     map['delivery_fee_source'] = Variable<String>(deliveryFeeSource);
     return map;
   }
@@ -4446,6 +4643,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       deliveryCourier: deliveryCourier == null && nullToAbsent
           ? const Value.absent()
           : Value(deliveryCourier),
+      deliveryFeeCharged: Value(deliveryFeeCharged),
       deliveryFeeSource: Value(deliveryFeeSource),
     );
   }
@@ -4478,6 +4676,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       voidedAt: serializer.fromJson<DateTime?>(json['voidedAt']),
       deliveryFee: serializer.fromJson<int?>(json['deliveryFee']),
       deliveryCourier: serializer.fromJson<String?>(json['deliveryCourier']),
+      deliveryFeeCharged: serializer.fromJson<bool>(json['deliveryFeeCharged']),
       deliveryFeeSource: serializer.fromJson<String>(json['deliveryFeeSource']),
     );
   }
@@ -4507,6 +4706,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'voidedAt': serializer.toJson<DateTime?>(voidedAt),
       'deliveryFee': serializer.toJson<int?>(deliveryFee),
       'deliveryCourier': serializer.toJson<String?>(deliveryCourier),
+      'deliveryFeeCharged': serializer.toJson<bool>(deliveryFeeCharged),
       'deliveryFeeSource': serializer.toJson<String>(deliveryFeeSource),
     };
   }
@@ -4534,6 +4734,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<DateTime?> voidedAt = const Value.absent(),
     Value<int?> deliveryFee = const Value.absent(),
     Value<String?> deliveryCourier = const Value.absent(),
+    bool? deliveryFeeCharged,
     String? deliveryFeeSource,
   }) => TransactionRow(
     id: id ?? this.id,
@@ -4560,6 +4761,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     deliveryCourier: deliveryCourier.present
         ? deliveryCourier.value
         : this.deliveryCourier,
+    deliveryFeeCharged: deliveryFeeCharged ?? this.deliveryFeeCharged,
     deliveryFeeSource: deliveryFeeSource ?? this.deliveryFeeSource,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -4600,6 +4802,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       deliveryCourier: data.deliveryCourier.present
           ? data.deliveryCourier.value
           : this.deliveryCourier,
+      deliveryFeeCharged: data.deliveryFeeCharged.present
+          ? data.deliveryFeeCharged.value
+          : this.deliveryFeeCharged,
       deliveryFeeSource: data.deliveryFeeSource.present
           ? data.deliveryFeeSource.value
           : this.deliveryFeeSource,
@@ -4631,6 +4836,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('voidedAt: $voidedAt, ')
           ..write('deliveryFee: $deliveryFee, ')
           ..write('deliveryCourier: $deliveryCourier, ')
+          ..write('deliveryFeeCharged: $deliveryFeeCharged, ')
           ..write('deliveryFeeSource: $deliveryFeeSource')
           ..write(')'))
         .toString();
@@ -4660,6 +4866,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     voidedAt,
     deliveryFee,
     deliveryCourier,
+    deliveryFeeCharged,
     deliveryFeeSource,
   ]);
   @override
@@ -4688,6 +4895,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.voidedAt == this.voidedAt &&
           other.deliveryFee == this.deliveryFee &&
           other.deliveryCourier == this.deliveryCourier &&
+          other.deliveryFeeCharged == this.deliveryFeeCharged &&
           other.deliveryFeeSource == this.deliveryFeeSource);
 }
 
@@ -4714,6 +4922,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<DateTime?> voidedAt;
   final Value<int?> deliveryFee;
   final Value<String?> deliveryCourier;
+  final Value<bool> deliveryFeeCharged;
   final Value<String> deliveryFeeSource;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -4739,6 +4948,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.voidedAt = const Value.absent(),
     this.deliveryFee = const Value.absent(),
     this.deliveryCourier = const Value.absent(),
+    this.deliveryFeeCharged = const Value.absent(),
     this.deliveryFeeSource = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4765,6 +4975,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.voidedAt = const Value.absent(),
     this.deliveryFee = const Value.absent(),
     this.deliveryCourier = const Value.absent(),
+    this.deliveryFeeCharged = const Value.absent(),
     this.deliveryFeeSource = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4802,6 +5013,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<DateTime>? voidedAt,
     Expression<int>? deliveryFee,
     Expression<String>? deliveryCourier,
+    Expression<bool>? deliveryFeeCharged,
     Expression<String>? deliveryFeeSource,
     Expression<int>? rowid,
   }) {
@@ -4828,6 +5040,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (voidedAt != null) 'voided_at': voidedAt,
       if (deliveryFee != null) 'delivery_fee': deliveryFee,
       if (deliveryCourier != null) 'delivery_courier': deliveryCourier,
+      if (deliveryFeeCharged != null)
+        'delivery_fee_charged': deliveryFeeCharged,
       if (deliveryFeeSource != null) 'delivery_fee_source': deliveryFeeSource,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4856,6 +5070,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<DateTime?>? voidedAt,
     Value<int?>? deliveryFee,
     Value<String?>? deliveryCourier,
+    Value<bool>? deliveryFeeCharged,
     Value<String>? deliveryFeeSource,
     Value<int>? rowid,
   }) {
@@ -4882,6 +5097,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       voidedAt: voidedAt ?? this.voidedAt,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       deliveryCourier: deliveryCourier ?? this.deliveryCourier,
+      deliveryFeeCharged: deliveryFeeCharged ?? this.deliveryFeeCharged,
       deliveryFeeSource: deliveryFeeSource ?? this.deliveryFeeSource,
       rowid: rowid ?? this.rowid,
     );
@@ -4956,6 +5172,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (deliveryCourier.present) {
       map['delivery_courier'] = Variable<String>(deliveryCourier.value);
     }
+    if (deliveryFeeCharged.present) {
+      map['delivery_fee_charged'] = Variable<bool>(deliveryFeeCharged.value);
+    }
     if (deliveryFeeSource.present) {
       map['delivery_fee_source'] = Variable<String>(deliveryFeeSource.value);
     }
@@ -4990,6 +5209,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('voidedAt: $voidedAt, ')
           ..write('deliveryFee: $deliveryFee, ')
           ..write('deliveryCourier: $deliveryCourier, ')
+          ..write('deliveryFeeCharged: $deliveryFeeCharged, ')
           ..write('deliveryFeeSource: $deliveryFeeSource, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8464,6 +8684,1228 @@ class ProductConsumablesCompanion
   }
 }
 
+class $WhatsappMessagesTable extends WhatsappMessages
+    with TableInfo<$WhatsappMessagesTable, WhatsappMessageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WhatsappMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageMeta = const VerificationMeta(
+    'message',
+  );
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+    'message',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES transactions (id)',
+    ),
+  );
+  static const VerificationMeta _receiptNoMeta = const VerificationMeta(
+    'receiptNo',
+  );
+  @override
+  late final GeneratedColumn<String> receiptNo = GeneratedColumn<String>(
+    'receipt_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncedAt,
+    phone,
+    kind,
+    message,
+    transactionId,
+    receiptNo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'whatsapp_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WhatsappMessageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_phoneMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('message')) {
+      context.handle(
+        _messageMeta,
+        message.isAcceptableOrUnknown(data['message']!, _messageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('receipt_no')) {
+      context.handle(
+        _receiptNoMeta,
+        receiptNo.isAcceptableOrUnknown(data['receipt_no']!, _receiptNoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WhatsappMessageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WhatsappMessageRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      ),
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      message: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      receiptNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receipt_no'],
+      ),
+    );
+  }
+
+  @override
+  $WhatsappMessagesTable createAlias(String alias) {
+    return $WhatsappMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class WhatsappMessageRow extends DataClass
+    implements Insertable<WhatsappMessageRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final DateTime? syncedAt;
+
+  /// Sudah dinormalisasi: 628…
+  final String phone;
+
+  /// 'receipt' atau 'broadcast'.
+  final String kind;
+  final String message;
+  final String? transactionId;
+  final String? receiptNo;
+  const WhatsappMessageRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.syncedAt,
+    required this.phone,
+    required this.kind,
+    required this.message,
+    this.transactionId,
+    this.receiptNo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || syncedAt != null) {
+      map['synced_at'] = Variable<DateTime>(syncedAt);
+    }
+    map['phone'] = Variable<String>(phone);
+    map['kind'] = Variable<String>(kind);
+    map['message'] = Variable<String>(message);
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    if (!nullToAbsent || receiptNo != null) {
+      map['receipt_no'] = Variable<String>(receiptNo);
+    }
+    return map;
+  }
+
+  WhatsappMessagesCompanion toCompanion(bool nullToAbsent) {
+    return WhatsappMessagesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncedAt: syncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncedAt),
+      phone: Value(phone),
+      kind: Value(kind),
+      message: Value(message),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      receiptNo: receiptNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiptNo),
+    );
+  }
+
+  factory WhatsappMessageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WhatsappMessageRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
+      phone: serializer.fromJson<String>(json['phone']),
+      kind: serializer.fromJson<String>(json['kind']),
+      message: serializer.fromJson<String>(json['message']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      receiptNo: serializer.fromJson<String?>(json['receiptNo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncedAt': serializer.toJson<DateTime?>(syncedAt),
+      'phone': serializer.toJson<String>(phone),
+      'kind': serializer.toJson<String>(kind),
+      'message': serializer.toJson<String>(message),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'receiptNo': serializer.toJson<String?>(receiptNo),
+    };
+  }
+
+  WhatsappMessageRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> syncedAt = const Value.absent(),
+    String? phone,
+    String? kind,
+    String? message,
+    Value<String?> transactionId = const Value.absent(),
+    Value<String?> receiptNo = const Value.absent(),
+  }) => WhatsappMessageRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+    phone: phone ?? this.phone,
+    kind: kind ?? this.kind,
+    message: message ?? this.message,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    receiptNo: receiptNo.present ? receiptNo.value : this.receiptNo,
+  );
+  WhatsappMessageRow copyWithCompanion(WhatsappMessagesCompanion data) {
+    return WhatsappMessageRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      message: data.message.present ? data.message.value : this.message,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      receiptNo: data.receiptNo.present ? data.receiptNo.value : this.receiptNo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WhatsappMessageRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('phone: $phone, ')
+          ..write('kind: $kind, ')
+          ..write('message: $message, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('receiptNo: $receiptNo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncedAt,
+    phone,
+    kind,
+    message,
+    transactionId,
+    receiptNo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WhatsappMessageRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.syncedAt == this.syncedAt &&
+          other.phone == this.phone &&
+          other.kind == this.kind &&
+          other.message == this.message &&
+          other.transactionId == this.transactionId &&
+          other.receiptNo == this.receiptNo);
+}
+
+class WhatsappMessagesCompanion extends UpdateCompanion<WhatsappMessageRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> syncedAt;
+  final Value<String> phone;
+  final Value<String> kind;
+  final Value<String> message;
+  final Value<String?> transactionId;
+  final Value<String?> receiptNo;
+  final Value<int> rowid;
+  const WhatsappMessagesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.message = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.receiptNo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WhatsappMessagesCompanion.insert({
+    required String id,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    required String phone,
+    required String kind,
+    required String message,
+    this.transactionId = const Value.absent(),
+    this.receiptNo = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       phone = Value(phone),
+       kind = Value(kind),
+       message = Value(message);
+  static Insertable<WhatsappMessageRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? syncedAt,
+    Expression<String>? phone,
+    Expression<String>? kind,
+    Expression<String>? message,
+    Expression<String>? transactionId,
+    Expression<String>? receiptNo,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (phone != null) 'phone': phone,
+      if (kind != null) 'kind': kind,
+      if (message != null) 'message': message,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (receiptNo != null) 'receipt_no': receiptNo,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WhatsappMessagesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? syncedAt,
+    Value<String>? phone,
+    Value<String>? kind,
+    Value<String>? message,
+    Value<String?>? transactionId,
+    Value<String?>? receiptNo,
+    Value<int>? rowid,
+  }) {
+    return WhatsappMessagesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      phone: phone ?? this.phone,
+      kind: kind ?? this.kind,
+      message: message ?? this.message,
+      transactionId: transactionId ?? this.transactionId,
+      receiptNo: receiptNo ?? this.receiptNo,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (receiptNo.present) {
+      map['receipt_no'] = Variable<String>(receiptNo.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WhatsappMessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('phone: $phone, ')
+          ..write('kind: $kind, ')
+          ..write('message: $message, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('receiptNo: $receiptNo, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ActivityLogTable extends ActivityLog
+    with TableInfo<$ActivityLogTable, ActivityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActivityLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _entityMeta = const VerificationMeta('entity');
+  @override
+  late final GeneratedColumn<String> entity = GeneratedColumn<String>(
+    'entity',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionMeta = const VerificationMeta('action');
+  @override
+  late final GeneratedColumn<String> action = GeneratedColumn<String>(
+    'action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seenMeta = const VerificationMeta('seen');
+  @override
+  late final GeneratedColumn<bool> seen = GeneratedColumn<bool>(
+    'seen',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("seen" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncedAt,
+    entity,
+    entityId,
+    action,
+    title,
+    seen,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'activity_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActivityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    }
+    if (data.containsKey('entity')) {
+      context.handle(
+        _entityMeta,
+        entity.isAcceptableOrUnknown(data['entity']!, _entityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('action')) {
+      context.handle(
+        _actionMeta,
+        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('seen')) {
+      context.handle(
+        _seenMeta,
+        seen.isAcceptableOrUnknown(data['seen']!, _seenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ActivityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActivityRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      ),
+      entity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      action: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      seen: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}seen'],
+      )!,
+    );
+  }
+
+  @override
+  $ActivityLogTable createAlias(String alias) {
+    return $ActivityLogTable(attachedDatabase, alias);
+  }
+}
+
+class ActivityRow extends DataClass implements Insertable<ActivityRow> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final DateTime? syncedAt;
+
+  /// ActivityEntity.name.
+  final String entity;
+  final String entityId;
+
+  /// ActivityAction.name.
+  final String action;
+  final String title;
+  final bool seen;
+  const ActivityRow({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.syncedAt,
+    required this.entity,
+    required this.entityId,
+    required this.action,
+    required this.title,
+    required this.seen,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || syncedAt != null) {
+      map['synced_at'] = Variable<DateTime>(syncedAt);
+    }
+    map['entity'] = Variable<String>(entity);
+    map['entity_id'] = Variable<String>(entityId);
+    map['action'] = Variable<String>(action);
+    map['title'] = Variable<String>(title);
+    map['seen'] = Variable<bool>(seen);
+    return map;
+  }
+
+  ActivityLogCompanion toCompanion(bool nullToAbsent) {
+    return ActivityLogCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncedAt: syncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncedAt),
+      entity: Value(entity),
+      entityId: Value(entityId),
+      action: Value(action),
+      title: Value(title),
+      seen: Value(seen),
+    );
+  }
+
+  factory ActivityRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActivityRow(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
+      entity: serializer.fromJson<String>(json['entity']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      action: serializer.fromJson<String>(json['action']),
+      title: serializer.fromJson<String>(json['title']),
+      seen: serializer.fromJson<bool>(json['seen']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncedAt': serializer.toJson<DateTime?>(syncedAt),
+      'entity': serializer.toJson<String>(entity),
+      'entityId': serializer.toJson<String>(entityId),
+      'action': serializer.toJson<String>(action),
+      'title': serializer.toJson<String>(title),
+      'seen': serializer.toJson<bool>(seen),
+    };
+  }
+
+  ActivityRow copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<DateTime?> syncedAt = const Value.absent(),
+    String? entity,
+    String? entityId,
+    String? action,
+    String? title,
+    bool? seen,
+  }) => ActivityRow(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
+    entity: entity ?? this.entity,
+    entityId: entityId ?? this.entityId,
+    action: action ?? this.action,
+    title: title ?? this.title,
+    seen: seen ?? this.seen,
+  );
+  ActivityRow copyWithCompanion(ActivityLogCompanion data) {
+    return ActivityRow(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      entity: data.entity.present ? data.entity.value : this.entity,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      action: data.action.present ? data.action.value : this.action,
+      title: data.title.present ? data.title.value : this.title,
+      seen: data.seen.present ? data.seen.value : this.seen,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityRow(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('action: $action, ')
+          ..write('title: $title, ')
+          ..write('seen: $seen')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncedAt,
+    entity,
+    entityId,
+    action,
+    title,
+    seen,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActivityRow &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.syncedAt == this.syncedAt &&
+          other.entity == this.entity &&
+          other.entityId == this.entityId &&
+          other.action == this.action &&
+          other.title == this.title &&
+          other.seen == this.seen);
+}
+
+class ActivityLogCompanion extends UpdateCompanion<ActivityRow> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> syncedAt;
+  final Value<String> entity;
+  final Value<String> entityId;
+  final Value<String> action;
+  final Value<String> title;
+  final Value<bool> seen;
+  final Value<int> rowid;
+  const ActivityLogCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.entity = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.action = const Value.absent(),
+    this.title = const Value.absent(),
+    this.seen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActivityLogCompanion.insert({
+    required String id,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    required String entity,
+    required String entityId,
+    required String action,
+    required String title,
+    this.seen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entity = Value(entity),
+       entityId = Value(entityId),
+       action = Value(action),
+       title = Value(title);
+  static Insertable<ActivityRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? syncedAt,
+    Expression<String>? entity,
+    Expression<String>? entityId,
+    Expression<String>? action,
+    Expression<String>? title,
+    Expression<bool>? seen,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (entity != null) 'entity': entity,
+      if (entityId != null) 'entity_id': entityId,
+      if (action != null) 'action': action,
+      if (title != null) 'title': title,
+      if (seen != null) 'seen': seen,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActivityLogCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime?>? syncedAt,
+    Value<String>? entity,
+    Value<String>? entityId,
+    Value<String>? action,
+    Value<String>? title,
+    Value<bool>? seen,
+    Value<int>? rowid,
+  }) {
+    return ActivityLogCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+      entity: entity ?? this.entity,
+      entityId: entityId ?? this.entityId,
+      action: action ?? this.action,
+      title: title ?? this.title,
+      seen: seen ?? this.seen,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    if (entity.present) {
+      map['entity'] = Variable<String>(entity.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(action.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (seen.present) {
+      map['seen'] = Variable<bool>(seen.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityLogCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('entity: $entity, ')
+          ..write('entityId: $entityId, ')
+          ..write('action: $action, ')
+          ..write('title: $title, ')
+          ..write('seen: $seen, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -8483,6 +9925,10 @@ abstract class _$PosDatabase extends GeneratedDatabase {
       $ProductCostComponentsTable(this);
   late final $ProductConsumablesTable productConsumables =
       $ProductConsumablesTable(this);
+  late final $WhatsappMessagesTable whatsappMessages = $WhatsappMessagesTable(
+    this,
+  );
+  late final $ActivityLogTable activityLog = $ActivityLogTable(this);
   late final Index idxProductsName = Index(
     'idx_products_name',
     'CREATE INDEX idx_products_name ON products (name)',
@@ -8527,6 +9973,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     consumables,
     productCostComponents,
     productConsumables,
+    whatsappMessages,
+    activityLog,
     idxProductsName,
     idxTransactionsCreatedAt,
     idxTransactionsBusinessDate,
@@ -8563,6 +10011,9 @@ typedef $$StoreSettingsTableTableCreateCompanionBuilder =
       Value<int> plnTariffSen,
       Value<int> daysOpenPerMonth,
       Value<int?> brandColor,
+      Value<String> colorScheme,
+      Value<String?> qrisImagePath,
+      Value<String> customCouriers,
       Value<int> rowid,
     });
 typedef $$StoreSettingsTableTableUpdateCompanionBuilder =
@@ -8591,6 +10042,9 @@ typedef $$StoreSettingsTableTableUpdateCompanionBuilder =
       Value<int> plnTariffSen,
       Value<int> daysOpenPerMonth,
       Value<int?> brandColor,
+      Value<String> colorScheme,
+      Value<String?> qrisImagePath,
+      Value<String> customCouriers,
       Value<int> rowid,
     });
 
@@ -8720,6 +10174,21 @@ class $$StoreSettingsTableTableFilterComposer
 
   ColumnFilters<int> get brandColor => $composableBuilder(
     column: $table.brandColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qrisImagePath => $composableBuilder(
+    column: $table.qrisImagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customCouriers => $composableBuilder(
+    column: $table.customCouriers,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8852,6 +10321,21 @@ class $$StoreSettingsTableTableOrderingComposer
     column: $table.brandColor,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qrisImagePath => $composableBuilder(
+    column: $table.qrisImagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customCouriers => $composableBuilder(
+    column: $table.customCouriers,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$StoreSettingsTableTableAnnotationComposer
@@ -8956,6 +10440,21 @@ class $$StoreSettingsTableTableAnnotationComposer
     column: $table.brandColor,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get colorScheme => $composableBuilder(
+    column: $table.colorScheme,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get qrisImagePath => $composableBuilder(
+    column: $table.qrisImagePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customCouriers => $composableBuilder(
+    column: $table.customCouriers,
+    builder: (column) => column,
+  );
 }
 
 class $$StoreSettingsTableTableTableManager
@@ -9022,6 +10521,9 @@ class $$StoreSettingsTableTableTableManager
                 Value<int> plnTariffSen = const Value.absent(),
                 Value<int> daysOpenPerMonth = const Value.absent(),
                 Value<int?> brandColor = const Value.absent(),
+                Value<String> colorScheme = const Value.absent(),
+                Value<String?> qrisImagePath = const Value.absent(),
+                Value<String> customCouriers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StoreSettingsTableCompanion(
                 id: id,
@@ -9048,6 +10550,9 @@ class $$StoreSettingsTableTableTableManager
                 plnTariffSen: plnTariffSen,
                 daysOpenPerMonth: daysOpenPerMonth,
                 brandColor: brandColor,
+                colorScheme: colorScheme,
+                qrisImagePath: qrisImagePath,
+                customCouriers: customCouriers,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9076,6 +10581,9 @@ class $$StoreSettingsTableTableTableManager
                 Value<int> plnTariffSen = const Value.absent(),
                 Value<int> daysOpenPerMonth = const Value.absent(),
                 Value<int?> brandColor = const Value.absent(),
+                Value<String> colorScheme = const Value.absent(),
+                Value<String?> qrisImagePath = const Value.absent(),
+                Value<String> customCouriers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StoreSettingsTableCompanion.insert(
                 id: id,
@@ -9102,6 +10610,9 @@ class $$StoreSettingsTableTableTableManager
                 plnTariffSen: plnTariffSen,
                 daysOpenPerMonth: daysOpenPerMonth,
                 brandColor: brandColor,
+                colorScheme: colorScheme,
+                qrisImagePath: qrisImagePath,
+                customCouriers: customCouriers,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11076,6 +12587,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<DateTime?> voidedAt,
       Value<int?> deliveryFee,
       Value<String?> deliveryCourier,
+      Value<bool> deliveryFeeCharged,
       Value<String> deliveryFeeSource,
       Value<int> rowid,
     });
@@ -11103,6 +12615,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<DateTime?> voidedAt,
       Value<int?> deliveryFee,
       Value<String?> deliveryCourier,
+      Value<bool> deliveryFeeCharged,
       Value<String> deliveryFeeSource,
       Value<int> rowid,
     });
@@ -11125,6 +12638,26 @@ final class $$TransactionsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _transactionItemsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$WhatsappMessagesTable, List<WhatsappMessageRow>>
+  _whatsappMessagesRefsTable(_$PosDatabase db) => MultiTypedResultKey.fromTable(
+    db.whatsappMessages,
+    aliasName: 'transactions__id__whatsapp_messages__transaction_id',
+  );
+
+  $$WhatsappMessagesTableProcessedTableManager get whatsappMessagesRefs {
+    final manager = $$WhatsappMessagesTableTableManager(
+      $_db,
+      $_db.whatsappMessages,
+    ).filter((f) => f.transactionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _whatsappMessagesRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -11251,6 +12784,11 @@ class $$TransactionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get deliveryFeeCharged => $composableBuilder(
+    column: $table.deliveryFeeCharged,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get deliveryFeeSource => $composableBuilder(
     column: $table.deliveryFeeSource,
     builder: (column) => ColumnFilters(column),
@@ -11272,6 +12810,31 @@ class $$TransactionsTableFilterComposer
           }) => $$TransactionItemsTableFilterComposer(
             $db: $db,
             $table: $db.transactionItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> whatsappMessagesRefs(
+    Expression<bool> Function($$WhatsappMessagesTableFilterComposer f) f,
+  ) {
+    final $$WhatsappMessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.whatsappMessages,
+      getReferencedColumn: (t) => t.transactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WhatsappMessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.whatsappMessages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11401,6 +12964,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get deliveryFeeCharged => $composableBuilder(
+    column: $table.deliveryFeeCharged,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get deliveryFeeSource => $composableBuilder(
     column: $table.deliveryFeeSource,
     builder: (column) => ColumnOrderings(column),
@@ -11496,6 +13064,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get deliveryFeeCharged => $composableBuilder(
+    column: $table.deliveryFeeCharged,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get deliveryFeeSource => $composableBuilder(
     column: $table.deliveryFeeSource,
     builder: (column) => column,
@@ -11525,6 +13098,31 @@ class $$TransactionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> whatsappMessagesRefs<T extends Object>(
+    Expression<T> Function($$WhatsappMessagesTableAnnotationComposer a) f,
+  ) {
+    final $$WhatsappMessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.whatsappMessages,
+      getReferencedColumn: (t) => t.transactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WhatsappMessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.whatsappMessages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TransactionsTableTableManager
@@ -11540,7 +13138,10 @@ class $$TransactionsTableTableManager
           $$TransactionsTableUpdateCompanionBuilder,
           (TransactionRow, $$TransactionsTableReferences),
           TransactionRow,
-          PrefetchHooks Function({bool transactionItemsRefs})
+          PrefetchHooks Function({
+            bool transactionItemsRefs,
+            bool whatsappMessagesRefs,
+          })
         > {
   $$TransactionsTableTableManager(_$PosDatabase db, $TransactionsTable table)
     : super(
@@ -11577,6 +13178,7 @@ class $$TransactionsTableTableManager
                 Value<DateTime?> voidedAt = const Value.absent(),
                 Value<int?> deliveryFee = const Value.absent(),
                 Value<String?> deliveryCourier = const Value.absent(),
+                Value<bool> deliveryFeeCharged = const Value.absent(),
                 Value<String> deliveryFeeSource = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -11602,6 +13204,7 @@ class $$TransactionsTableTableManager
                 voidedAt: voidedAt,
                 deliveryFee: deliveryFee,
                 deliveryCourier: deliveryCourier,
+                deliveryFeeCharged: deliveryFeeCharged,
                 deliveryFeeSource: deliveryFeeSource,
                 rowid: rowid,
               ),
@@ -11629,6 +13232,7 @@ class $$TransactionsTableTableManager
                 Value<DateTime?> voidedAt = const Value.absent(),
                 Value<int?> deliveryFee = const Value.absent(),
                 Value<String?> deliveryCourier = const Value.absent(),
+                Value<bool> deliveryFeeCharged = const Value.absent(),
                 Value<String> deliveryFeeSource = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -11654,6 +13258,7 @@ class $$TransactionsTableTableManager
                 voidedAt: voidedAt,
                 deliveryFee: deliveryFee,
                 deliveryCourier: deliveryCourier,
+                deliveryFeeCharged: deliveryFeeCharged,
                 deliveryFeeSource: deliveryFeeSource,
                 rowid: rowid,
               ),
@@ -11665,39 +13270,61 @@ class $$TransactionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({transactionItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (transactionItemsRefs) db.transactionItems,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (transactionItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      TransactionRow,
-                      $TransactionsTable,
-                      TransactionItemRow,
-                      $TransactionItemsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$TransactionsTableReferences
-                          ._transactionItemsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$TransactionsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).transactionItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'transaction_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({transactionItemsRefs = false, whatsappMessagesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (transactionItemsRefs) db.transactionItems,
+                    if (whatsappMessagesRefs) db.whatsappMessages,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (transactionItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransactionRow,
+                          $TransactionsTable,
+                          TransactionItemRow,
+                          $TransactionItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableReferences
+                              ._transactionItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'transaction_id',
+                          typedResults: items,
+                        ),
+                      if (whatsappMessagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransactionRow,
+                          $TransactionsTable,
+                          WhatsappMessageRow,
+                          $WhatsappMessagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableReferences
+                              ._whatsappMessagesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).whatsappMessagesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'transaction_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -11714,7 +13341,10 @@ typedef $$TransactionsTableProcessedTableManager =
       $$TransactionsTableUpdateCompanionBuilder,
       (TransactionRow, $$TransactionsTableReferences),
       TransactionRow,
-      PrefetchHooks Function({bool transactionItemsRefs})
+      PrefetchHooks Function({
+        bool transactionItemsRefs,
+        bool whatsappMessagesRefs,
+      })
     >;
 typedef $$TransactionItemsTableCreateCompanionBuilder =
     TransactionItemsCompanion Function({
@@ -14043,6 +15673,734 @@ typedef $$ProductConsumablesTableProcessedTableManager =
       ProductConsumableRow,
       PrefetchHooks Function({bool productId, bool consumableId})
     >;
+typedef $$WhatsappMessagesTableCreateCompanionBuilder =
+    WhatsappMessagesCompanion Function({
+      required String id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> syncedAt,
+      required String phone,
+      required String kind,
+      required String message,
+      Value<String?> transactionId,
+      Value<String?> receiptNo,
+      Value<int> rowid,
+    });
+typedef $$WhatsappMessagesTableUpdateCompanionBuilder =
+    WhatsappMessagesCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> syncedAt,
+      Value<String> phone,
+      Value<String> kind,
+      Value<String> message,
+      Value<String?> transactionId,
+      Value<String?> receiptNo,
+      Value<int> rowid,
+    });
+
+final class $$WhatsappMessagesTableReferences
+    extends
+        BaseReferences<
+          _$PosDatabase,
+          $WhatsappMessagesTable,
+          WhatsappMessageRow
+        > {
+  $$WhatsappMessagesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TransactionsTable _transactionIdTable(_$PosDatabase db) => db
+      .transactions
+      .createAlias('whatsapp_messages__transaction_id__transactions__id');
+
+  $$TransactionsTableProcessedTableManager? get transactionId {
+    final $_column = $_itemColumn<String>('transaction_id');
+    if ($_column == null) return null;
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_transactionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$WhatsappMessagesTableFilterComposer
+    extends Composer<_$PosDatabase, $WhatsappMessagesTable> {
+  $$WhatsappMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get receiptNo => $composableBuilder(
+    column: $table.receiptNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TransactionsTableFilterComposer get transactionId {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WhatsappMessagesTableOrderingComposer
+    extends Composer<_$PosDatabase, $WhatsappMessagesTable> {
+  $$WhatsappMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get message => $composableBuilder(
+    column: $table.message,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get receiptNo => $composableBuilder(
+    column: $table.receiptNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TransactionsTableOrderingComposer get transactionId {
+    final $$TransactionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WhatsappMessagesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $WhatsappMessagesTable> {
+  $$WhatsappMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get message =>
+      $composableBuilder(column: $table.message, builder: (column) => column);
+
+  GeneratedColumn<String> get receiptNo =>
+      $composableBuilder(column: $table.receiptNo, builder: (column) => column);
+
+  $$TransactionsTableAnnotationComposer get transactionId {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WhatsappMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $WhatsappMessagesTable,
+          WhatsappMessageRow,
+          $$WhatsappMessagesTableFilterComposer,
+          $$WhatsappMessagesTableOrderingComposer,
+          $$WhatsappMessagesTableAnnotationComposer,
+          $$WhatsappMessagesTableCreateCompanionBuilder,
+          $$WhatsappMessagesTableUpdateCompanionBuilder,
+          (WhatsappMessageRow, $$WhatsappMessagesTableReferences),
+          WhatsappMessageRow,
+          PrefetchHooks Function({bool transactionId})
+        > {
+  $$WhatsappMessagesTableTableManager(
+    _$PosDatabase db,
+    $WhatsappMessagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WhatsappMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WhatsappMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WhatsappMessagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> syncedAt = const Value.absent(),
+                Value<String> phone = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> message = const Value.absent(),
+                Value<String?> transactionId = const Value.absent(),
+                Value<String?> receiptNo = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WhatsappMessagesCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncedAt: syncedAt,
+                phone: phone,
+                kind: kind,
+                message: message,
+                transactionId: transactionId,
+                receiptNo: receiptNo,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> syncedAt = const Value.absent(),
+                required String phone,
+                required String kind,
+                required String message,
+                Value<String?> transactionId = const Value.absent(),
+                Value<String?> receiptNo = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WhatsappMessagesCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncedAt: syncedAt,
+                phone: phone,
+                kind: kind,
+                message: message,
+                transactionId: transactionId,
+                receiptNo: receiptNo,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WhatsappMessagesTable, WhatsappMessageRow>(
+                    table,
+                  ),
+                  $$WhatsappMessagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (transactionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.transactionId,
+                        referencedTable: $$WhatsappMessagesTableReferences
+                            ._transactionIdTable(db),
+                        referencedColumn: $$WhatsappMessagesTableReferences
+                            ._transactionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WhatsappMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $WhatsappMessagesTable,
+      WhatsappMessageRow,
+      $$WhatsappMessagesTableFilterComposer,
+      $$WhatsappMessagesTableOrderingComposer,
+      $$WhatsappMessagesTableAnnotationComposer,
+      $$WhatsappMessagesTableCreateCompanionBuilder,
+      $$WhatsappMessagesTableUpdateCompanionBuilder,
+      (WhatsappMessageRow, $$WhatsappMessagesTableReferences),
+      WhatsappMessageRow,
+      PrefetchHooks Function({bool transactionId})
+    >;
+typedef $$ActivityLogTableCreateCompanionBuilder =
+    ActivityLogCompanion Function({
+      required String id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> syncedAt,
+      required String entity,
+      required String entityId,
+      required String action,
+      required String title,
+      Value<bool> seen,
+      Value<int> rowid,
+    });
+typedef $$ActivityLogTableUpdateCompanionBuilder =
+    ActivityLogCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<DateTime?> syncedAt,
+      Value<String> entity,
+      Value<String> entityId,
+      Value<String> action,
+      Value<String> title,
+      Value<bool> seen,
+      Value<int> rowid,
+    });
+
+class $$ActivityLogTableFilterComposer
+    extends Composer<_$PosDatabase, $ActivityLogTable> {
+  $$ActivityLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get seen => $composableBuilder(
+    column: $table.seen,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivityLogTableOrderingComposer
+    extends Composer<_$PosDatabase, $ActivityLogTable> {
+  $$ActivityLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entity => $composableBuilder(
+    column: $table.entity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get seen => $composableBuilder(
+    column: $table.seen,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivityLogTableAnnotationComposer
+    extends Composer<_$PosDatabase, $ActivityLogTable> {
+  $$ActivityLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get entity =>
+      $composableBuilder(column: $table.entity, builder: (column) => column);
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<bool> get seen =>
+      $composableBuilder(column: $table.seen, builder: (column) => column);
+}
+
+class $$ActivityLogTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $ActivityLogTable,
+          ActivityRow,
+          $$ActivityLogTableFilterComposer,
+          $$ActivityLogTableOrderingComposer,
+          $$ActivityLogTableAnnotationComposer,
+          $$ActivityLogTableCreateCompanionBuilder,
+          $$ActivityLogTableUpdateCompanionBuilder,
+          (
+            ActivityRow,
+            BaseReferences<_$PosDatabase, $ActivityLogTable, ActivityRow>,
+          ),
+          ActivityRow,
+          PrefetchHooks Function()
+        > {
+  $$ActivityLogTableTableManager(_$PosDatabase db, $ActivityLogTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivityLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivityLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivityLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> syncedAt = const Value.absent(),
+                Value<String> entity = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> action = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<bool> seen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityLogCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncedAt: syncedAt,
+                entity: entity,
+                entityId: entityId,
+                action: action,
+                title: title,
+                seen: seen,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime?> syncedAt = const Value.absent(),
+                required String entity,
+                required String entityId,
+                required String action,
+                required String title,
+                Value<bool> seen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityLogCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncedAt: syncedAt,
+                entity: entity,
+                entityId: entityId,
+                action: action,
+                title: title,
+                seen: seen,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivityLogTable, ActivityRow>(table),
+                  BaseReferences<_$PosDatabase, $ActivityLogTable, ActivityRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivityLogTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $ActivityLogTable,
+      ActivityRow,
+      $$ActivityLogTableFilterComposer,
+      $$ActivityLogTableOrderingComposer,
+      $$ActivityLogTableAnnotationComposer,
+      $$ActivityLogTableCreateCompanionBuilder,
+      $$ActivityLogTableUpdateCompanionBuilder,
+      (
+        ActivityRow,
+        BaseReferences<_$PosDatabase, $ActivityLogTable, ActivityRow>,
+      ),
+      ActivityRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -14069,4 +16427,8 @@ class $PosDatabaseManager {
       $$ProductCostComponentsTableTableManager(_db, _db.productCostComponents);
   $$ProductConsumablesTableTableManager get productConsumables =>
       $$ProductConsumablesTableTableManager(_db, _db.productConsumables);
+  $$WhatsappMessagesTableTableManager get whatsappMessages =>
+      $$WhatsappMessagesTableTableManager(_db, _db.whatsappMessages);
+  $$ActivityLogTableTableManager get activityLog =>
+      $$ActivityLogTableTableManager(_db, _db.activityLog);
 }

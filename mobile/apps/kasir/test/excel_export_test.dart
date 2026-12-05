@@ -38,25 +38,36 @@ BepReport goldenReport() {
   );
   final month = DateTime(2026, 11);
   var n = 0;
-  ExpenseView exp(int amount, {CostType type = CostType.fixed, bool pln = false, String? link, int qty = 1}) =>
-      ExpenseView(
-        id: 'e${n++}',
-        category: type == CostType.fixed ? 'Operasional' : 'Bahan baku',
-        amount: amount,
-        source: ExpensePaymentSource.cash,
-        createdAt: month,
-        businessDate: month,
-        costType: type,
-        isPlnBill: pln,
-        consumableId: link,
-        qty: qty,
-      );
+  ExpenseView exp(
+    int amount, {
+    CostType type = CostType.fixed,
+    bool pln = false,
+    String? link,
+    int qty = 1,
+  }) => ExpenseView(
+    id: 'e${n++}',
+    category: type == CostType.fixed ? 'Operasional' : 'Bahan baku',
+    amount: amount,
+    source: ExpensePaymentSource.cash,
+    createdAt: month,
+    businessDate: month,
+    costType: type,
+    isPlnBill: pln,
+    consumableId: link,
+    qty: qty,
+  );
   return buildBepReport(
-    month: month,
+    start: month,
     daysOpen: 26,
     tariffSenPerKwh: 144470,
     products: const [
-      ProductView(id: 'nasi', name: 'Nasi Ayam Goreng', price: 20000, categoryId: 'c', hpp: 11056),
+      ProductView(
+        id: 'nasi',
+        name: 'Nasi Ayam Goreng',
+        price: 20000,
+        categoryId: 'c',
+        hpp: 11056,
+      ),
       ProductView(id: 'teh', name: 'Es Teh', price: 5000, categoryId: 'c'),
     ],
     costs: const {
@@ -103,9 +114,26 @@ BepReport goldenReport() {
     ],
     // Golden delivery: ongkir hanya dicatat, angka BEP tidak berubah.
     deliveries: [
-      DeliveryOrder(receiptNo: 'INV-1', date: month, foodTotal: 60000, courier: 'Gojek', fee: 12000),
-      DeliveryOrder(receiptNo: 'INV-2', date: month, foodTotal: 20000, courier: 'Grab', fee: 9000),
-      DeliveryOrder(receiptNo: 'INV-3', date: month, foodTotal: 20000, courier: 'Gojek'),
+      DeliveryOrder(
+        receiptNo: 'INV-1',
+        date: month,
+        foodTotal: 60000,
+        courier: 'Gojek',
+        fee: 12000,
+      ),
+      DeliveryOrder(
+        receiptNo: 'INV-2',
+        date: month,
+        foodTotal: 20000,
+        courier: 'Grab',
+        fee: 9000,
+      ),
+      DeliveryOrder(
+        receiptNo: 'INV-3',
+        date: month,
+        foodTotal: 20000,
+        courier: 'Gojek',
+      ),
     ],
   );
 }
@@ -162,11 +190,22 @@ void main() {
     expect(workbook, contains('fullCalcOnLoad="1"'));
 
     final ringkasan = files['xl/worksheets/sheet1.xml']!;
-    expect(ringkasan, contains('<f>IF(B12&lt;=0,&quot;&quot;,ROUND(B17*B10/B12,0))</f><v>16547406</v>'));
-    expect(ringkasan, contains('<f>IF(B12&lt;=0,&quot;&quot;,(B12-B17)/B12)</f><v>0.3105</v>'));
+    expect(
+      ringkasan,
+      contains(
+        '<f>IF(B12&lt;=0,&quot;&quot;,ROUND(B17*B10/B12,0))</f><v>16547406</v>',
+      ),
+    );
+    expect(
+      ringkasan,
+      contains('<f>IF(B12&lt;=0,&quot;&quot;,(B12-B17)/B12)</f><v>0.3105</v>'),
+    );
     expect(ringkasan, contains('<v>7400000</v>'));
     final produk = files['xl/worksheets/sheet2.xml']!;
-    expect(produk, contains("ROUNDUP('Ringkasan'!\$B\$17/D2,0))</f><v>828</v>"));
+    expect(
+      produk,
+      contains("ROUNDUP('Ringkasan'!\$B\$17/D2,0))</f><v>828</v>"),
+    );
     expect(produk, contains('HPP belum diatur'));
     expect(bepFileName(DateTime(2026, 11)), 'Laporan-BEP-2026-11.xlsx');
   });
