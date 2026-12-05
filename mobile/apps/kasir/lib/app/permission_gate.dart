@@ -7,14 +7,21 @@ import 'providers.dart';
 
 /// Menampilkan [child] hanya bila pengguna punya [permission].
 class PermissionGate extends ConsumerWidget {
-  const PermissionGate({super.key, required this.permission, required this.child, this.fallback});
+  const PermissionGate({
+    super.key,
+    required this.permission,
+    required this.child,
+    this.fallback,
+  });
   final Permission permission;
   final Widget child;
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allowed = ref.watch(permissionsProvider.select((p) => p.contains(permission)));
+    final allowed = ref.watch(
+      permissionsProvider.select((p) => p.contains(permission)),
+    );
     if (allowed) return child;
     // Demo: tombol tetap terlihat supaya fiturnya dikenal, ketukannya menjelaskan kenapa dikunci.
     if (isDemoBuild) {

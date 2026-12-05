@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import '../../app/providers.dart';
+import '../../app/whatsapp_sender.dart';
 import 'cart_controller.dart';
 import 'checkout_controller.dart';
 
@@ -23,7 +25,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
   Future<void> _confirm() async {
     final cart = ref.read(cartProvider);
-    if (_method == PaymentMethod.qrisManual && !await _askQrisPaid(cart.total)) {
+    if (_method == PaymentMethod.qrisManual &&
+        !await _askQrisPaid(cart.total)) {
       // Belum dibayar: kembali ke keranjang, tidak ada yang disimpan.
       if (mounted) context.pop();
       return;
@@ -32,53 +35,65 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     try {
       final trx = await ref
           .read(checkoutProvider.notifier)
-          .pay(_method, received: _method == PaymentMethod.cash ? _received : null);
+          .pay(
+            _method,
+            received: _method == PaymentMethod.cash ? _received : null,
+          );
       if (!mounted) return;
-      await showDialog<void>(
+      await showPosDialog<void>(
         context: context,
-        barrierDismissible: false,
         builder: (_) => _SuccessDialog(trx: trx),
       );
       if (mounted) context.pop();
     } on OutOfStockException catch (e) {
       if (!mounted) return;
       final name =
-          cart.items.where((i) => i.productId == e.productId).firstOrNull?.name ?? 'Produk';
+          cart.items
+              .where((i) => i.productId == e.productId)
+              .firstOrNull
+              ?.name ??
+          'Produk';
       final messenger = ScaffoldMessenger.of(context);
       context.pop();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Stok $name tidak cukup. Transaksi dibatalkan, item ditandai di keranjang.',
+            'Stok $name kurang. Transaksi batal, itemnya sudah ditandai di keranjang.',
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _paid = null);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Transaksi gagal disimpan: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Transaksi gagal disimpan. $e')));
     }
   }
 
   Future<bool> _askQrisPaid(int total) async {
-    final paid = await showDialog<bool>(
+    final paid = await showPosDialog<bool>(
       context: context,
-      barrierDismissible: false,
       builder: (c) => IllustratedDialog(
         illustration: PosIllustration.paymentQris,
         title: 'Sudah dibayar?',
         body: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Pastikan dana sudah masuk ke rekening toko sejumlah'),
+            const Text('Cek dulu, dana ini sudah masuk ke rekening toko?'),
             const SizedBox(height: 8),
             PriceText(total, style: PosText.total),
           ],
         ),
         actions: [
-          PosButton.secondary(label: 'Belum', onPressed: () => Navigator.pop(c, false)),
-          PosButton.primary(label: 'Sudah', onPressed: () => Navigator.pop(c, true)),
+          PosButton.secondary(
+            label: 'Belum',
+            onPressed: () => Navigator.pop(c, false),
+          ),
+          PosButton.primary(
+            label: 'Sudah',
+            onPressed: () => Navigator.pop(c, true),
+          ),
         ],
       ),
     );
@@ -89,6 +104,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   Widget build(BuildContext context) {
     final Cart cart = _paid ?? ref.watch(cartProvider);
     final busy = _paid != null;
+    final store = ref.watch(settingsProvider).value;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: SafeArea(
@@ -101,7 +117,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               tooltip: 'Kembali ke keranjang',
             ),
             title: 'Pembayaran',
-            subtitle: '${cart.orderType} · ${cart.itemCount} item',
+            subtitle: '${cart.orderType}, ${cart.itemCount} item',
           ),
           left: Padding(
             padding: const EdgeInsets.all(24),
@@ -113,6 +129,14 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               onReceivedChanged: (v) => setState(() => _received = v),
               onConfirm: _confirm,
               busy: busy,
+              onShareQris: store?.qrisImagePath == null
+                  ? null
+                  : () => ref
+                        .read(whatsappSenderProvider)
+                        .sendQris(
+                          total: cart.total,
+                          imagePath: store!.qrisImagePath!,
+                        ),
             ),
           ),
           right: _Summary(cart: cart),
@@ -145,7 +169,8 @@ class _Summary extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
-              for (final i in cart.items) LineItem(name: i.name, price: i.price, qty: i.qty),
+              for (final i in cart.items)
+                LineItem(name: i.name, price: i.price, qty: i.qty),
             ],
           ),
         ),
@@ -156,7 +181,10 @@ class _Summary extends StatelessWidget {
             subtotal: totals.subtotal,
             taxLabel: cart.taxLabel,
             tax: totals.tax,
-            total: totals.total,
+            total: cart.total,
+            deliveryFee: cart.orderType == deliveryOrderType
+                ? cart.deliveryCharge
+                : null,
           ),
         ),
       ],
@@ -176,7 +204,7 @@ class _SuccessDialog extends StatelessWidget {
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${formatRupiah(trx.total)} dibayar dengan ${trx.method.label}'),
+          Text('${formatRupiah(trx.total)} lunas pakai ${trx.method.label}'),
           Text('No. struk ${trx.receiptNo}', style: PosText.caption),
           if (trx.method == PaymentMethod.cash) ...[
             const SizedBox(height: 16),
@@ -186,13 +214,20 @@ class _SuccessDialog extends StatelessWidget {
                 color: PosColors.subtle,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SummaryRow('Kembalian', formatRupiah(trx.change), strong: true),
+              child: SummaryRow(
+                'Kembalian',
+                formatRupiah(trx.change),
+                strong: true,
+              ),
             ),
           ],
         ],
       ),
       actions: [
-        PosButton.primary(label: 'Transaksi baru', onPressed: () => Navigator.pop(context)),
+        PosButton.primary(
+          label: 'Transaksi baru',
+          onPressed: () => Navigator.pop(context),
+        ),
       ],
     );
   }

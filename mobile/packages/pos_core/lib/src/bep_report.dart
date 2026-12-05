@@ -2,6 +2,7 @@
 // pakai menjadi angka yang sama untuk kartu kasir, halaman Laporan BEP, dan ekspor Excel.
 
 import 'bep.dart';
+import 'dates.dart';
 import 'models.dart';
 
 /// Satu baris item terjual (transaksi tidak void) dengan snapshot harga dan HPP.
@@ -69,7 +70,7 @@ class ProductBepRow {
   };
 }
 
-/// Satu pesanan delivery (tidak void). Ongkir hanya dicatat, tidak masuk biaya.
+/// Satu pesanan delivery (tidak void). [foodTotal] tanpa ongkir.
 class DeliveryOrder {
   const DeliveryOrder({
     required this.receiptNo,
@@ -127,7 +128,8 @@ class ConsumableUsage {
 
 class BepReport {
   const BepReport({
-    required this.month,
+    required this.start,
+    required this.end,
     required this.daysOpen,
     required this.tariffSenPerKwh,
     required this.products,
@@ -147,8 +149,10 @@ class BepReport {
     this.deliveries = const [],
   });
 
-  /// Hari pertama bulan laporan.
-  final DateTime month;
+  /// Hari pertama dan terakhir (inklusif) periode laporan; biasanya satu bulan, atau rentang
+  /// bebas satu bulan sejak tanggal tertentu ([periodEndFrom]).
+  final DateTime start;
+  final DateTime end;
   final int daysOpen;
   final int tariffSenPerKwh;
   final List<ProductBepRow> products;
@@ -165,7 +169,7 @@ class BepReport {
   /// HPP dari yang terjual (variable costing).
   final int variableCost;
 
-  /// Pesanan delivery bulan ini. Ongkir = dana talangan: tidak masuk BEP, HPP, maupun laba.
+  /// Pesanan delivery bulan ini. Ongkir ditagih ke pelanggan (ikut total struk) tapi tidak masuk BEP, HPP, maupun laba.
   final List<DeliveryOrder> deliveries;
 
   /// Pengeluaran Biaya Tetap selain tagihan PLN.
@@ -181,6 +185,16 @@ class BepReport {
   /// Semua pengeluaran tercatat (arus kas keluar).
   final int cashOut;
   final BepResult bep;
+
+  /// Pengeluaran per tanggal laporan (tanpa jam), untuk arus kas harian.
+  Map<DateTime, int> get cashOutByDay {
+    final out = <DateTime, int>{};
+    for (final e in expenses) {
+      final k = dateOnly(e.businessDate ?? e.createdAt);
+      out[k] = (out[k] ?? 0) + e.amount;
+    }
+    return out;
+  }
 
   /// ceil(BEP rupiah / hari buka). Null bila BEP tidak bisa dihitung.
   final int? dailyBepRupiah;
@@ -215,13 +229,44 @@ class BepReport {
   Map<String, int> get deliveryFeeByCourier {
     final m = <String, int>{};
     for (final d in deliveries) {
-      if (d.fee case final f?) m.update(d.courier ?? 'Lainnya', (v) => v + f, ifAbsent: () => f);
+      if (d.fee case final f?) {
+        m.update(d.courier ?? 'Lainnya', (v) => v + f, ifAbsent: () => f);
+      }
     }
     return m;
   }
 
-  DailySales? dayOf(DateTime d) =>
-      d.year == month.year && d.month == month.month ? days[d.day - 1] : null;
+  DailySales? dayOf(DateTime d) {
+    final i = _dayIndex(start, d);
+    return i >= 0 && i < days.length ? days[i] : null;
+  }
+}
+
+/// Selisih hari kalender (tanpa terpengaruh pergantian jam musim).
+int _dayIndex(DateTime start, DateTime d) => DateTime.utc(
+  d.year,
+  d.month,
+  d.day,
+).difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+
+/// Akhir periode satu bulan yang mulai di [start]: sehari sebelum tanggal yang sama di bulan
+/// berikutnya (17 Sep → 16 Okt), jadi periode berurutan tidak tumpang tindih. Tanggal 1 = bulan
+/// kalender penuh. Bila bulan berikutnya lebih pendek, dipakai hari terakhirnya.
+DateTime periodEndFrom(DateTime start) {
+  final nextMonthLength = DateTime(start.year, start.month + 2, 0).day;
+  final day = start.day > nextMonthLength ? nextMonthLength : start.day;
+  return DateTime(start.year, start.month + 1, day - 1);
+}
+
+/// Awal periode satu bulan yang berakhir sehari sebelum [picked] (1 Des → 1 Nov, 17 Okt → 17 Sep),
+/// kebalikan [periodEndFrom]. Bila bulan sebelumnya lebih pendek, dipakai hari terakhirnya.
+DateTime periodStartBefore(DateTime picked) {
+  final prevLength = DateTime(picked.year, picked.month, 0).day;
+  return DateTime(
+    picked.year,
+    picked.month - 1,
+    picked.day > prevLength ? prevLength : picked.day,
+  );
 }
 
 /// Persentase pencapaian dalam bp (half up). Null bila target tidak ada.
@@ -230,10 +275,11 @@ int? progressBp(int value, int? target) {
   return (value * 20000 + target) ~/ (target * 2);
 }
 
-/// Susun laporan bulan [month] dari data mentah. [sold] hanya item dari transaksi tidak void,
-/// [expenses] hanya pengeluaran yang tidak dihapus; keduanya sudah difilter ke bulan itu.
+/// Susun laporan periode [start]..[end] (inklusif; bawaan: satu bulan penuh) dari data mentah. [sold] hanya item dari transaksi tidak void,
+/// [expenses] hanya pengeluaran yang tidak dihapus; keduanya sudah difilter ke periode itu.
 BepReport buildBepReport({
-  required DateTime month,
+  required DateTime start,
+  DateTime? end,
   required int daysOpen,
   required int tariffSenPerKwh,
   required List<ProductView> products,
@@ -243,7 +289,8 @@ BepReport buildBepReport({
   required List<ExpenseView> expenses,
   List<DeliveryOrder> deliveries = const [],
 }) {
-  final start = DateTime(month.year, month.month);
+  final from = dateOnly(start);
+  final to = end == null ? endOfMonth(from) : dateOnly(end);
   final byConsumable = {for (final c in consumables) c.id: c};
 
   // Listrik alat yang sudah dibebankan lewat HPP: hanya item ber-HPP. Item tanpa HPP tidak
@@ -257,7 +304,10 @@ BepReport buildBepReport({
       if (c == null) continue;
       weighted[c.id] = (weighted[c.id] ?? 0) + s.qty * l.weight;
       if (s.hpp != null && c.kind == ConsumableKind.appliance) {
-        final perPortion = c.costPerPortion(weight: l.weight, tariffSenPerKwh: tariffSenPerKwh);
+        final perPortion = c.costPerPortion(
+          weight: l.weight,
+          tariffSenPerKwh: tariffSenPerKwh,
+        );
         variableElectricity += (perPortion ?? 0) * s.qty;
       }
     }
@@ -289,15 +339,16 @@ BepReport buildBepReport({
   var totalSales = 0;
   var salesWithHpp = 0;
   var variableCost = 0;
-  final daysInMonth = DateTime(start.year, start.month + 1, 0).day;
-  final daySales = List.filled(daysInMonth, 0);
-  final daySalesHpp = List.filled(daysInMonth, 0);
-  final dayVc = List.filled(daysInMonth, 0);
+  final dayCount = _dayIndex(from, to) + 1;
+  final daySales = List.filled(dayCount, 0);
+  final daySalesHpp = List.filled(dayCount, 0);
+  final dayVc = List.filled(dayCount, 0);
   final agg = <String, _Agg>{};
   for (final s in sold) {
     totalSales += s.lineTotal;
-    final inMonth = s.date.year == start.year && s.date.month == start.month;
-    if (inMonth) daySales[s.date.day - 1] += s.lineTotal;
+    final di = _dayIndex(from, s.date);
+    final inPeriod = di >= 0 && di < dayCount;
+    if (inPeriod) daySales[di] += s.lineTotal;
     final a = agg.putIfAbsent(s.productId, () => _Agg(s.productName, s.price));
     final hpp = s.hpp;
     if (hpp == null) {
@@ -310,9 +361,9 @@ BepReport buildBepReport({
     a.vc += hpp * s.qty;
     salesWithHpp += s.lineTotal;
     variableCost += hpp * s.qty;
-    if (inMonth) {
-      daySalesHpp[s.date.day - 1] += s.lineTotal;
-      dayVc[s.date.day - 1] += hpp * s.qty;
+    if (inPeriod) {
+      daySalesHpp[di] += s.lineTotal;
+      dayVc[di] += hpp * s.qty;
     }
   }
 
@@ -320,7 +371,11 @@ BepReport buildBepReport({
     final a = agg[id];
     final unitsBep = hpp == null
         ? null
-        : bepUnits(fixedCost: fixedCost, price: price, variableCostPerUnit: hpp);
+        : bepUnits(
+            fixedCost: fixedCost,
+            price: price,
+            variableCostPerUnit: hpp,
+          );
     return ProductBepRow(
       productId: id,
       name: name,
@@ -332,7 +387,9 @@ BepReport buildBepReport({
       qtyWithoutHpp: a?.qtyNo ?? 0,
       salesWithoutHpp: a?.salesNo ?? 0,
       bepUnits: unitsBep,
-      bepUnitsPerDay: unitsBep == null || daysOpen <= 0 ? null : perDay(unitsBep, daysOpen),
+      bepUnitsPerDay: unitsBep == null || daysOpen <= 0
+          ? null
+          : perDay(unitsBep, daysOpen),
     );
   }
 
@@ -345,27 +402,35 @@ BepReport buildBepReport({
       if (!known.contains(key)) row(key, value.name, value.price, null),
   ];
 
-  final bep = calculateBep(fixedCost: fixedCost, sales: salesWithHpp, variableCost: variableCost);
+  final bep = calculateBep(
+    fixedCost: fixedCost,
+    sales: salesWithHpp,
+    variableCost: variableCost,
+  );
   final bepRupiah = bep.bepRupiah;
-  final dailyBep = bepRupiah == null || daysOpen <= 0 ? null : perDay(bepRupiah, daysOpen);
+  final dailyBep = bepRupiah == null || daysOpen <= 0
+      ? null
+      : perDay(bepRupiah, daysOpen);
 
   return BepReport(
-    month: start,
+    start: from,
+    end: to,
     daysOpen: daysOpen,
     tariffSenPerKwh: tariffSenPerKwh,
     products: rows,
     expenses: expenses,
     days: [
-      for (var i = 0; i < daysInMonth; i++)
+      for (var i = 0; i < dayCount; i++)
         DailySales(
-          date: DateTime(start.year, start.month, i + 1),
+          date: DateTime(from.year, from.month, from.day + i),
           sales: daySales[i],
           salesWithHpp: daySalesHpp[i],
           variableCost: dayVc[i],
         ),
     ],
     consumables: [
-      for (final c in consumables) _usage(c, purchased, units, weighted, tariffSenPerKwh),
+      for (final c in consumables)
+        _usage(c, purchased, units, weighted, tariffSenPerKwh),
     ],
     totalSales: totalSales,
     salesWithHpp: salesWithHpp,
@@ -393,7 +458,10 @@ ConsumableUsage _usage(
   final used = ((weighted[c.id] ?? 0) * 2 + scale) ~/ (scale * 2);
   return ConsumableUsage(
     consumable: c,
-    estimatedCostPerPortion: c.costPerPortion(weight: scale, tariffSenPerKwh: tariffSenPerKwh),
+    estimatedCostPerPortion: c.costPerPortion(
+      weight: scale,
+      tariffSenPerKwh: tariffSenPerKwh,
+    ),
     totalPurchased: purchased[c.id] ?? 0,
     unitsPurchased: units[c.id] ?? 0,
     weightedPortionsSold: used,

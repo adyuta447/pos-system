@@ -6,12 +6,16 @@ import '../tokens/pos_colors.dart';
 import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
-/// Kartu produk di grid kasir, tanpa gambar. Produk stok 0 tidak bisa ditap.
 class ProductTile extends StatelessWidget {
-  const ProductTile({super.key, required this.product, this.qty = 0, required this.onTap});
   final ProductView product;
   final int qty;
   final VoidCallback onTap;
+  const ProductTile({
+    super.key,
+    required this.product,
+    this.qty = 0,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +24,7 @@ class ProductTile extends StatelessWidget {
     final fg = p.soldOut ? PosColors.muted : PosColors.ink;
     final radius = BorderRadius.circular(12);
     return Material(
-      color: p.soldOut ? const Color(0xFFFAFAFA) : PosColors.surface,
+      color: p.soldOut ? PosColors.background : PosColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
@@ -56,21 +60,24 @@ class ProductTile extends StatelessWidget {
                   PriceText(p.price, style: PosText.price.copyWith(color: fg)),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      p.soldOut
-                          ? 'Habis'
-                          : p.lowStock
-                          ? 'Sisa ${p.stock}'
-                          : 'Stok ${p.stock}',
-                      textAlign: TextAlign.right,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PosText.caption.copyWith(
-                        color: p.soldOut
-                            ? PosColors.red
+                    // Mengecil di tile sempit, tidak dipotong "...".
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        p.soldOut
+                            ? 'Habis'
                             : p.lowStock
-                            ? PosColors.amber
-                            : PosColors.muted,
+                            ? 'Sisa ${p.stock}'
+                            : 'Stok ${p.stock}',
+                        maxLines: 1,
+                        style: PosText.caption.copyWith(
+                          color: p.soldOut
+                              ? PosColors.red
+                              : p.lowStock
+                              ? PosColors.amber
+                              : PosColors.muted,
+                        ),
                       ),
                     ),
                   ),
@@ -85,8 +92,8 @@ class ProductTile extends StatelessWidget {
 }
 
 class _QtyDot extends StatelessWidget {
-  const _QtyDot(this.qty);
   final int qty;
+  const _QtyDot(this.qty);
 
   @override
   Widget build(BuildContext context) {
@@ -96,13 +103,16 @@ class _QtyDot extends StatelessWidget {
       margin: const EdgeInsets.only(left: 8),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: context.brand, borderRadius: BorderRadius.circular(11)),
+      decoration: BoxDecoration(
+        color: context.brand,
+        borderRadius: BorderRadius.circular(11),
+      ),
       child: Text(
         '$qty',
         style: PosText.caption.copyWith(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: context.onBrand,
         ),
       ),
     );

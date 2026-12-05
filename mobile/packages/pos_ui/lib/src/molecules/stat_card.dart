@@ -4,9 +4,9 @@ import '../tokens/pos_text.dart';
 import '../tokens/pos_theme.dart';
 
 class StatCard extends StatelessWidget {
-  const StatCard({super.key, required this.label, required this.value});
   final String label;
   final String value;
+  const StatCard({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +21,10 @@ class StatCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: PosText.title.copyWith(fontWeight: FontWeight.w700)),
+            child: Text(
+              value,
+              style: PosText.title.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

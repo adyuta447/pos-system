@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:pos_core/pos_core.dart';
 
 const _days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const _months = [
@@ -20,15 +21,23 @@ const _months = [
 String formatDate(DateTime d) =>
     '${_days[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
 
+/// "21 Nov 2026"
+String formatShortDate(DateTime d) =>
+    '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// "Minggu 22 Nov 2026 13:05" (riwayat stok dan kolom Diubah, ringkas).
+String formatCompactDateTime(DateTime d) =>
+    '${_days[d.weekday - 1]} ${formatShortDate(d)} ${formatTime(d)}';
+
 /// "08:05"
 String formatTime(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-
 /// Memformat angka bulat menjadi string dengan pemisah ribuan `.` (misal `50000` -> `50.000`).
-String formatThousands(int amount) =>
-    amount.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+String formatThousands(int amount) => amount.toString().replaceAllMapped(
+  RegExp(r'\B(?=(\d{3})+(?!\d))'),
+  (_) => '.',
+);
 
 /// Mengambil nilai integer dari teks berpemisah ribuan (mengabaikan karakter non-digit).
 int? parseFormattedInt(String? text) {
@@ -44,13 +53,24 @@ class DecimalThousandsInputFormatter extends TextInputFormatter {
   final int decimals;
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     var raw = newValue.text;
-    if (raw.endsWith('.') && !raw.contains(',')) raw = '${raw.substring(0, raw.length - 1)},';
+    if (raw.endsWith('.') && !raw.contains(',')) {
+      raw = '${raw.substring(0, raw.length - 1)},';
+    }
     final m = RegExp(r'^(\d*)(?:,(\d*))?$').firstMatch(raw.replaceAll('.', ''));
-    if (m == null || (m[2]?.length ?? 0) > decimals || (m[1]?.length ?? 0) > 9) return oldValue;
+    if (m == null ||
+        (m[2]?.length ?? 0) > decimals ||
+        (m[1]?.length ?? 0) > 9) {
+      return oldValue;
+    }
     final whole = m[1]!.isEmpty ? '' : formatThousands(int.parse(m[1]!));
-    final text = m[2] == null ? whole : '${whole.isEmpty ? '0' : whole},${m[2]}';
+    final text = m[2] == null
+        ? whole
+        : '${whole.isEmpty ? '0' : whole},${m[2]}';
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -64,11 +84,16 @@ class ThousandsInputFormatter extends TextInputFormatter {
   final int maxDigits;
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final rawDigits = newValue.text.replaceAll(RegExp(r'\D'), '');
     if (rawDigits.isEmpty) return const TextEditingValue();
 
-    final digits = rawDigits.length > maxDigits ? rawDigits.substring(0, maxDigits) : rawDigits;
+    final digits = rawDigits.length > maxDigits
+        ? rawDigits.substring(0, maxDigits)
+        : rawDigits;
     final formatted = formatThousands(int.parse(digits));
 
     final cursorOffset = newValue.selection.end.clamp(0, newValue.text.length);
@@ -91,21 +116,6 @@ class ThousandsInputFormatter extends TextInputFormatter {
   }
 }
 
-const monthNames = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
 /// "November 2026"
 String formatMonth(DateTime d) => '${monthNames[d.month - 1]} ${d.year}';
 
@@ -122,7 +132,8 @@ String formatSen(int sen) =>
 
 /// "1.444,70" / "1444,7" / "1444" -> sen. Null bila tidak valid (maks 2 desimal).
 int? parseSen(String input) {
-  final m = RegExp(r'^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?$').firstMatch(input.trim());
+  final m = RegExp(r'^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?$')
+      .firstMatch(input.trim());
   if (m == null) return null;
   final rupiah = int.parse(m.group(1)!.replaceAll('.', ''));
   final frac = (m.group(2) ?? '').padRight(2, '0');
@@ -131,13 +142,17 @@ int? parseSen(String input) {
 
 /// Takaran bahan baku tersimpan × 1000 ke teks: 500 -> "0,5", 200000 -> "200".
 String formatAmount(int milli) {
-  final frac = (milli % 1000).toString().padLeft(3, '0').replaceAll(RegExp(r'0+$'), '');
+  final frac = (milli % 1000)
+      .toString()
+      .padLeft(3, '0')
+      .replaceAll(RegExp(r'0+$'), '');
   return frac.isEmpty ? '${milli ~/ 1000}' : '${milli ~/ 1000},$frac';
 }
 
 /// "0,5" / "1.5" / "200" -> takaran × 1000. Null bila bukan angka (maks 3 desimal).
 int? parseAmount(String? input) {
-  final m = RegExp(r'^(\d{1,6})(?:[.,](\d{1,3}))?$').firstMatch(input?.trim() ?? '');
+  final m = RegExp(r'^(\d{1,6})(?:[.,](\d{1,3}))?$')
+      .firstMatch(input?.trim() ?? '');
   if (m == null) return null;
   return int.parse(m[1]!) * 1000 + int.parse((m[2] ?? '').padRight(3, '0'));
 }

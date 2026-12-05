@@ -5,13 +5,13 @@ import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/providers.dart';
 
-/// Daftar kategori: tambah, ubah nama, aktif/nonaktif.
 class CategoryDialog extends ConsumerWidget {
   const CategoryDialog({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(categoriesProvider).value ?? const <CategoryView>[];
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <CategoryView>[];
     final repo = ref.read(catalogRepositoryProvider);
     return PosFormDialog(
       title: 'Kategori',
@@ -29,20 +29,23 @@ class CategoryDialog extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     c.name,
-                    style: PosText.body.copyWith(color: c.active ? PosColors.ink : PosColors.muted),
+                    style: PosText.body.copyWith(
+                      color: c.active ? PosColors.ink : PosColors.muted,
+                    ),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Ubah nama ${c.name}',
                   icon: const Icon(LucideIcons.pencil, size: 20),
-                  onPressed: () => showDialog<String>(
+                  onPressed: () => showPosDialog<String>(
                     context: context,
                     builder: (_) => CategoryNameDialog(category: c),
                   ),
                 ),
                 Switch(
                   value: c.active,
-                  onChanged: (v) => repo.saveCategory(id: c.id, name: c.name, active: v),
+                  onChanged: (v) =>
+                      repo.saveCategory(id: c.id, name: c.name, active: v),
                 ),
               ],
             ),
@@ -52,13 +55,15 @@ class CategoryDialog extends ConsumerWidget {
         PosButton.secondary(
           label: 'Tutup',
           size: PosButtonSize.md,
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
         PosButton.primary(
           label: 'Tambah kategori',
           size: PosButtonSize.md,
-          onPressed: () =>
-              showDialog<String>(context: context, builder: (_) => const CategoryNameDialog()),
+          onPressed: () => showPosDialog<String>(
+            context: context,
+            builder: (_) => const CategoryNameDialog(),
+          ),
         ),
       ],
     );
@@ -67,8 +72,8 @@ class CategoryDialog extends ConsumerWidget {
 
 /// Tambah ([category] null) atau ubah nama kategori. Pop dengan id kategori.
 class CategoryNameDialog extends ConsumerStatefulWidget {
-  const CategoryNameDialog({super.key, this.category});
   final CategoryView? category;
+  const CategoryNameDialog({super.key, this.category});
 
   @override
   ConsumerState<CategoryNameDialog> createState() => _CategoryNameDialogState();
@@ -78,6 +83,36 @@ class _CategoryNameDialogState extends ConsumerState<CategoryNameDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.category?.name);
   String? _error;
+
+  @override
+  Widget build(BuildContext context) {
+    return PosFormDialog(
+      title: widget.category == null ? 'Kategori baru' : 'Ubah kategori',
+      maxWidth: 400,
+      formKey: _form,
+      body: TextFormField(
+        controller: _name,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: 'Nama kategori'),
+        validator: (v) =>
+            (v ?? '').trim().isEmpty ? 'Nama wajib diisi' : _error,
+        onFieldSubmitted: (_) => _save(),
+      ),
+      actions: [
+        PosButton.secondary(
+          label: 'Batal',
+          size: PosButtonSize.md,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        PosButton.primary(
+          label: 'Simpan',
+          size: PosButtonSize.md,
+          onPressed: _save,
+        ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -98,32 +133,5 @@ class _CategoryNameDialogState extends ConsumerState<CategoryNameDialog> {
       setState(() => _error = 'Nama kategori sudah dipakai');
       _form.currentState!.validate();
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PosFormDialog(
-      title: widget.category == null ? 'Kategori baru' : 'Ubah kategori',
-      maxWidth: 400,
-      body: Form(
-        key: _form,
-        child: TextFormField(
-          controller: _name,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Nama kategori'),
-          validator: (v) => (v ?? '').trim().isEmpty ? 'Nama wajib diisi' : _error,
-          onFieldSubmitted: (_) => _save(),
-        ),
-      ),
-      actions: [
-        PosButton.secondary(
-          label: 'Batal',
-          size: PosButtonSize.md,
-          onPressed: () => Navigator.pop(context),
-        ),
-        PosButton.primary(label: 'Simpan', size: PosButtonSize.md, onPressed: _save),
-      ],
-    );
   }
 }

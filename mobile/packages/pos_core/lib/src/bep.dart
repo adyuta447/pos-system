@@ -93,18 +93,28 @@ int applianceCostPerPortion({
   _nonNegative(tariffSenPerKwh, 'tariffSenPerKwh');
   _positive(portionsPerCook, 'portionsPerCook');
   final wm = _wattMinutes(watt, cookMinutes, warmWatt, warmMinutes);
-  return _divRound(wm * _b(tariffSenPerKwh), _wattMinuteSen * _b(portionsPerCook));
+  return _divRound(
+    wm * _b(tariffSenPerKwh),
+    _wattMinuteSen * _b(portionsPerCook),
+  );
 }
 
 /// Sisa tagihan PLN yang masuk Biaya Tetap (kulkas, lampu). Minimal 0.
-int fixedElectricity({required int monthlyBill, required int variableElectricityUsed}) {
+int fixedElectricity({
+  required int monthlyBill,
+  required int variableElectricityUsed,
+}) {
   final rest = monthlyBill - variableElectricityUsed;
   return rest < 0 ? 0 : rest;
 }
 
 /// BEP unit per produk: ceil(fixedCost / (price - variableCostPerUnit)).
 /// Null bila harga <= biaya variabel (tidak akan pernah balik modal).
-int? bepUnits({required int fixedCost, required int price, required int variableCostPerUnit}) {
+int? bepUnits({
+  required int fixedCost,
+  required int price,
+  required int variableCostPerUnit,
+}) {
   _nonNegative(fixedCost, 'fixedCost');
   final margin = price - variableCostPerUnit;
   if (margin <= 0) return null;
@@ -153,8 +163,13 @@ class BepResult {
       other.marginOfSafetyBp == marginOfSafetyBp;
 
   @override
-  int get hashCode =>
-      Object.hash(contributionMargin, contributionRatioBp, bepRupiah, profit, marginOfSafetyBp);
+  int get hashCode => Object.hash(
+    contributionMargin,
+    contributionRatioBp,
+    bepRupiah,
+    profit,
+    marginOfSafetyBp,
+  );
 
   @override
   String toString() =>
@@ -164,7 +179,11 @@ class BepResult {
 }
 
 /// BEP multi-produk: BEP (Rp) = FC / (1 - ΣVC/ΣPenjualan) = FC × penjualan / MK.
-BepResult calculateBep({required int fixedCost, required int sales, required int variableCost}) {
+BepResult calculateBep({
+  required int fixedCost,
+  required int sales,
+  required int variableCost,
+}) {
   _nonNegative(fixedCost, 'fixedCost');
   _nonNegative(sales, 'sales');
   _nonNegative(variableCost, 'variableCost');
@@ -173,15 +192,20 @@ BepResult calculateBep({required int fixedCost, required int sales, required int
   final positive = cm > 0;
   return BepResult(
     contributionMargin: cm,
-    contributionRatioBp: sales == 0 ? null : _divRound(_b(cm) * _b(10000), _b(sales)),
+    contributionRatioBp: sales == 0 ? null : ratioBp(cm, sales),
     bepRupiah: positive ? _divRound(_b(fixedCost) * _b(sales), _b(cm)) : null,
     profit: profit,
-    marginOfSafetyBp: positive ? _divRound(_b(profit) * _b(10000), _b(cm)) : null,
+    marginOfSafetyBp: positive
+        ? _divRound(_b(profit) * _b(10000), _b(cm))
+        : null,
   );
 }
 
 /// Biaya aktual per porsi (gas/minyak) dalam satu periode. Null bila belum ada porsi terjual.
-int? actualCostPerPortion({required int totalPurchased, required int weightedPortionsSold}) {
+int? actualCostPerPortion({
+  required int totalPurchased,
+  required int weightedPortionsSold,
+}) {
   _nonNegative(totalPurchased, 'totalPurchased');
   _nonNegative(weightedPortionsSold, 'weightedPortionsSold');
   if (weightedPortionsSold == 0) return null;
@@ -189,9 +213,16 @@ int? actualCostPerPortion({required int totalPurchased, required int weightedPor
 }
 
 /// Saran porsi per unit dari data nyata. Null bila belum ada pembelian.
-int? suggestedPortionsPerUnit({required int unitsPurchased, required int weightedPortionsSold}) {
+int? suggestedPortionsPerUnit({
+  required int unitsPurchased,
+  required int weightedPortionsSold,
+}) {
   _nonNegative(unitsPurchased, 'unitsPurchased');
   _nonNegative(weightedPortionsSold, 'weightedPortionsSold');
   if (unitsPurchased == 0) return null;
   return _divRound(_b(weightedPortionsSold), _b(unitsPurchased));
 }
+
+/// [part] ÷ [whole] dalam basis poin (bisa minus), dibulatkan sekali; 0 bila [whole] 0.
+int ratioBp(int part, int whole) =>
+    whole == 0 ? 0 : _divRound(_b(part) * _b(10000), _b(whole));

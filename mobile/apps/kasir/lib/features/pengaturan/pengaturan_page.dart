@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import '../../app/backup.dart';
 import '../../app/demo_seed.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import 'backup_fields.dart';
 import 'settings_forms.dart';
 
 class PengaturanPage extends ConsumerStatefulWidget {
@@ -20,51 +22,8 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
   final _form = GlobalKey<FormState>();
   var _tab = 0;
   StoreSettings? _draft;
-
-  /// Naik saat perubahan dibatalkan, supaya field dibuat ulang dengan nilai tersimpan.
   var _rev = 0;
   var _seeding = false;
-
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    await ref.read(settingsRepositoryProvider).save(_draft!);
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Pengaturan disimpan')));
-    }
-  }
-
-  /// Debug saja: isi data contoh sebulan supaya laporan BEP bisa dicoba di database kosong.
-  Future<void> _seedDemo() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Isi data contoh 1 bulan?'),
-        content: const Text(
-          'Menambah 5 menu, bahan & resep, ~1.000 transaksi, dan pengeluaran '
-          'dari tanggal 1 sampai kemarin. Data lama tidak dihapus.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Batal')),
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Isi')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _seeding = true);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Mengisi data contoh… tunggu sampai selesai.')),
-    );
-    try {
-      final n = await seedDemoMonth(ref.read(databaseProvider));
-      messenger.showSnackBar(SnackBar(content: Text('$n transaksi contoh ditambahkan.')));
-    } on StateError catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _seeding = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,35 +35,32 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
 
     return SettingsLayout(
       header: PageHeader(
-        title: 'Pengaturan',
-        subtitle: dirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan',
+        title: 'Settings',
+        subtitle: dirty ? 'Ada yang belum disimpan' : 'Semua sudah tersimpan',
         trailing: [
           if (kDebugMode)
-            PosButton.ghost(
+            HeaderButton.ghost(
               label: 'Data contoh',
-              size: PosButtonSize.sm,
+              icon: LucideIcons.database,
               onPressed: _seeding ? null : _seedDemo,
             ),
           if (dirty)
-            PosButton.ghost(
+            HeaderButton.ghost(
               label: 'Batalkan',
-              size: PosButtonSize.sm,
-              onPressed: () => setState(() {
-                _draft = saved;
-                _rev++;
-              }),
+              icon: LucideIcons.undo2,
+              onPressed: () => _discard(saved),
             ),
           PermissionGate(
             permission: Permission.manageSettings,
-            child: PosButton.primary(
+            child: HeaderButton.primary(
               label: 'Simpan',
-              size: PosButtonSize.sm,
+              icon: LucideIcons.save,
               onPressed: dirty ? _save : null,
             ),
           ),
         ],
       ),
-      tabs: const ['Profil', 'Toko', 'Pajak', 'Printer'],
+      tabs: ['Profil', 'Toko', 'Pajak', 'Printer', if (backupSupported) 'Data'],
       selected: _tab,
       onTab: (i) => setState(() => _tab = i),
       body: Form(
@@ -120,7 +76,10 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
                 1 => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionTitle('Data toko', subtitle: 'Tampil di bagian atas struk'),
+                    const SectionTitle(
+                      'Data toko',
+                      subtitle: 'Muncul di bagian atas struk',
+                    ),
                     StoreFields(draft: draft, onChanged: set),
                     const SizedBox(height: 28),
                     const SectionTitle('Nomor struk'),
@@ -128,9 +87,13 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
                   ],
                 ),
                 2 => TaxFields(draft: draft, onChanged: set),
-                _ => PermissionGate(
+                3 => PermissionGate(
                   permission: Permission.managePrinter,
                   child: PrinterFields(draft: draft, onChanged: set),
+                ),
+                _ => const PermissionGate(
+                  permission: Permission.manageSettings,
+                  child: BackupFields(),
                 ),
               },
             ),
@@ -139,5 +102,94 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
       ),
       preview: ReceiptPreviewPanel(draft: draft),
     );
+  }
+
+  Future<void> _discard(StoreSettings saved) async {
+    final ok = await showConfirm(
+      context,
+      title: 'Batalkan perubahan?',
+      message: 'Perubahan yang belum disimpan bakal hilang.',
+      confirmLabel: 'Batalkan perubahan',
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _draft = saved;
+      _rev++;
+    });
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final ok = await showConfirm(
+      context,
+      title: 'Simpan perubahan?',
+      message: 'Data toko, struk, dan printer bakal diperbarui.',
+      confirmLabel: 'Simpan',
+    );
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(settingsRepositoryProvider).save(_draft!);
+      if (mounted) {
+        await showNotice(
+          context,
+          title: 'Pengaturan tersimpan',
+          message: 'Perubahan langsung berlaku.',
+        );
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        await showNotice(
+          context,
+          title: 'Pengaturan gagal disimpan',
+          message: '$e',
+          error: true,
+        );
+      }
+    }
+  }
+
+  Future<void> _seedDemo() async {
+    final ok = await showPosDialog<bool>(
+      context: context,
+      builder: (d) => PosFormDialog(
+        title: 'Isi data contoh 1 bulan?',
+        body: Text(
+          'Kami tambahkan 5 menu, bahan dan resep, sekitar 1.000 transaksi, dan biaya '
+          'dari tanggal 1 sampai kemarin. Data lama tetap aman.',
+          style: PosText.bodyMuted.copyWith(height: 1.5),
+        ),
+        actions: [
+          PosButton.secondary(
+            label: 'Batal',
+            size: PosButtonSize.md,
+            onPressed: () => Navigator.pop(d, false),
+          ),
+          PosButton.primary(
+            label: 'Isi',
+            size: PosButtonSize.md,
+            onPressed: () => Navigator.pop(d, true),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _seeding = true);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Lagi isi data contoh, tunggu sebentar ya…'),
+      ),
+    );
+    try {
+      final n = await seedDemoMonth(ref.read(databaseProvider));
+      messenger.showSnackBar(
+        SnackBar(content: Text('$n transaksi contoh ditambahkan.')),
+      );
+    } on StateError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _seeding = false);
+    }
   }
 }

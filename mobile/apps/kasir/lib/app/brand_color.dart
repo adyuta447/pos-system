@@ -30,8 +30,10 @@ const brandPresets = <(String, int?)>[
 ];
 
 /// RGB hex tanpa '#' untuk Excel, mis. '1F4E79'. Null = biru bawaan laporan.
-String excelHex(int? argb) =>
-    ((argb ?? 0xFF1F4E79) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+String excelHex(int? argb) => ((argb ?? 0xFF1F4E79) & 0xFFFFFF)
+    .toRadixString(16)
+    .padLeft(6, '0')
+    .toUpperCase();
 
 /// Versi sangat muda dari warna (dicampur putih), untuk latar judul bagian di Excel.
 String excelTintHex(int? argb, {double white = 0.85}) {

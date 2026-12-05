@@ -28,23 +28,67 @@ void main() {
 
   test('copy is marked SALINAN and disabled tax hides the tax row', () {
     final s = store.copyWith(tax: const TaxSettings());
-    final lines = ReceiptLayout.build(trx: ReceiptLayout.sample(s), store: s, copy: true);
+    final lines = ReceiptLayout.build(
+      trx: ReceiptLayout.sample(s),
+      store: s,
+      copy: true,
+    );
     expect(lines.any((l) => l.text.contains('*** SALINAN ***')), isTrue);
     expect(lines.any((l) => l.text.contains('PPN')), isFalse);
   });
 
+  test('WhatsApp text is phone-friendly: short lines, bold total, one item per line', () {
+    const s = StoreSettings(
+      storeName: 'Kopi Laris',
+      paper: PaperWidth.mm80,
+      tax: TaxSettings(enabled: true, name: 'PPN', rateBp: 1100),
+    );
+    final trx = ReceiptLayout.sample(s);
+    final text = ReceiptLayout.whatsappText(trx: trx, store: s, copy: true);
+    final lines = text.split('\n');
+    expect(lines.first, '*Kopi Laris*');
+    expect(text, contains('*Struk ${trx.receiptNo}*'));
+    expect(text, contains('_Salinan struk_'));
+    expect(text, contains('1. Kopi Susu Gula Aren'));
+    expect(text, contains('    2 x Rp22.000 = *Rp44.000*'));
+    expect(text, contains('PPN 11%: '));
+    expect(text, contains('*Total: ${formatRupiah(trx.total)}*'));
+    expect(text, isNot(contains('```')));
+    for (final l in lines) {
+      expect(
+        l.length,
+        lessThanOrEqualTo(40),
+        reason: l,
+      ); // tidak patah di layar HP
+    }
+  });
+
   test('inclusive tax is labelled as included', () {
-    final s = store.copyWith(tax: const TaxSettings(enabled: true, name: 'PB1', rateBp: 1000, inclusive: true));
+    final s = store.copyWith(
+      tax: const TaxSettings(
+        enabled: true,
+        name: 'PB1',
+        rateBp: 1000,
+        inclusive: true,
+      ),
+    );
     final trx = ReceiptLayout.sample(s);
     final lines = ReceiptLayout.build(trx: trx, store: s);
     expect(lines.any((l) => l.text.startsWith('Termasuk PB1 10%')), isTrue);
     expect(trx.total, trx.subtotal);
   });
 
-  test('builder emits ESC/POS starting with ESC @ and ending with a cut', () async {
-    final lines = ReceiptLayout.build(trx: ReceiptLayout.sample(store), store: store);
-    final bytes = await const ReceiptBuilder(paper: PaperWidth.mm58).build(lines);
-    expect(bytes.take(2), [0x1B, 0x40]);
-    expect(bytes.length, greaterThan(200));
-  });
+  test(
+    'builder emits ESC/POS starting with ESC @ and ending with a cut',
+    () async {
+      final lines = ReceiptLayout.build(
+        trx: ReceiptLayout.sample(store),
+        store: store,
+      );
+      final bytes = await const ReceiptBuilder(paper: PaperWidth.mm58)
+          .build(lines);
+      expect(bytes.take(2), [0x1B, 0x40]);
+      expect(bytes.length, greaterThan(200));
+    },
+  );
 }

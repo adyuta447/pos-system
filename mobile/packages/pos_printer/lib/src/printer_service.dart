@@ -33,10 +33,12 @@ class UnavailablePrinterService implements PrinterService {
   Future<List<PrinterDevice>> scan() async => const [];
 
   @override
-  Future<void> connect(PrinterDevice device) async => throw const PrinterException(message);
+  Future<void> connect(PrinterDevice device) async =>
+      throw const PrinterException(message);
 
   @override
-  Future<void> printBytes(List<int> bytes) async => throw const PrinterException(message);
+  Future<void> printBytes(List<int> bytes) async =>
+      throw const PrinterException(message);
 
   @override
   Stream<PrinterStatus> get status => Stream.value(PrinterStatus.disconnected);

@@ -7,7 +7,8 @@ String formatRupiah(int amount) {
   return '${amount < 0 ? '-' : ''}Rp$digits';
 }
 
-int calculateChange({required int received, required int total}) => received - total;
+int calculateChange({required int received, required int total}) =>
+    received - total;
 
 /// PRD: tombol Uang Pas, 20rb, 50rb, 100rb. `null` = uang pas.
 const quickCashAmounts = <int?>[null, 20000, 50000, 100000];

@@ -13,7 +13,8 @@ enum PaymentMethod {
   final String dbValue;
   final String label;
 
-  static PaymentMethod fromDb(String v) => values.firstWhere((m) => m.dbValue == v);
+  static PaymentMethod fromDb(String v) =>
+      values.firstWhere((m) => m.dbValue == v);
 }
 
 enum TransactionStatus { completed, voided }
@@ -45,7 +46,9 @@ enum StockMovementType {
 
 const orderTypes = ['Dine in', 'Take away', 'Delivery'];
 const deliveryOrderType = 'Delivery';
-const deliveryCouriers = ['Gojek', 'Grab', 'Maxim', 'Kurir sendiri', 'Lainnya'];
+
+/// Kurir bawaan; toko bisa menambah kurir sendiri ([StoreSettings.customCouriers]).
+const deliveryCouriers = ['Gojek', 'Grab', 'Maxim', 'Kurir sendiri'];
 
 @freezed
 abstract class CategoryView with _$CategoryView {
@@ -54,6 +57,33 @@ abstract class CategoryView with _$CategoryView {
     required String name,
     @Default(true) bool active,
   }) = _CategoryView;
+}
+
+enum WhatsappKind {
+  receipt('receipt', 'Struk'),
+  broadcast('broadcast', 'Pesan');
+
+  final String dbValue;
+  final String label;
+  const WhatsappKind(this.dbValue, this.label);
+
+  static WhatsappKind fromDb(String v) =>
+      values.firstWhere((k) => k.dbValue == v);
+}
+
+/// Satu pesan yang dibuka di WhatsApp (struk atau pesan massal).
+@freezed
+abstract class WhatsappMessageView with _$WhatsappMessageView {
+  const factory WhatsappMessageView({
+    required String id,
+
+    /// Sudah dinormalisasi: 628…
+    required String phone,
+    required WhatsappKind kind,
+    required String message,
+    required DateTime sentAt,
+    String? receiptNo,
+  }) = _WhatsappMessageView;
 }
 
 @freezed
@@ -70,10 +100,15 @@ abstract class ProductView with _$ProductView {
     @Default(0) int stock,
     @Default(0) int minStock,
     @Default(true) bool active,
+
     /// Produk yang sudah pernah terjual hanya bisa dinonaktifkan, tidak dihapus.
     @Default(false) bool hasSales,
+
     /// HPP per porsi (cache dari komponen biaya). Null = "HPP belum diatur", bukan 0.
     int? hpp,
+
+    /// Terakhir diubah: edit, ubah stok, terjual, atau void.
+    DateTime? updatedAt,
   }) = _ProductView;
 
   bool get soldOut => stock <= 0;
@@ -89,6 +124,7 @@ abstract class CartItem with _$CartItem {
     required int price,
     required int qty,
     required int stock,
+
     /// Ditandai saat checkout ditolak karena stok tidak cukup.
     @Default(false) bool outOfStock,
   }) = _CartItem;
@@ -103,8 +139,9 @@ abstract class Cart with _$Cart {
     @Default(<CartItem>[]) List<CartItem> items,
     @Default(TaxSettings()) TaxSettings tax,
     @Default('Dine in') String orderType,
-    /// Ongkir delivery: dana talangan yang dikembalikan driver, hanya dicatat. Tidak masuk
-    /// total, pajak, struk, maupun BEP. Null = belum diisi.
+
+    /// Ongkir delivery yang ditagih ke pelanggan: masuk total dan struk, tidak kena pajak.
+    /// Wajib diisi (boleh 0) untuk pesanan delivery. Null = belum diisi.
     int? deliveryFee,
     String? deliveryCourier,
   }) = _Cart;
@@ -113,11 +150,18 @@ abstract class Cart with _$Cart {
   int get itemCount => items.fold(0, (s, i) => s + i.qty);
   int get subtotal => items.fold(0, (s, i) => s + i.lineTotal);
   TaxResult get totals => calculateTax(subtotal, tax);
-  int get total => totals.total;
+
+  /// Ongkir yang ditagih; 0 untuk pesanan non-delivery.
+  int get deliveryCharge =>
+      orderType == deliveryOrderType ? (deliveryFee ?? 0) : 0;
+
+  /// Yang dibayar pelanggan: barang + pajak + ongkir.
+  int get total => totals.total + deliveryCharge;
 
   /// Null saat pajak nonaktif: baris pajak disembunyikan.
-  String? get taxLabel =>
-      tax.enabled ? formatTaxLabel(tax.name, tax.rateBp, inclusive: tax.inclusive) : null;
+  String? get taxLabel => tax.enabled
+      ? formatTaxLabel(tax.name, tax.rateBp, inclusive: tax.inclusive)
+      : null;
   int qtyOf(String productId) =>
       items.where((i) => i.productId == productId).fold(0, (s, i) => s + i.qty);
 }
@@ -130,6 +174,7 @@ abstract class TransactionItemView with _$TransactionItemView {
     required String name,
     required int price,
     required int qty,
+
     /// Snapshot HPP saat checkout; null bila produk belum punya HPP waktu itu.
     int? hpp,
   }) = _TransactionItemView;
@@ -158,13 +203,19 @@ abstract class TransactionView with _$TransactionView {
     String? voidReason,
     int? deliveryFee,
     String? deliveryCourier,
+
+    /// True bila [deliveryFee] ikut dalam [total]. Order lama (ongkir hanya dicatat) false.
+    @Default(false) bool deliveryFeeCharged,
   }) = _TransactionView;
+
+  int get deliveryCharge => deliveryFeeCharged ? (deliveryFee ?? 0) : 0;
 
   int get change => received - total;
   int get itemCount => items.fold(0, (s, i) => s + i.qty);
   bool get isVoid => status == TransactionStatus.voided;
   bool get isDelivery => orderType == deliveryOrderType;
-  String? get taxLabel => formatTaxLabel(taxName, taxRateBp, inclusive: taxInclusive);
+  String? get taxLabel =>
+      formatTaxLabel(taxName, taxRateBp, inclusive: taxInclusive);
 }
 
 @freezed
@@ -191,6 +242,7 @@ abstract class StoreSettings with _$StoreSettings {
     @Default('Terima kasih atas kunjungan Anda') String receiptFooter,
     String? logoPath,
     @Default('INV') String receiptPrefix,
+
     /// true: nomor struk mulai dari 1 setiap hari (INV-261121-0001).
     @Default(true) bool dailyReset,
     @Default(TaxSettings()) TaxSettings tax,
@@ -199,11 +251,22 @@ abstract class StoreSettings with _$StoreSettings {
     String? printerName,
     @Default('Pengguna') String userName,
     String? userPhotoPath,
+
     /// Tarif listrik PLN dalam sen per kWh: Rp1.444,70 = 144470.
     @Default(defaultPlnTariffSen) int plnTariffSen,
     @Default(defaultDaysOpenPerMonth) int daysOpenPerMonth,
+
     /// Warna merek ARGB untuk aksen app dan Excel, diambil dari logo atau dipilih. Null = hitam.
     int? brandColor,
+
+    /// Tema warna: 'warm', 'light', atau 'dark' (PosScheme di pos_ui).
+    @Default('warm') String colorScheme,
+
+    /// Gambar QRIS toko: ditampilkan saat bayar QRIS dan bisa dikirim ke pelanggan.
+    String? qrisImagePath,
+
+    /// Kurir/provider delivery buatan toko, di luar [deliveryCouriers].
+    @Default(<String>[]) List<String> customCouriers,
   }) = _StoreSettings;
 }
 
@@ -211,7 +274,8 @@ abstract class StoreSettings with _$StoreSettings {
 /// Preview dan printer membaca daftar yang sama, jadi hasilnya identik.
 @freezed
 abstract class ReceiptLine with _$ReceiptLine {
-  const factory ReceiptLine(String text, {@Default(false) bool bold}) = _ReceiptLine;
+  const factory ReceiptLine(String text, {@Default(false) bool bold}) =
+      _ReceiptLine;
 }
 
 enum ExpensePaymentSource {
@@ -222,8 +286,10 @@ enum ExpensePaymentSource {
   final String dbValue;
   final String label;
 
-  static ExpensePaymentSource fromDb(String v) =>
-      values.firstWhere((s) => s.dbValue == v, orElse: () => ExpensePaymentSource.cash);
+  static ExpensePaymentSource fromDb(String v) => values.firstWhere(
+    (s) => s.dbValue == v,
+    orElse: () => ExpensePaymentSource.cash,
+  );
 }
 
 const expenseCategoryPresets = [
@@ -239,7 +305,9 @@ const variableExpenseCategories = {'Bahan baku', 'Kemasan'};
 
 /// Jenis biaya bawaan untuk kategori pengeluaran; pemilik masih bisa mengubahnya.
 CostType defaultCostType(String category) =>
-    variableExpenseCategories.contains(category) ? CostType.variable : CostType.fixed;
+    variableExpenseCategories.contains(category)
+    ? CostType.variable
+    : CostType.fixed;
 
 @freezed
 abstract class ExpenseView with _$ExpenseView {
@@ -249,15 +317,19 @@ abstract class ExpenseView with _$ExpenseView {
     required int amount,
     required ExpensePaymentSource source,
     required DateTime createdAt,
+
     /// Tanggal laporan (bisa berbeda dari [createdAt] bila dicatat untuk hari lain).
     DateTime? businessDate,
     String? item,
     String? note,
     @Default(CostType.fixed) CostType costType,
+
     /// Pembelian bahan habis pakai (gas, minyak); mengubah harga terakhirnya.
     String? consumableId,
+
     /// Jumlah unit yang dibeli (tabung, jerigen). Hanya dipakai bila [consumableId] terisi.
     @Default(1) int qty,
+
     /// Tagihan listrik PLN bulanan; bagian alat yang sudah di HPP dikurangkan dari biaya tetap.
     @Default(false) bool isPlnBill,
   }) = _ExpenseView;
@@ -275,8 +347,10 @@ enum ConsumableKind {
   /// [ConsumableView.portionsPerUnit] = isi kemasan, bobot tautan = takaran dalam per seribu
   /// satuan ([ingredientAmountScale]), supaya 0,5 pcs atau 1,5 g bisa disimpan.
   ingredient('ingredient', 'Bahan baku'),
+
   /// Gas, minyak: harga per unit dibagi porsi per unit.
   yieldBased('yield', 'Bahan habis pakai'),
+
   /// Listrik alat khusus (rice cooker, blender): watt × menit.
   appliance('appliance', 'Listrik alat');
 
@@ -287,8 +361,10 @@ enum ConsumableKind {
   /// Dibeli lewat Pengeluaran (punya harga terakhir); listrik alat tidak.
   bool get purchased => this != appliance;
 
-  static ConsumableKind fromDb(String v) =>
-      values.firstWhere((k) => k.dbValue == v, orElse: () => ConsumableKind.yieldBased);
+  static ConsumableKind fromDb(String v) => values.firstWhere(
+    (k) => k.dbValue == v,
+    orElse: () => ConsumableKind.yieldBased,
+  );
 }
 
 /// Biaya variabel yang dipakai banyak produk: gas, minyak, atau listrik satu alat.
@@ -299,6 +375,7 @@ abstract class ConsumableView with _$ConsumableView {
     required String id,
     required String name,
     required ConsumableKind kind,
+
     /// "tabung", "jerigen"; kosong untuk alat.
     @Default('') String unitLabel,
     @Default(0) int lastPrice,
@@ -310,6 +387,18 @@ abstract class ConsumableView with _$ConsumableView {
     int? portionsPerCook,
   }) = _ConsumableView;
 
+  /// Biaya listrik sekali pakai alat; null bila bukan alat atau watt/menit belum diisi.
+  int? costPerCook({required int tariffSenPerKwh}) =>
+      kind != ConsumableKind.appliance || watt == null || cookMinutes == null
+      ? null
+      : applianceCostPerCook(
+          watt: watt!,
+          cookMinutes: cookMinutes!,
+          warmWatt: warmWatt,
+          warmMinutes: warmMinutes,
+          tariffSenPerKwh: tariffSenPerKwh,
+        );
+
   /// Biaya per porsi dengan bobot pemakaian, dibulatkan sekali.
   /// Null bila data belum lengkap (porsi per unit / porsi per masak kosong).
   int? costPerPortion({int weight = 1, required int tariffSenPerKwh}) {
@@ -319,7 +408,9 @@ abstract class ConsumableView with _$ConsumableView {
         final ppu = this.portionsPerUnit;
         if (ppu == null || ppu <= 0) return null;
         // Bahan baku: weight = takaran × 1000, jadi isi kemasan ikut dikali 1000 (tetap eksak).
-        final scale = kind == ConsumableKind.ingredient ? ingredientAmountScale : 1;
+        final scale = kind == ConsumableKind.ingredient
+            ? ingredientAmountScale
+            : 1;
         return yieldCostPerPortion(
           purchasePrice: lastPrice,
           portionsPerUnit: ppu * scale,
@@ -327,7 +418,9 @@ abstract class ConsumableView with _$ConsumableView {
         );
       case ConsumableKind.appliance:
         final ppc = portionsPerCook;
-        if (ppc == null || ppc <= 0 || watt == null || cookMinutes == null) return null;
+        if (ppc == null || ppc <= 0 || watt == null || cookMinutes == null) {
+          return null;
+        }
         // watt-menit linier terhadap watt: kali bobot di watt supaya tetap satu kali pembulatan.
         return applianceCostPerPortion(
           watt: watt! * weight,
@@ -344,13 +437,18 @@ abstract class ConsumableView with _$ConsumableView {
 /// Komponen biaya langsung per porsi: ayam, nasi, bumbu, kemasan.
 @freezed
 abstract class DirectCost with _$DirectCost {
-  const factory DirectCost({required String name, required int costPerPortion}) = _DirectCost;
+  const factory DirectCost({
+    required String name,
+    required int costPerPortion,
+  }) = _DirectCost;
 }
 
 @freezed
 abstract class ConsumableLink with _$ConsumableLink {
-  const factory ConsumableLink({required String consumableId, @Default(1) int weight}) =
-      _ConsumableLink;
+  const factory ConsumableLink({
+    required String consumableId,
+    @Default(1) int weight,
+  }) = _ConsumableLink;
 }
 
 /// Susunan HPP satu produk. Kosong (tanpa komponen dan tanpa bahan) = HPP belum diatur.
@@ -374,7 +472,8 @@ abstract class ProductCost with _$ProductCost {
       sum += d.costPerPortion;
     }
     for (final l in consumables) {
-      sum += byId[l.consumableId]?.costPerPortion(
+      sum +=
+          byId[l.consumableId]?.costPerPortion(
             weight: l.weight,
             tariffSenPerKwh: tariffSenPerKwh,
           ) ??

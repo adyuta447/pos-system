@@ -22,3 +22,11 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Lint vital di plugin crash (NoSuchMethodError di alat lint, bukan di kode kita) dan memblokir
+// build rilis; dimatikan sampai versi AGP/lint diperbarui.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) enabled = false
+    }
+}
