@@ -23,8 +23,8 @@ export function Hero() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <PillLink href="/login">Coba Gratis</PillLink>
-            <PillLink href="/login" variant="outline">
-              Jadwalkan Demo
+            <PillLink href="/demo" variant="outline">
+              Coba Demo
             </PillLink>
           </div>
         </div>

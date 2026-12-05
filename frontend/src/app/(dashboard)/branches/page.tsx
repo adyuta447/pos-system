@@ -9,10 +9,12 @@ import { PaymentHistoryDialog } from "@/components/organisms/system/PaymentHisto
 import { UmkmFormDialog, type UmkmFormValues } from "@/components/organisms/system/UmkmFormDialog";
 import type { BranchItem } from "@/data/mock";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
+import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { createBranch, createUmkm } from "@/lib/api/resources";
 
 export default function BranchesPage() {
   const { branchStore, role } = useDashboardContext();
+  const { guard } = useDemoGuard();
   const [dialog, setDialog] = useState<"umkm" | "branch" | null>(null);
   const [payment, setPayment] = useState<{ kind: "pay" | "history"; branch: BranchItem } | null>(null);
   const isOwner = role === "owner";
@@ -34,11 +36,11 @@ export default function BranchesPage() {
         branches={branchStore.branches}
         umkmNames={umkmNames}
         role={role}
-        onToggleLicense={branchStore.toggleLicense}
-        onAddUmkm={isOwner ? () => setDialog("umkm") : undefined}
+        onToggleLicense={guard(branchStore.toggleLicense)}
+        onAddUmkm={isOwner ? guard(() => setDialog("umkm")) : undefined}
         // Cabang selalu milik satu UMKM: tombolnya baru ada setelah owner punya UMKM.
-        onAddBranch={isOwner && branchStore.umkms.length > 0 ? () => setDialog("branch") : undefined}
-        onPay={isOwner ? (branch) => setPayment({ kind: "pay", branch }) : undefined}
+        onAddBranch={isOwner && branchStore.umkms.length > 0 ? guard(() => setDialog("branch")) : undefined}
+        onPay={isOwner ? guard((branch: BranchItem) => setPayment({ kind: "pay", branch })) : undefined}
         onHistory={isOwner ? (branch) => setPayment({ kind: "history", branch }) : undefined}
       />
       {payment?.kind === "pay" && <PaymentFormDialog branch={payment.branch} onClose={() => setPayment(null)} />}

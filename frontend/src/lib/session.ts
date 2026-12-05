@@ -77,6 +77,7 @@ export const signIn = (session: Session) => write(session);
 export const signOut = () => write(null);
 
 export const getToken = (): string | null => read()?.accessToken ?? null;
+export const getSession = (): Session | null => read();
 
 /** Pengguna yang login; hanya dipakai di dalam dashboard, yang tampil setelah sesi tervalidasi. */
 export function useSessionUser(): ApiUser {
@@ -85,8 +86,9 @@ export function useSessionUser(): ApiUser {
   return session.user;
 }
 
-/** Keluar lalu kembali ke halaman login. */
+/** Keluar lalu kembali ke halaman login, atau ke /demo bila sesi demo. */
 export function logout(replace: (href: string) => void) {
+  const demo = read()?.accessToken === "demo";
   signOut();
-  replace("/login");
+  replace(demo ? "/demo" : "/login");
 }

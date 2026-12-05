@@ -11,6 +11,7 @@ export const LANDING_NAV = [
   { href: "/#langganan", label: "Langganan" },
   { href: "/#testimoni", label: "Testimoni" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/demo", label: "Demo" },
 ] as const;
 
 export interface ClientLogo {
