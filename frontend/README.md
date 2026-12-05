@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Mode mock (tanpa API service)
+
+Buat `.env.local` berisi `NEXT_PUBLIC_API_MOCK=true`, lalu jalankan ulang `npm run dev`. Hanya berlaku di development.
+
+Login dengan password apa saja: `owner@bayarin.id`, `kemang@bayarin.id`, `dago@bayarin.id` (admin cabang), atau `admin@bayarin.id` (superadmin). Perubahan data hilang saat halaman dimuat ulang. Endpoint baru ditambahkan di `src/lib/api/mock.ts`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
