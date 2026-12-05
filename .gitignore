@@ -9,5 +9,8 @@
 *.key
 *.mobileprovision
 
-# APK hasil build (salinan di root biar gampang dicari)
 /*.apk
+
+graphify-out/
+
+docs/superpowers/
