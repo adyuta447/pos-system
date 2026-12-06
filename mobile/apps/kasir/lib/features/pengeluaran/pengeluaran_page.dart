@@ -396,6 +396,8 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
 
 class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
   var _period = presetPeriod(0);
+  CostType? _costType;
+  ExpensePaymentSource? _source;
 
   @override
   Widget build(BuildContext context) {
@@ -433,14 +435,19 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       );
     }
 
+    final visible = filterExpenses(
+      expenses,
+      costType: _costType,
+      source: _source,
+    );
     int sum(Iterable<ExpenseView> items) =>
         items.fold(0, (s, e) => s + e.amount);
-    final total = sum(expenses);
+    final total = sum(visible);
     final totalCash = sum(
-      expenses.where((e) => e.source == ExpensePaymentSource.cash),
+      visible.where((e) => e.source == ExpensePaymentSource.cash),
     );
     final totalNonCash = sum(
-      expenses.where((e) => e.source == ExpensePaymentSource.nonCash),
+      visible.where((e) => e.source == ExpensePaymentSource.nonCash),
     );
 
     return Column(
@@ -465,75 +472,138 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                     ),
                     StatCard(
                       label: 'Jumlah catatan',
-                      value: '${expenses.length}',
+                      value: '${visible.length}',
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
+                _filters(expenses),
+                const SizedBox(height: 16),
                 Expanded(
-                  child: DataTableCard(
-                    columns: const [
-                      PosColumn('Waktu', width: 64),
-                      PosColumn('Biaya'),
-                      PosColumn('Catatan', width: 180, optional: true),
-                      PosColumn('Sumber kas', width: 128),
-                      PosColumn('Nominal', width: 110, alignEnd: true),
-                      PosColumn('Aksi', width: 104, alignEnd: true),
-                    ],
-                    rowCount: expenses.length,
-                    rowBuilder: (i) {
-                      final e = expenses[i];
-                      return PosRow(
-                        onTap: () => _openForm(e),
-                        cells: [
-                          NumText(formatTime(e.createdAt)),
-                          NameCell(
-                            (e.item ?? '').isEmpty ? e.category : e.item!,
-                            caption:
-                                '${(e.item ?? '').isEmpty ? '' : '${e.category}, '}'
-                                '${e.isPlnBill ? 'Tagihan PLN' : e.costType.label}',
-                          ),
-                          Text(
-                            e.note ?? '—',
-                            style: PosText.bodyMuted,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          PosBadge(
-                            e.source.label,
-                            icon: e.source == ExpensePaymentSource.cash
-                                ? LucideIcons.banknote
-                                : LucideIcons.landmark,
-                          ),
-                          NumText(formatRupiah(e.amount), strong: true),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              IconButton(
-                                tooltip: 'Ubah',
-                                icon: const Icon(LucideIcons.pencil, size: 16),
-                                onPressed: () => _openForm(e),
-                              ),
-                              IconButton(
-                                tooltip: 'Hapus',
-                                icon: Icon(
-                                  LucideIcons.trash2,
-                                  size: 16,
-                                  color: PosColors.red,
+                  child: visible.isEmpty
+                      ? const EmptyState(
+                          illustration: PosIllustration.historyEmpty,
+                          title: 'Tidak ada biaya yang cocok',
+                          message: 'Ubah filter jenis biaya atau sumber kas.',
+                        )
+                      : DataTableCard(
+                          columns: const [
+                            PosColumn('Waktu', width: 64),
+                            PosColumn('Biaya'),
+                            PosColumn('Catatan', width: 180, optional: true),
+                            PosColumn('Sumber kas', width: 128),
+                            PosColumn('Nominal', width: 110, alignEnd: true),
+                            PosColumn('Aksi', width: 104, alignEnd: true),
+                          ],
+                          rowCount: visible.length,
+                          rowBuilder: (i) {
+                            final e = visible[i];
+                            return PosRow(
+                              onTap: () => _openForm(e),
+                              cells: [
+                                NumText(formatTime(e.createdAt)),
+                                NameCell(
+                                  (e.item ?? '').isEmpty ? e.category : e.item!,
+                                  caption:
+                                      '${(e.item ?? '').isEmpty ? '' : '${e.category}, '}'
+                                      '${e.isPlnBill ? 'Tagihan PLN' : e.costType.label}',
                                 ),
-                                onPressed: () => _confirmDelete(e),
-                              ),
-                            ],
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+                                Text(
+                                  e.note ?? '—',
+                                  style: PosText.bodyMuted,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                PosBadge(
+                                  e.source.label,
+                                  icon: e.source == ExpensePaymentSource.cash
+                                      ? LucideIcons.banknote
+                                      : LucideIcons.landmark,
+                                ),
+                                NumText(formatRupiah(e.amount), strong: true),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Ubah',
+                                      icon: const Icon(
+                                        LucideIcons.pencil,
+                                        size: 16,
+                                      ),
+                                      onPressed: () => _openForm(e),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Hapus',
+                                      icon: Icon(
+                                        LucideIcons.trash2,
+                                        size: 16,
+                                        color: PosColors.red,
+                                      ),
+                                      onPressed: () => _confirmDelete(e),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                 ),
               ],
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  /// Dua baris chip: jenis biaya, lalu sumber kas. Hitungan tiap chip
+  /// mengikuti filter di baris lainnya.
+  Widget _filters(List<ExpenseView> expenses) {
+    Widget row<T>({
+      required List<T?> values,
+      required String Function(T?) label,
+      required T? current,
+      required int Function(T?) count,
+      required ValueChanged<T?> onPick,
+    }) => Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final v in values)
+            CategoryChip(
+              label: label(v),
+              count: count(v),
+              selected: v == current,
+              onTap: () => onPick(v),
+            ),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        row<CostType>(
+          values: const [null, CostType.fixed, CostType.variable],
+          label: (t) => t?.label ?? 'Semua',
+          current: _costType,
+          count: (t) =>
+              filterExpenses(expenses, costType: t, source: _source).length,
+          onPick: (t) => setState(() => _costType = t),
+        ),
+        const SizedBox(height: 12),
+        row<ExpensePaymentSource>(
+          values: const [
+            null,
+            ExpensePaymentSource.cash,
+            ExpensePaymentSource.nonCash,
+          ],
+          label: (s) => s?.label ?? 'Semua',
+          current: _source,
+          count: (s) =>
+              filterExpenses(expenses, costType: _costType, source: s).length,
+          onPick: (s) => setState(() => _source = s),
         ),
       ],
     );
@@ -578,6 +648,10 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
   Future<void> _pickDay() async {
     final picked = await pickPeriod(context, _period);
     if (picked == null) return;
-    setState(() => _period = picked);
+    setState(() {
+      _period = picked;
+      _costType = null;
+      _source = null;
+    });
   }
 }

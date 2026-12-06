@@ -7,6 +7,7 @@ export 'src/bep_report.dart';
 export 'src/catalog_filter.dart';
 export 'src/dates.dart';
 export 'src/exceptions.dart';
+export 'src/expense_filter.dart';
 export 'src/models.dart';
 export 'src/money.dart';
 export 'src/permission.dart';
