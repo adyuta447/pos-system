@@ -66,6 +66,14 @@ class _MovementRow extends StatelessWidget {
   }
 }
 
+/// "Makanan › Siap Saji"; subkategori nonaktif diberi tanda supaya pemilik tahu
+/// kenapa produk itu tidak muncul di kasir.
+String _categoryLabel(ProductView p, List<SubcategoryView> subs) {
+  if (p.subcategoryId == null) return p.categoryName;
+  final inactive = subs.any((s) => s.id == p.subcategoryId && !s.active);
+  return '${p.categoryName} › ${p.subcategoryName}${inactive ? ' (nonaktif)' : ''}';
+}
+
 class _ProductDetail extends ConsumerWidget {
   final ProductView product;
   final VoidCallback onClose;
@@ -110,7 +118,11 @@ class _ProductDetail extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             [
-                              p.categoryName,
+                              _categoryLabel(
+                                p,
+                                ref.watch(subcategoriesProvider).value ??
+                                    const [],
+                              ),
                               if (p.sku != null) 'SKU ${p.sku}',
                             ].join(', '),
                             style: PosText.subtitle,
@@ -296,6 +308,7 @@ class _ProductDetail extends ConsumerWidget {
 class _ProdukPageState extends ConsumerState<ProdukPage> {
   String _query = '';
   String? _categoryId; // null = Semua
+  String? _subcategoryId;
   String? _selectedId;
 
   @override
@@ -303,16 +316,20 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
     final products = ref.watch(productsProvider).value ?? const <ProductView>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <CategoryView>[];
-    final q = _query.trim().toLowerCase();
-    final visible = products
-        .where(
-          (p) =>
-              (_categoryId == null || p.categoryId == _categoryId) &&
-              (p.name.toLowerCase().contains(q) ||
-                  p.categoryName.toLowerCase().contains(q) ||
-                  (p.sku?.toLowerCase().contains(q) ?? false)),
-        )
-        .toList();
+    final allSubs =
+        ref.watch(subcategoriesProvider).value ?? const <SubcategoryView>[];
+    final currentCategory = categories
+        .where((c) => c.id == _categoryId)
+        .firstOrNull;
+    final subs = activeSubcategoriesOf(_categoryId, allSubs);
+    final subCurrent = subs.where((s) => s.id == _subcategoryId).firstOrNull;
+    final visible = filterCatalog(
+      products,
+      categoryId: _categoryId,
+      subcategoryId: subCurrent?.id,
+      query: _query,
+      matchCategoryNames: true,
+    );
     final selected = products.where((p) => p.id == _selectedId).firstOrNull;
     // Layar kecil + detail terbuka: kolom Kategori dan Diubah disembunyikan (ada di detail).
     final dense = selected != null && PosBreakpoints.isCompact(context);
@@ -384,9 +401,27 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                 categories: categories,
                 products: products,
                 selectedId: _categoryId,
-                onSelected: (id) => setState(() => _categoryId = id),
+                onSelected: (id) => setState(() {
+                  _categoryId = id;
+                  _subcategoryId = null;
+                }),
               ),
             ),
+            if (currentCategory != null && subs.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SubcategoryFilterBar(
+                  categoryName: currentCategory.name,
+                  subcategories: subs,
+                  products: products
+                      .where((p) => p.categoryId == _categoryId)
+                      .toList(),
+                  selectedId: subCurrent?.id,
+                  onSelected: (id) => setState(() => _subcategoryId = id),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Expanded(
               child: DataTableCard(
@@ -426,7 +461,10 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                         caption: p.sku == null ? null : 'SKU ${p.sku}',
                       ),
                       if (!dense)
-                        Text(p.categoryName, style: PosText.bodyMuted),
+                        Text(
+                          _categoryLabel(p, allSubs),
+                          style: PosText.bodyMuted,
+                        ),
                       NumText(formatRupiah(p.price), strong: true),
                       if (!dense)
                         switch (p.hpp) {

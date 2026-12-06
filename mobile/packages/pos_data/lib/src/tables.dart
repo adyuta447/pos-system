@@ -66,10 +66,22 @@ class Categories extends Table with SyncColumns {
   BoolColumn get active => boolean().withDefault(const Constant(true))();
 }
 
+@TableIndex(name: 'idx_subcategories_category_id', columns: {#categoryId})
+@DataClassName('SubcategoryRow')
+class Subcategories extends Table with SyncColumns {
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get name => text()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+}
+
 @TableIndex(name: 'idx_products_name', columns: {#name})
 @DataClassName('ProductRow')
 class Products extends Table with SyncColumns {
   TextColumn get categoryId => text().references(Categories, #id)();
+
+  /// Opsional, tanpa FK (SQLite menolak DROP COLUMN pada kolom ber-FK). Repository
+  /// menjaga agar selalu milik [categoryId].
+  TextColumn get subcategoryId => text().nullable()();
   TextColumn get name => text()();
   TextColumn get sku => text().nullable()();
   IntColumn get price => integer()();

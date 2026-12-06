@@ -368,6 +368,10 @@ void main() {
 
     final old = PosDatabase(NativeDatabase(file));
     await LocalCatalogRepository(old).saveCategory(name: 'Lama');
+    await old.customStatement('DROP TABLE subcategories');
+    await old.customStatement(
+      'ALTER TABLE products DROP COLUMN subcategory_id',
+    );
     await old.customStatement('DROP TABLE whatsapp_messages');
     await old.customStatement('DROP TABLE activity_log');
     await old.customStatement(

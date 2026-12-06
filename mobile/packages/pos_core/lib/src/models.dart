@@ -59,6 +59,16 @@ abstract class CategoryView with _$CategoryView {
   }) = _CategoryView;
 }
 
+@freezed
+abstract class SubcategoryView with _$SubcategoryView {
+  const factory SubcategoryView({
+    required String id,
+    required String categoryId,
+    required String name,
+    @Default(true) bool active,
+  }) = _SubcategoryView;
+}
+
 enum WhatsappKind {
   receipt('receipt', 'Struk'),
   broadcast('broadcast', 'Pesan');
@@ -95,6 +105,10 @@ abstract class ProductView with _$ProductView {
     required int price,
     required String categoryId,
     @Default('') String categoryName,
+
+    /// Opsional; selalu milik [categoryId] (dijaga repository).
+    String? subcategoryId,
+    @Default('') String subcategoryName,
     String? sku,
     String? photoPath,
     @Default(0) int stock,

@@ -33,6 +33,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
     text: _p?.minStock.toString() ?? '5',
   );
   late String? _categoryId = _p?.categoryId;
+  late String? _subcategoryId = _p?.subcategoryId;
   late String? _photo = _p?.photoPath;
   String? _nameError;
   var _saving = false;
@@ -56,6 +57,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
               name: _name.text.trim(),
               price: parseFormattedInt(_price.text) ?? 0,
               categoryId: _categoryId!,
+              subcategoryId: _subcategoryId,
               sku: _sku.text.trim().isEmpty ? null : _sku.text.trim(),
               stock: isNew ? int.parse(_stock.text) : _p.stock,
               minStock: int.parse(_minStock.text),
@@ -85,6 +87,14 @@ class _ProductFormState extends ConsumerState<ProductForm> {
         (ref.watch(categoriesProvider).value ?? const <CategoryView>[])
             .where((c) => c.active || c.id == _categoryId)
             .toList();
+    final category = categories.where((c) => c.id == _categoryId).firstOrNull;
+    final subcategories = [
+      for (final s
+          in ref.watch(subcategoriesProvider).value ??
+              const <SubcategoryView>[])
+        if (s.categoryId == _categoryId && (s.active || s.id == _subcategoryId))
+          s,
+    ];
     final isNew = _p == null;
     return PosFormDialog(
       title: isNew ? 'Tambah produk' : 'Ubah produk',
@@ -115,7 +125,10 @@ class _ProductFormState extends ConsumerState<ProductForm> {
                     for (final c in categories)
                       DropdownMenuItem(value: c.id, child: Text(c.name)),
                   ],
-                  onChanged: (c) => setState(() => _categoryId = c),
+                  onChanged: (c) => setState(() {
+                    if (c != _categoryId) _subcategoryId = null;
+                    _categoryId = c;
+                  }),
                   validator: (v) => v == null ? 'Pilih kategori' : null,
                 ),
               ),
@@ -128,11 +141,57 @@ class _ProductFormState extends ConsumerState<ProductForm> {
                     context: context,
                     builder: (_) => const CategoryNameDialog(),
                   );
-                  if (id != null) setState(() => _categoryId = id);
+                  if (id != null) {
+                    setState(() {
+                      _categoryId = id;
+                      _subcategoryId = null;
+                    });
+                  }
                 },
               ),
             ],
           ),
+          if (category != null)
+            FieldRow(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String?>(
+                    initialValue:
+                        subcategories.any((s) => s.id == _subcategoryId)
+                        ? _subcategoryId
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Subkategori (opsional)',
+                    ),
+                    dropdownColor: PosColors.surface,
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Tanpa subkategori'),
+                      ),
+                      for (final s in subcategories)
+                        DropdownMenuItem<String?>(
+                          value: s.id,
+                          child: Text(s.name),
+                        ),
+                    ],
+                    onChanged: (s) => setState(() => _subcategoryId = s),
+                  ),
+                ),
+                PosButton.secondary(
+                  label: 'Baru',
+                  icon: LucideIcons.plus,
+                  size: PosButtonSize.sm,
+                  onPressed: () async {
+                    final id = await showPosDialog<String>(
+                      context: context,
+                      builder: (_) => SubcategoryNameDialog(category: category),
+                    );
+                    if (id != null) setState(() => _subcategoryId = id);
+                  },
+                ),
+              ],
+            ),
           FieldRow(
             children: [
               Expanded(

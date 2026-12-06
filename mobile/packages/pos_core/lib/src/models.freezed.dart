@@ -283,6 +283,279 @@ as bool,
 }
 
 /// @nodoc
+mixin _$SubcategoryView {
+
+ String get id; String get categoryId; String get name; bool get active;
+/// Create a copy of SubcategoryView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SubcategoryViewCopyWith<SubcategoryView> get copyWith => _$SubcategoryViewCopyWithImpl<SubcategoryView>(this as SubcategoryView, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as SubcategoryView;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubcategoryView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.active, _this.active) || other.active == _this.active));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as SubcategoryView;
+  return Object.hash(runtimeType,_this.id,_this.categoryId,_this.name,_this.active);
+}
+
+@override
+String toString() {
+  final _this = this as SubcategoryView;
+  return 'SubcategoryView(id: ${_this.id}, categoryId: ${_this.categoryId}, name: ${_this.name}, active: ${_this.active})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SubcategoryViewCopyWith<$Res>  {
+  factory $SubcategoryViewCopyWith(SubcategoryView value, $Res Function(SubcategoryView) _then) = _$SubcategoryViewCopyWithImpl;
+@useResult
+$Res call({
+ String id, String categoryId, String name, bool active
+});
+
+
+
+
+}
+/// @nodoc
+class _$SubcategoryViewCopyWithImpl<$Res>
+    implements $SubcategoryViewCopyWith<$Res> {
+  _$SubcategoryViewCopyWithImpl(this._self, this._then);
+
+  final SubcategoryView _self;
+  final $Res Function(SubcategoryView) _then;
+
+/// Create a copy of SubcategoryView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? categoryId = null,Object? name = null,Object? active = null,}) {
+  return _then(SubcategoryView(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [SubcategoryView].
+extension SubcategoryViewPatterns on SubcategoryView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _SubcategoryView value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _SubcategoryView() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _SubcategoryView value)  $default,){
+final _that = this;
+switch (_that) {
+case _SubcategoryView():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _SubcategoryView value)?  $default,){
+final _that = this;
+switch (_that) {
+case _SubcategoryView() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String categoryId,  String name,  bool active)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _SubcategoryView() when $default != null:
+return $default(_that.id,_that.categoryId,_that.name,_that.active);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String categoryId,  String name,  bool active)  $default,) {final _that = this;
+switch (_that) {
+case _SubcategoryView():
+return $default(_that.id,_that.categoryId,_that.name,_that.active);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String categoryId,  String name,  bool active)?  $default,) {final _that = this;
+switch (_that) {
+case _SubcategoryView() when $default != null:
+return $default(_that.id,_that.categoryId,_that.name,_that.active);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _SubcategoryView implements SubcategoryView {
+  const _SubcategoryView({required this.id, required this.categoryId, required this.name, this.active = true});
+  
+
+@override final  String id;
+@override final  String categoryId;
+@override final  String name;
+@override@JsonKey() final  bool active;
+
+/// Create a copy of SubcategoryView
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$SubcategoryViewCopyWith<_SubcategoryView> get copyWith => __$SubcategoryViewCopyWithImpl<_SubcategoryView>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubcategoryView&&(identical(other.id, id) || other.id == id)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.name, name) || other.name == name)&&(identical(other.active, active) || other.active == active));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,categoryId,name,active);
+}
+
+@override
+String toString() {
+    return 'SubcategoryView(id: $id, categoryId: $categoryId, name: $name, active: $active)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$SubcategoryViewCopyWith<$Res> implements $SubcategoryViewCopyWith<$Res> {
+  factory _$SubcategoryViewCopyWith(_SubcategoryView value, $Res Function(_SubcategoryView) _then) = __$SubcategoryViewCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String categoryId, String name, bool active
+});
+
+
+
+
+}
+/// @nodoc
+class __$SubcategoryViewCopyWithImpl<$Res>
+    implements _$SubcategoryViewCopyWith<$Res> {
+  __$SubcategoryViewCopyWithImpl(this._self, this._then);
+
+  final _SubcategoryView _self;
+  final $Res Function(_SubcategoryView) _then;
+
+/// Create a copy of SubcategoryView
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? categoryId = null,Object? name = null,Object? active = null,}) {
+  return _then(_SubcategoryView(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$WhatsappMessageView {
 
  String get id;/// Sudah dinormalisasi: 628…
@@ -566,7 +839,8 @@ as String?,
 /// @nodoc
 mixin _$ProductView {
 
- String get id; String get name; int get price; String get categoryId; String get categoryName; String? get sku; String? get photoPath; int get stock; int get minStock; bool get active;/// Produk yang sudah pernah terjual hanya bisa dinonaktifkan, tidak dihapus.
+ String get id; String get name; int get price; String get categoryId; String get categoryName;/// Opsional; selalu milik [categoryId] (dijaga repository).
+ String? get subcategoryId; String get subcategoryName; String? get sku; String? get photoPath; int get stock; int get minStock; bool get active;/// Produk yang sudah pernah terjual hanya bisa dinonaktifkan, tidak dihapus.
  bool get hasSales;/// HPP per porsi (cache dari komponen biaya). Null = "HPP belum diatur", bukan 0.
  int? get hpp;/// Terakhir diubah: edit, ubah stok, terjual, atau void.
  DateTime? get updatedAt;
@@ -581,20 +855,20 @@ $ProductViewCopyWith<ProductView> get copyWith => _$ProductViewCopyWithImpl<Prod
 @override
 bool operator ==(Object other) {
   final _this = this as ProductView;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.photoPath, _this.photoPath) || other.photoPath == _this.photoPath)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.minStock, _this.minStock) || other.minStock == _this.minStock)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.hasSales, _this.hasSales) || other.hasSales == _this.hasSales)&&(identical(other.hpp, _this.hpp) || other.hpp == _this.hpp)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProductView&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.categoryName, _this.categoryName) || other.categoryName == _this.categoryName)&&(identical(other.subcategoryId, _this.subcategoryId) || other.subcategoryId == _this.subcategoryId)&&(identical(other.subcategoryName, _this.subcategoryName) || other.subcategoryName == _this.subcategoryName)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.photoPath, _this.photoPath) || other.photoPath == _this.photoPath)&&(identical(other.stock, _this.stock) || other.stock == _this.stock)&&(identical(other.minStock, _this.minStock) || other.minStock == _this.minStock)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.hasSales, _this.hasSales) || other.hasSales == _this.hasSales)&&(identical(other.hpp, _this.hpp) || other.hpp == _this.hpp)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ProductView;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.price,_this.categoryId,_this.categoryName,_this.sku,_this.photoPath,_this.stock,_this.minStock,_this.active,_this.hasSales,_this.hpp,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.price,_this.categoryId,_this.categoryName,_this.subcategoryId,_this.subcategoryName,_this.sku,_this.photoPath,_this.stock,_this.minStock,_this.active,_this.hasSales,_this.hpp,_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as ProductView;
-  return 'ProductView(id: ${_this.id}, name: ${_this.name}, price: ${_this.price}, categoryId: ${_this.categoryId}, categoryName: ${_this.categoryName}, sku: ${_this.sku}, photoPath: ${_this.photoPath}, stock: ${_this.stock}, minStock: ${_this.minStock}, active: ${_this.active}, hasSales: ${_this.hasSales}, hpp: ${_this.hpp}, updatedAt: ${_this.updatedAt})';
+  return 'ProductView(id: ${_this.id}, name: ${_this.name}, price: ${_this.price}, categoryId: ${_this.categoryId}, categoryName: ${_this.categoryName}, subcategoryId: ${_this.subcategoryId}, subcategoryName: ${_this.subcategoryName}, sku: ${_this.sku}, photoPath: ${_this.photoPath}, stock: ${_this.stock}, minStock: ${_this.minStock}, active: ${_this.active}, hasSales: ${_this.hasSales}, hpp: ${_this.hpp}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -605,7 +879,7 @@ abstract mixin class $ProductViewCopyWith<$Res>  {
   factory $ProductViewCopyWith(ProductView value, $Res Function(ProductView) _then) = _$ProductViewCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
+ String id, String name, int price, String categoryId, String categoryName, String? subcategoryId, String subcategoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
 });
 
 
@@ -622,13 +896,15 @@ class _$ProductViewCopyWithImpl<$Res>
 
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? subcategoryId = freezed,Object? subcategoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
   return _then(ProductView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: null == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
 as int,categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String,categoryName: null == categoryName ? _self.categoryName : categoryName // ignore: cast_nullable_to_non_nullable
+as String,subcategoryId: freezed == subcategoryId ? _self.subcategoryId : subcategoryId // ignore: cast_nullable_to_non_nullable
+as String?,subcategoryName: null == subcategoryName ? _self.subcategoryName : subcategoryName // ignore: cast_nullable_to_non_nullable
 as String,sku: freezed == sku ? _self.sku : sku // ignore: cast_nullable_to_non_nullable
 as String?,photoPath: freezed == photoPath ? _self.photoPath : photoPath // ignore: cast_nullable_to_non_nullable
 as String?,stock: null == stock ? _self.stock : stock // ignore: cast_nullable_to_non_nullable
@@ -722,10 +998,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? subcategoryId,  String subcategoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProductView() when $default != null:
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.subcategoryId,_that.subcategoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -743,10 +1019,10 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? subcategoryId,  String subcategoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _ProductView():
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.subcategoryId,_that.subcategoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -763,10 +1039,10 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int price,  String categoryId,  String categoryName,  String? subcategoryId,  String subcategoryName,  String? sku,  String? photoPath,  int stock,  int minStock,  bool active,  bool hasSales,  int? hpp,  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ProductView() when $default != null:
-return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
+return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryName,_that.subcategoryId,_that.subcategoryName,_that.sku,_that.photoPath,_that.stock,_that.minStock,_that.active,_that.hasSales,_that.hpp,_that.updatedAt);case _:
   return null;
 
 }
@@ -778,7 +1054,7 @@ return $default(_that.id,_that.name,_that.price,_that.categoryId,_that.categoryN
 
 
 class _ProductView extends ProductView {
-  const _ProductView({required this.id, required this.name, required this.price, required this.categoryId, this.categoryName = '', this.sku, this.photoPath, this.stock = 0, this.minStock = 0, this.active = true, this.hasSales = false, this.hpp, this.updatedAt}): super._();
+  const _ProductView({required this.id, required this.name, required this.price, required this.categoryId, this.categoryName = '', this.subcategoryId, this.subcategoryName = '', this.sku, this.photoPath, this.stock = 0, this.minStock = 0, this.active = true, this.hasSales = false, this.hpp, this.updatedAt}): super._();
   
 
 @override final  String id;
@@ -786,6 +1062,9 @@ class _ProductView extends ProductView {
 @override final  int price;
 @override final  String categoryId;
 @override@JsonKey() final  String categoryName;
+/// Opsional; selalu milik [categoryId] (dijaga repository).
+@override final  String? subcategoryId;
+@override@JsonKey() final  String subcategoryName;
 @override final  String? sku;
 @override final  String? photoPath;
 @override@JsonKey() final  int stock;
@@ -808,18 +1087,18 @@ _$ProductViewCopyWith<_ProductView> get copyWith => __$ProductViewCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductView&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.photoPath, photoPath) || other.photoPath == photoPath)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.minStock, minStock) || other.minStock == minStock)&&(identical(other.active, active) || other.active == active)&&(identical(other.hasSales, hasSales) || other.hasSales == hasSales)&&(identical(other.hpp, hpp) || other.hpp == hpp)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProductView&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.categoryName, categoryName) || other.categoryName == categoryName)&&(identical(other.subcategoryId, subcategoryId) || other.subcategoryId == subcategoryId)&&(identical(other.subcategoryName, subcategoryName) || other.subcategoryName == subcategoryName)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.photoPath, photoPath) || other.photoPath == photoPath)&&(identical(other.stock, stock) || other.stock == stock)&&(identical(other.minStock, minStock) || other.minStock == minStock)&&(identical(other.active, active) || other.active == active)&&(identical(other.hasSales, hasSales) || other.hasSales == hasSales)&&(identical(other.hpp, hpp) || other.hpp == hpp)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,price,categoryId,categoryName,sku,photoPath,stock,minStock,active,hasSales,hpp,updatedAt);
+    return Object.hash(runtimeType,id,name,price,categoryId,categoryName,subcategoryId,subcategoryName,sku,photoPath,stock,minStock,active,hasSales,hpp,updatedAt);
 }
 
 @override
 String toString() {
-    return 'ProductView(id: $id, name: $name, price: $price, categoryId: $categoryId, categoryName: $categoryName, sku: $sku, photoPath: $photoPath, stock: $stock, minStock: $minStock, active: $active, hasSales: $hasSales, hpp: $hpp, updatedAt: $updatedAt)';
+    return 'ProductView(id: $id, name: $name, price: $price, categoryId: $categoryId, categoryName: $categoryName, subcategoryId: $subcategoryId, subcategoryName: $subcategoryName, sku: $sku, photoPath: $photoPath, stock: $stock, minStock: $minStock, active: $active, hasSales: $hasSales, hpp: $hpp, updatedAt: $updatedAt)';
 }
 
 
@@ -830,7 +1109,7 @@ abstract mixin class _$ProductViewCopyWith<$Res> implements $ProductViewCopyWith
   factory _$ProductViewCopyWith(_ProductView value, $Res Function(_ProductView) _then) = __$ProductViewCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int price, String categoryId, String categoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
+ String id, String name, int price, String categoryId, String categoryName, String? subcategoryId, String subcategoryName, String? sku, String? photoPath, int stock, int minStock, bool active, bool hasSales, int? hpp, DateTime? updatedAt
 });
 
 
@@ -847,13 +1126,15 @@ class __$ProductViewCopyWithImpl<$Res>
 
 /// Create a copy of ProductView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? price = null,Object? categoryId = null,Object? categoryName = null,Object? subcategoryId = freezed,Object? subcategoryName = null,Object? sku = freezed,Object? photoPath = freezed,Object? stock = null,Object? minStock = null,Object? active = null,Object? hasSales = null,Object? hpp = freezed,Object? updatedAt = freezed,}) {
   return _then(_ProductView(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: null == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
 as int,categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String,categoryName: null == categoryName ? _self.categoryName : categoryName // ignore: cast_nullable_to_non_nullable
+as String,subcategoryId: freezed == subcategoryId ? _self.subcategoryId : subcategoryId // ignore: cast_nullable_to_non_nullable
+as String?,subcategoryName: null == subcategoryName ? _self.subcategoryName : subcategoryName // ignore: cast_nullable_to_non_nullable
 as String,sku: freezed == sku ? _self.sku : sku // ignore: cast_nullable_to_non_nullable
 as String?,photoPath: freezed == photoPath ? _self.photoPath : photoPath // ignore: cast_nullable_to_non_nullable
 as String?,stock: null == stock ? _self.stock : stock // ignore: cast_nullable_to_non_nullable

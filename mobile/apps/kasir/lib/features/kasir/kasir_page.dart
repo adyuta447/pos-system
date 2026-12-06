@@ -100,12 +100,16 @@ class KasirPage extends ConsumerStatefulWidget {
 
 class _Catalog extends ConsumerWidget {
   final String? categoryId;
+  final String? subcategoryId;
   final String query;
   final ValueChanged<String?> onCategory;
+  final ValueChanged<String?> onSubcategory;
   const _Catalog({
     required this.categoryId,
+    required this.subcategoryId,
     required this.query,
     required this.onCategory,
+    required this.onSubcategory,
   });
 
   @override
@@ -115,20 +119,18 @@ class _Catalog extends ConsumerWidget {
         (ref.watch(categoriesProvider).value ?? const <CategoryView>[])
             .where((c) => c.active)
             .toList();
-    final activeIds = {for (final c in categories) c.id};
-    final sellable = all
-        .where((p) => p.active && activeIds.contains(p.categoryId))
-        .toList();
-    final q = query.trim().toLowerCase();
-    final visible = sellable
-        .where(
-          (p) =>
-              (categoryId == null || p.categoryId == categoryId) &&
-              (p.name.toLowerCase().contains(q) ||
-                  (p.sku?.toLowerCase().contains(q) ?? false)),
-        )
-        .toList();
+    final allSubs =
+        ref.watch(subcategoriesProvider).value ?? const <SubcategoryView>[];
+    final sellable = sellableProducts(all, categories, allSubs);
     final current = categories.where((c) => c.id == categoryId).firstOrNull;
+    final subs = activeSubcategoriesOf(current?.id, allSubs);
+    final subCurrent = subs.where((s) => s.id == subcategoryId).firstOrNull;
+    final visible = filterCatalog(
+      sellable,
+      categoryId: categoryId,
+      subcategoryId: subCurrent?.id,
+      query: query,
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
@@ -141,10 +143,25 @@ class _Catalog extends ConsumerWidget {
             selectedId: current?.id,
             onSelected: onCategory,
           ),
+          if (current != null && subs.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SubcategoryFilterBar(
+              categoryName: current.name,
+              subcategories: subs,
+              products: sellable
+                  .where((p) => p.categoryId == current.id)
+                  .toList(),
+              selectedId: subCurrent?.id,
+              onSelected: onSubcategory,
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [
-              Text(current?.name ?? 'Semua produk', style: PosText.heading),
+              Text(
+                subCurrent?.name ?? current?.name ?? 'Semua produk',
+                style: PosText.heading,
+              ),
               const SizedBox(width: 8),
               Text('${visible.length} item', style: PosText.bodyMuted),
             ],
@@ -205,6 +222,7 @@ class _KasirHeader extends ConsumerWidget {
 
 class _KasirPageState extends ConsumerState<KasirPage> {
   String? _categoryId;
+  String? _subcategoryId;
   String _query = '';
 
   @override
@@ -213,8 +231,13 @@ class _KasirPageState extends ConsumerState<KasirPage> {
       header: _KasirHeader(onSearch: (v) => setState(() => _query = v)),
       left: _Catalog(
         categoryId: _categoryId,
+        subcategoryId: _subcategoryId,
         query: _query,
-        onCategory: (id) => setState(() => _categoryId = id),
+        onCategory: (id) => setState(() {
+          _categoryId = id;
+          _subcategoryId = null;
+        }),
+        onSubcategory: (id) => setState(() => _subcategoryId = id),
       ),
       right: const ConnectedCartPanel(),
     );

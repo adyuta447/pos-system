@@ -162,6 +162,14 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
 
   // --- Produk + resep. Takaran bahan baku disimpan × ingredientAmountScale.
   final catId = await catalog.saveCategory(name: 'Menu Contoh');
+  final siapSaji = await catalog.saveSubcategory(
+    categoryId: catId,
+    name: 'Siap Saji',
+  );
+  final cepatSaji = await catalog.saveSubcategory(
+    categoryId: catId,
+    name: 'Cepat Saji',
+  );
   final menus =
       <
         ({
@@ -222,6 +230,7 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
         name: m.name,
         price: m.price,
         categoryId: catId,
+        subcategoryId: m.name.startsWith('Es ') ? cepatSaji : siapSaji,
         stock: 99999,
       ),
       isNew: true,

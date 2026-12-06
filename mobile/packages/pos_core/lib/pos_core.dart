@@ -4,6 +4,7 @@ library;
 export 'src/activity.dart';
 export 'src/bep.dart';
 export 'src/bep_report.dart';
+export 'src/catalog_filter.dart';
 export 'src/dates.dart';
 export 'src/exceptions.dart';
 export 'src/models.dart';

@@ -53,6 +53,10 @@ final categoriesProvider = StreamProvider<List<CategoryView>>(
   (ref) => ref.watch(catalogRepositoryProvider).watchCategories(),
 );
 
+final subcategoriesProvider = StreamProvider<List<SubcategoryView>>(
+  (ref) => ref.watch(catalogRepositoryProvider).watchSubcategories(),
+);
+
 /// Riwayat pesan WhatsApp yang dibuka dari app, terbaru dulu.
 final whatsappMessagesProvider = StreamProvider<List<WhatsappMessageView>>(
   (ref) => ref.watch(whatsappRepositoryProvider).watch(),

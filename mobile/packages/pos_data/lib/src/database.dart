@@ -11,6 +11,7 @@ part 'database.g.dart';
     StoreSettingsTable,
     Users,
     Categories,
+    Subcategories,
     Products,
     StockMovements,
     Transactions,
@@ -38,7 +39,7 @@ class PosDatabase extends _$PosDatabase {
       );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
-  static const currentSchemaVersion = 13;
+  static const currentSchemaVersion = 14;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -127,6 +128,11 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 13) {
         await m.createTable(activityLog);
+      }
+      if (from < 14) {
+        await m.createTable(subcategories);
+        await m.createIndex(idxSubcategoriesCategoryId);
+        await m.addColumn(products, products.subcategoryId);
       }
     },
     beforeOpen: (_) async {

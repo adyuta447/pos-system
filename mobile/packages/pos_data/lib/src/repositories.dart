@@ -108,6 +108,17 @@ abstract interface class SettingsRepository {
 abstract interface class CatalogRepository {
   Stream<List<CategoryView>> watchCategories();
 
+  Stream<List<SubcategoryView>> watchSubcategories();
+
+  /// Nama unik (tanpa beda huruf) dalam satu [categoryId]. Throws
+  /// [DuplicateNameException]. Returns id.
+  Future<String> saveSubcategory({
+    String? id,
+    required String categoryId,
+    required String name,
+    bool active = true,
+  });
+
   /// Semua produk yang belum dihapus (aktif dan nonaktif), urut nama.
   Stream<List<ProductView>> watchProducts();
 
@@ -475,6 +486,10 @@ class LocalCatalogRepository implements CatalogRepository {
     final q =
         db.select(p).join([
             innerJoin(db.categories, db.categories.id.equalsExp(p.categoryId)),
+            leftOuterJoin(
+              db.subcategories,
+              db.subcategories.id.equalsExp(p.subcategoryId),
+            ),
           ])
           ..addColumns([hasSales])
           ..where(p.deletedAt.isNull())
@@ -486,27 +501,34 @@ class LocalCatalogRepository implements CatalogRepository {
             r.readTable(p),
             r.readTable(db.categories).name,
             r.read(hasSales) ?? false,
+            subcategoryName: r.readTableOrNull(db.subcategories)?.name ?? '',
           ),
       ],
     );
   }
 
-  ProductView _product(ProductRow r, String categoryName, bool hasSales) =>
-      ProductView(
-        id: r.id,
-        name: r.name,
-        price: r.price,
-        categoryId: r.categoryId,
-        categoryName: categoryName,
-        sku: r.sku,
-        photoPath: r.photoPath,
-        stock: r.stock,
-        minStock: r.minStock,
-        active: r.active,
-        hasSales: hasSales,
-        hpp: r.hpp,
-        updatedAt: r.updatedAt,
-      );
+  ProductView _product(
+    ProductRow r,
+    String categoryName,
+    bool hasSales, {
+    String subcategoryName = '',
+  }) => ProductView(
+    id: r.id,
+    name: r.name,
+    price: r.price,
+    categoryId: r.categoryId,
+    categoryName: categoryName,
+    subcategoryId: r.subcategoryId,
+    subcategoryName: subcategoryName,
+    sku: r.sku,
+    photoPath: r.photoPath,
+    stock: r.stock,
+    minStock: r.minStock,
+    active: r.active,
+    hasSales: hasSales,
+    hpp: r.hpp,
+    updatedAt: r.updatedAt,
+  );
 
   Future<bool> _taken<T extends Table, R>(
     TableInfo<T, R> table,
@@ -523,6 +545,83 @@ class LocalCatalogRepository implements CatalogRepository {
       );
     if (except != null) q.where(idCol.equals(except).not());
     return (await q.get()).isNotEmpty;
+  }
+
+  @override
+  Stream<List<SubcategoryView>> watchSubcategories() {
+    final q = db.select(db.subcategories)
+      ..where((s) => s.deletedAt.isNull())
+      ..orderBy([(s) => OrderingTerm.asc(s.id)]);
+    return q.watch().map(
+      (rows) => [
+        for (final s in rows)
+          SubcategoryView(
+            id: s.id,
+            categoryId: s.categoryId,
+            name: s.name,
+            active: s.active,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<String> saveSubcategory({
+    String? id,
+    required String categoryId,
+    required String name,
+    bool active = true,
+  }) => db.transaction(() async {
+    final s = db.subcategories;
+    final dup = db.selectOnly(s)
+      ..addColumns([s.id])
+      ..where(
+        s.categoryId.equals(categoryId) &
+            s.name.lower().equals(name.trim().toLowerCase()) &
+            s.deletedAt.isNull(),
+      );
+    if (id != null) dup.where(s.id.equals(id).not());
+    if ((await dup.get()).isNotEmpty) {
+      throw DuplicateNameException(name.trim());
+    }
+    final key = id ?? newId();
+    await db
+        .into(s)
+        .insertOnConflictUpdate(
+          SubcategoriesCompanion.insert(
+            id: key,
+            categoryId: categoryId,
+            name: name.trim(),
+            active: Value(active),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    await _log(
+      db,
+      ActivityEntity.subcategory,
+      key,
+      id == null ? ActivityAction.created : ActivityAction.updated,
+      name.trim(),
+    );
+    return key;
+  });
+
+  /// [subcategoryId] hanya sah bila milik [categoryId]; selain itu null.
+  Future<String?> _validSubcategory(
+    String? subcategoryId,
+    String categoryId,
+  ) async {
+    if (subcategoryId == null) return null;
+    final s = db.subcategories;
+    final row =
+        await (db.select(s)..where(
+              (t) =>
+                  t.id.equals(subcategoryId) &
+                  t.categoryId.equals(categoryId) &
+                  t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    return row?.id;
   }
 
   @override
@@ -578,10 +677,15 @@ class LocalCatalogRepository implements CatalogRepository {
         }
         final now = DateTime.now();
         final sku = product.sku?.trim();
+        final subId = await _validSubcategory(
+          product.subcategoryId,
+          product.categoryId,
+        );
         if (!isNew) {
           await (db.update(p)..where((t) => t.id.equals(product.id))).write(
             ProductsCompanion(
               categoryId: Value(product.categoryId),
+              subcategoryId: Value(subId),
               name: Value(product.name.trim()),
               sku: Value(sku == null || sku.isEmpty ? null : sku),
               price: Value(product.price),
@@ -607,6 +711,7 @@ class LocalCatalogRepository implements CatalogRepository {
               ProductsCompanion.insert(
                 id: id,
                 categoryId: product.categoryId,
+                subcategoryId: Value(subId),
                 name: product.name.trim(),
                 sku: Value(sku == null || sku.isEmpty ? null : sku),
                 price: product.price,

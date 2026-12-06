@@ -243,6 +243,39 @@ void main() {
     expect((query, chip, seg), ('teh', 1, 1));
   });
 
+  testWidgets('SubcategoryFilterBar shows Semua <kategori> and reports picks', (
+    t,
+  ) async {
+    String? picked = 'unset';
+    ProductView p(String id, String? sub) => ProductView(
+      id: id,
+      name: id,
+      price: 1,
+      categoryId: 'mkn',
+      subcategoryId: sub,
+    );
+    await t.pumpWidget(
+      _wrap(
+        SubcategoryFilterBar(
+          categoryName: 'Makanan',
+          subcategories: const [
+            SubcategoryView(id: 'siap', categoryId: 'mkn', name: 'Siap Saji'),
+            SubcategoryView(id: 'cepat', categoryId: 'mkn', name: 'Cepat Saji'),
+          ],
+          products: [p('a', 'siap'), p('b', 'siap'), p('c', 'cepat')],
+          selectedId: null,
+          onSelected: (id) => picked = id,
+        ),
+        width: 700,
+      ),
+    );
+    expect(find.text('Semua Makanan'), findsOneWidget);
+    await t.tap(find.text('Siap Saji'));
+    expect(picked, 'siap');
+    await t.tap(find.text('Semua Makanan'));
+    expect(picked, isNull);
+  });
+
   testWidgets('PaymentSheet blocks cash below the total and fills Uang pas', (
     t,
   ) async {

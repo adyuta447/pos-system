@@ -114,7 +114,9 @@ void _open(
 }) {
   if (productId != null) ref.read(focusProductProvider.notifier).set(productId);
   context.go(switch (entity) {
-    ActivityEntity.product || ActivityEntity.category => '/produk',
+    ActivityEntity.product ||
+    ActivityEntity.category ||
+    ActivityEntity.subcategory => '/produk',
     ActivityEntity.consumable => '/bahan',
     ActivityEntity.expense => '/pengeluaran',
     ActivityEntity.sale => '/riwayat',

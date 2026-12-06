@@ -59,6 +59,7 @@ export 'src/organisms/pos_sidebar.dart';
 export 'src/organisms/product_grid.dart';
 export 'src/organisms/receipt_preview.dart';
 export 'src/organisms/sales_bar_chart.dart';
+export 'src/organisms/subcategory_filter_bar.dart';
 export 'src/templates/form_scroll_view.dart';
 export 'src/templates/list_detail_layout.dart';
 export 'src/templates/settings_layout.dart';

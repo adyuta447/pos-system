@@ -2,6 +2,7 @@
 enum ActivityEntity {
   product('Produk'),
   category('Kategori'),
+  subcategory('Subkategori'),
   consumable('Bahan'),
   expense('Pengeluaran'),
   sale('Transaksi'),

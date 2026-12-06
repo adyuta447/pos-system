@@ -441,9 +441,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 13) {
+          if (raw.select('PRAGMA user_version').first.values.first != 14) {
             return;
           }
+          raw.execute('DROP TABLE subcategories');
+          raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('ALTER TABLE store_settings DROP COLUMN brand_color');
           raw.execute('UPDATE product_consumables SET weight = weight / 1000');
           raw.execute('ALTER TABLE store_settings DROP COLUMN custom_couriers');
@@ -479,9 +481,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 13) {
+          if (raw.select('PRAGMA user_version').first.values.first != 14) {
             return;
           }
+          raw.execute('DROP TABLE subcategories');
+          raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('ALTER TABLE store_settings DROP COLUMN brand_color');
           raw.execute('ALTER TABLE store_settings DROP COLUMN custom_couriers');
           raw.execute(
@@ -534,9 +538,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 13) {
+          if (raw.select('PRAGMA user_version').first.values.first != 14) {
             return;
           }
+          raw.execute('DROP TABLE subcategories');
+          raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('DROP TABLE product_consumables');
           raw.execute('DROP TABLE product_cost_components');
           raw.execute('DROP TABLE consumables');
