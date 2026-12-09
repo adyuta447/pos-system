@@ -111,6 +111,7 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
         ),
         HeaderButton.primary(
           label: _exporting ? 'Menyiapkan…' : 'Ekspor Excel',
+          shortLabel: 'Ekspor',
           icon: LucideIcons.fileSpreadsheet,
           onPressed: report == null || _exporting
               ? null
@@ -151,12 +152,18 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
         );
         // Layar sempit: rincian mengganti daftar (bukan menghimpit tabel); X kembali ke tabel.
         if (open && compact) {
-          return Column(
-            children: [
-              header,
-              const Divider(),
-              Expanded(child: panel),
-            ],
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) setState(() => _detailOpen = false);
+            },
+            child: Column(
+              children: [
+                header,
+                const Divider(),
+                Expanded(child: panel),
+              ],
+            ),
           );
         }
         return SplitLayout(
@@ -215,6 +222,22 @@ class _ReportList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = report;
+    final today = dateOnly(DateTime.now());
+    final settings = ref.watch(settingsProvider).value;
+    // Hanya bermakna selama periode masih berjalan; periode lampau tidak punya sisa hari.
+    final left = today.isBefore(r.start) || today.isAfter(r.end)
+        ? null
+        : remainingDailyTarget(
+            bepRupiah: r.bep.bepRupiah,
+            salesSoFar: r.salesWithHpp,
+            remainingOpenDays: openDaysBetween(
+              today,
+              r.end,
+              workDaysPerWeek:
+                  settings?.workDaysPerWeek ?? defaultWorkDaysPerWeek,
+              closed: settings?.closedDates ?? const [],
+            ),
+          );
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       child: Column(
@@ -232,9 +255,23 @@ class _ReportList extends ConsumerWidget {
               ),
               StatCard(label: 'BEP sebulan', value: rpOrDash(r.bep.bepRupiah)),
               StatCard(label: 'BEP sehari', value: rpOrDash(r.dailyBepRupiah)),
+              if (left != null)
+                StatCard(
+                  label: 'Sisa target per hari',
+                  value: left == 0 ? 'BEP tercapai' : rpOrDash(left),
+                ),
               StatCard(label: 'Laba bulan ini', value: rpOrDash(r.profit)),
             ],
           ),
+          for (final u in r.consumables.where((u) => u.overQuota)) ...[
+            const SizedBox(height: 12),
+            AlertBanner(
+              '${u.consumable.name} lewat jatah sewa: terjual '
+              '${formatThousands(u.weightedPortionsSold)} porsi, jatahnya cukup untuk '
+              '${formatThousands(u.consumable.quotaPortions!)} porsi.',
+              tone: AlertTone.warning,
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             spacing: 12,
@@ -320,45 +357,6 @@ DataTableCard _productTable(BepReport report) {
       );
     },
   );
-}
-
-/// Kartu kecil di layar kasir: "Hari ini: X% menuju BEP harian". Tap membuka Laporan BEP.
-class DailyBepCard extends ConsumerWidget {
-  const DailyBepCard({super.key, this.onTap});
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final report = ref
-        .watch(
-          bepReportProvider((
-            start: DateTime(now.year, now.month),
-            end: endOfMonth(now),
-          )),
-        )
-        .value;
-    final today = report?.dayOf(now)?.sales ?? 0;
-    final target = report?.dailyBepRupiah;
-    final pct = progressBp(today, target);
-    final reached = pct != null && pct >= 10000;
-    final text = pct == null
-        ? 'BEP harian belum bisa dihitung'
-        : 'Hari ini sudah ${(pct + 50) ~/ 100}% dari BEP harian';
-    return Tooltip(
-      message: target == null
-          ? 'Atur HPP dan catat biaya tetap dulu biar target harian muncul'
-          : 'Terjual ${formatRupiah(today)} dari target ${formatRupiah(target)}',
-      child: HeaderButton(
-        label: text,
-        icon: reached ? LucideIcons.circleCheck : LucideIcons.target,
-        variant: reached
-            ? PosButtonVariant.primary
-            : PosButtonVariant.secondary,
-        onPressed: onTap,
-      ),
-    );
-  }
 }
 
 class _BepSettingsDialog extends ConsumerStatefulWidget {

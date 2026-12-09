@@ -328,7 +328,10 @@ List<XSheet> buildBepSheets(
       const XText('', XStyle.section),
       const XText('', XStyle.section),
     ])
-    ..add([const XText('Hari buka per bulan'), XNum(r.daysOpen, XStyle.input)])
+    ..add([
+      const XText('Hari buka (periode laporan)'),
+      XNum(r.daysOpen, XStyle.input),
+    ])
     ..add([
       const XText('Tarif listrik (Rp/kWh)'),
       XNum(r.tariffSenPerKwh / 100, XStyle.inputDecimal),

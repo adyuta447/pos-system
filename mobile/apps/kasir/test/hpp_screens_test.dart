@@ -190,8 +190,8 @@ void main() {
       );
       await _settle(t);
 
-      // 4 × 20.000 terjual (HPP 7.110), biaya tetap 2.500.000: BEP 3.878.976, harian 149.192.
-      expect(find.text('Hari ini sudah 54% dari BEP harian'), findsOneWidget);
+      // Kasir tidak menampilkan kartu BEP harian.
+      expect(find.textContaining('BEP harian'), findsNothing);
       expect(t.takeException(), isNull, reason: 'kasir');
 
       // Delivery: input ongkir muncul, total pelanggan tidak berubah.
@@ -249,7 +249,7 @@ void main() {
 
       await _tap(t, find.text('Atur BEP'));
       expect(find.text('Tarif listrik PLN'), findsOneWidget);
-      expect(find.text('Hari buka per bulan'), findsOneWidget);
+      expect(find.text('Hari kerja per minggu'), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'pengaturan bep');
       await _tap(t, find.text('Batal'));
 

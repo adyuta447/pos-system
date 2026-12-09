@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
@@ -76,8 +78,67 @@ class _ReportBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = report;
     double share(int part) => r.sales == 0 ? 0 : part / r.sales;
+    final phone = PosBreakpoints.isPhone(context);
+    final bars = SalesBarChart(
+      bars: [
+        for (final b in r.bars)
+          (
+            label: r.hourly ? formatTime(b.start) : '${b.start.day}',
+            value: b.amount,
+          ),
+      ],
+      format: formatRupiah,
+    );
+    final chart = TitledCard(
+      title: r.hourly ? 'Penjualan per jam' : 'Penjualan per hari',
+      trailing: phone ? null : 'Ketuk batang untuk detail',
+      expand: true,
+      // Batang terlalu rapat di HP: grafik digeser horizontal. LayoutBuilder hanya di HP karena
+      // tablet mengukur tinggi intrinsik kartu ini.
+      child: !phone
+          ? bars
+          : LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: math.max(box.maxWidth, 48 + r.bars.length * 36.0),
+                  height: box.maxHeight,
+                  child: bars,
+                ),
+              ),
+            ),
+    );
+    final breakdowns = Column(
+      spacing: 16,
+      children: [
+        BreakdownCard(
+          title: 'Metode bayar',
+          icons: [for (final m in PaymentMethod.values) m.icon],
+          items: [
+            for (final m in PaymentMethod.values)
+              (
+                m.label,
+                formatRupiah(r.byMethod[m] ?? 0),
+                share(r.byMethod[m] ?? 0),
+              ),
+          ],
+        ),
+        BreakdownCard(
+          title: 'Tipe pesanan',
+          icons: [for (final o in orderTypes) orderTypeIcon(o)],
+          items: [
+            for (final o in orderTypes)
+              (
+                o,
+                formatRupiah(r.byOrderType[o] ?? 0),
+                share(r.byOrderType[o] ?? 0),
+              ),
+          ],
+        ),
+      ],
+    );
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(phone ? 16 : 24),
       children: [
         StatRow(
           cards: [
@@ -88,66 +149,21 @@ class _ReportBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 16,
-            children: [
-              Expanded(
-                flex: 3,
-                child: TitledCard(
-                  title: r.hourly ? 'Penjualan per jam' : 'Penjualan per hari',
-                  trailing: 'Ketuk batang untuk detail',
-                  expand: true,
-                  child: SalesBarChart(
-                    bars: [
-                      for (final b in r.bars)
-                        (
-                          label: r.hourly
-                              ? formatTime(b.start)
-                              : '${b.start.day}',
-                          value: b.amount,
-                        ),
-                    ],
-                    format: formatRupiah,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  spacing: 16,
-                  children: [
-                    BreakdownCard(
-                      title: 'Metode bayar',
-                      icons: [for (final m in PaymentMethod.values) m.icon],
-                      items: [
-                        for (final m in PaymentMethod.values)
-                          (
-                            m.label,
-                            formatRupiah(r.byMethod[m] ?? 0),
-                            share(r.byMethod[m] ?? 0),
-                          ),
-                      ],
-                    ),
-                    BreakdownCard(
-                      title: 'Tipe pesanan',
-                      icons: [for (final o in orderTypes) orderTypeIcon(o)],
-                      items: [
-                        for (final o in orderTypes)
-                          (
-                            o,
-                            formatRupiah(r.byOrderType[o] ?? 0),
-                            share(r.byOrderType[o] ?? 0),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+        if (phone) ...[
+          SizedBox(height: 280, child: chart),
+          const SizedBox(height: 16),
+          breakdowns,
+        ] else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                Expanded(flex: 3, child: chart),
+                Expanded(flex: 2, child: breakdowns),
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 16),
         TitledCard(
           title: 'Produk terlaris',
