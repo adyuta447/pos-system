@@ -386,6 +386,26 @@ void main() {
     await old.customStatement(
       'ALTER TABLE transactions DROP COLUMN delivery_fee_charged',
     );
+    await old.customStatement('DROP TABLE price_event_items');
+    await old.customStatement('DROP TABLE price_events');
+    await old.customStatement(
+      'ALTER TABLE transaction_items DROP COLUMN normal_price',
+    );
+    await old.customStatement(
+      'ALTER TABLE store_settings DROP COLUMN show_savings',
+    );
+    await old.customStatement(
+      'ALTER TABLE store_settings DROP COLUMN work_days_per_week',
+    );
+    await old.customStatement(
+      'ALTER TABLE store_settings DROP COLUMN closed_dates',
+    );
+    await old.customStatement(
+      'ALTER TABLE consumables DROP COLUMN included_in_rent',
+    );
+    await old.customStatement(
+      'ALTER TABLE consumables DROP COLUMN monthly_quota',
+    );
     await old.customStatement('PRAGMA user_version = 7');
     await old.close();
 

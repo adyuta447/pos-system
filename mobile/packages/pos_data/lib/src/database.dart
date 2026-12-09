@@ -22,6 +22,8 @@ part 'database.g.dart';
     ProductConsumables,
     WhatsappMessages,
     ActivityLog,
+    PriceEvents,
+    PriceEventItems,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -39,7 +41,7 @@ class PosDatabase extends _$PosDatabase {
       );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
-  static const currentSchemaVersion = 14;
+  static const currentSchemaVersion = 16;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -133,6 +135,31 @@ class PosDatabase extends _$PosDatabase {
         await m.createTable(subcategories);
         await m.createIndex(idxSubcategoriesCategoryId);
         await m.addColumn(products, products.subcategoryId);
+      }
+      if (from < 15) {
+        await m.createTable(priceEvents);
+        await m.createTable(priceEventItems);
+        await m.createIndex(idxPriceEventItemsEventId);
+        await m.addColumn(transactionItems, transactionItems.normalPrice);
+        await m.addColumn(storeSettingsTable, storeSettingsTable.showSavings);
+        // Tabel consumables yang baru dibuat di langkah from < 5 sudah berisi kolom ini.
+        if (from >= 5) {
+          await m.addColumn(consumables, consumables.includedInRent);
+          await m.addColumn(consumables, consumables.monthlyQuota);
+        }
+      }
+      if (from < 16) {
+        await m.addColumn(
+          storeSettingsTable,
+          storeSettingsTable.workDaysPerWeek,
+        );
+        await m.addColumn(storeSettingsTable, storeSettingsTable.closedDates);
+        // Pindahkan hari buka per bulan lama ke hari kerja per minggu terdekat.
+        await customStatement(
+          'UPDATE store_settings SET work_days_per_week = '
+          'CASE WHEN days_open_per_month >= 27 THEN 7 '
+          'WHEN days_open_per_month <= 22 THEN 5 ELSE 6 END',
+        );
       }
     },
     beforeOpen: (_) async {

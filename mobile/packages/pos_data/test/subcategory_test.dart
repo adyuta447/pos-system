@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_data/pos_data.dart';
 
+import 'downgrade.dart';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late PosDatabase db;
@@ -129,9 +131,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 14) {
+          if (raw.select('PRAGMA user_version').first.values.first !=
+              PosDatabase.currentSchemaVersion) {
             return;
           }
+          dropToV14(raw);
           raw.execute('DROP TABLE subcategories');
           raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('PRAGMA user_version = 13');

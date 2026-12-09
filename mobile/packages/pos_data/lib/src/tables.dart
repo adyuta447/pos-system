@@ -37,7 +37,13 @@ class StoreSettingsTable extends Table with SyncColumns {
 
   /// Sen per kWh (Rp1.444,70 = 144470).
   IntColumn get plnTariffSen => integer().withDefault(const Constant(144470))();
+
+  /// Dipakai v5-v15; sekarang tidak dibaca (diganti [workDaysPerWeek] dan [closedDates]).
   IntColumn get daysOpenPerMonth => integer().withDefault(const Constant(26))();
+  IntColumn get workDaysPerWeek => integer().withDefault(const Constant(6))();
+
+  /// Tanggal libur tambahan, satu per baris (yyyy-MM-dd).
+  TextColumn get closedDates => text().withDefault(const Constant(''))();
 
   /// ARGB; null = warna bawaan (hitam).
   IntColumn get brandColor => integer().nullable()();
@@ -50,6 +56,9 @@ class StoreSettingsTable extends Table with SyncColumns {
 
   /// Kurir buatan toko, satu per baris.
   TextColumn get customCouriers => text().withDefault(const Constant(''))();
+
+  /// Cetak baris "Potongan harga" di struk.
+  BoolColumn get showSavings => boolean().withDefault(const Constant(false))();
 }
 
 /// Satu pengguna default di pre-launch; kolom role disiapkan untuk v1.0.
@@ -109,6 +118,11 @@ class Consumables extends Table with SyncColumns {
   IntColumn get warmWatt => integer().withDefault(const Constant(0))();
   IntColumn get warmMinutes => integer().withDefault(const Constant(0))();
   IntColumn get portionsPerCook => integer().nullable()();
+
+  /// Sudah dibayar lewat sewa; [monthlyQuota] = jatah per bulan (null = tanpa batas).
+  BoolColumn get includedInRent =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get monthlyQuota => integer().nullable()();
 }
 
 /// Komponen biaya langsung per porsi (ayam, nasi, kemasan). Diganti utuh setiap simpan.
@@ -193,6 +207,27 @@ class TransactionItems extends Table with SyncColumns {
 
   /// Snapshot HPP saat checkout, seperti [price]. Edit HPP produk tidak mengubah item lama.
   IntColumn get hpp => integer().nullable()();
+
+  /// Snapshot harga normal bila [price] adalah harga event; null = tanpa event.
+  IntColumn get normalPrice => integer().nullable()();
+}
+
+@DataClassName('PriceEventRow')
+class PriceEvents extends Table with SyncColumns {
+  TextColumn get name => text()();
+  DateTimeColumn get startAt => dateTime()();
+
+  /// Null = sampai dikembalikan.
+  DateTimeColumn get endAt => dateTime().nullable()();
+}
+
+/// Diganti utuh setiap simpan.
+@TableIndex(name: 'idx_price_event_items_event_id', columns: {#eventId})
+@DataClassName('PriceEventItemRow')
+class PriceEventItems extends Table with SyncColumns {
+  TextColumn get eventId => text().references(PriceEvents, #id)();
+  TextColumn get productId => text().references(Products, #id)();
+  IntColumn get price => integer()();
 }
 
 @TableIndex(name: 'idx_expenses_business_date', columns: {#businessDate})

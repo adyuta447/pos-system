@@ -171,6 +171,28 @@ abstract interface class CatalogRepository {
   Future<void> saveProductCost(ProductCost cost);
 }
 
+abstract interface class PriceEventRepository {
+  /// Event yang belum dihapus (aktif, terjadwal, dan selesai), terbaru dulu.
+  Stream<List<PriceEventRule>> watch();
+
+  /// [prices] = productId -> harga final; mengganti seluruh daftar menu event.
+  /// Throws [ArgumentError] untuk nama kosong, daftar kosong, harga minus, atau
+  /// [endAt] yang tidak sesudah [startAt]. Returns id.
+  Future<String> save({
+    String? id,
+    required String name,
+    required DateTime startAt,
+    DateTime? endAt,
+    required Map<String, int> prices,
+  });
+
+  /// "Kembalikan ke harga normal": event selesai sekarang, tetap ada di riwayat.
+  Future<void> endNow(String id);
+
+  /// Soft delete.
+  Future<void> delete(String id);
+}
+
 abstract interface class WhatsappRepository {
   /// Dicatat setelah WhatsApp berhasil dibuka (app tidak tahu apakah pesan benar-benar dikirim).
   Future<void> log({
@@ -179,6 +201,14 @@ abstract interface class WhatsappRepository {
     required String message,
     String? transactionId,
     String? receiptNo,
+  });
+
+  /// Tautkan transaksi ke pesan terakhir ke [phone] yang belum punya transaksi (QRIS dikirim
+  /// sebelum lunas), supaya invoicenya bisa dikirim dari riwayat.
+  Future<void> linkReceipt({
+    required String phone,
+    required String transactionId,
+    required String receiptNo,
   });
 
   /// Terbaru dulu.
@@ -265,6 +295,8 @@ ConsumableView _consumable(ConsumableRow r) => ConsumableView(
   warmWatt: r.warmWatt,
   warmMinutes: r.warmMinutes,
   portionsPerCook: r.portionsPerCook,
+  includedInRent: r.includedInRent,
+  monthlyQuota: r.monthlyQuota,
 );
 
 Future<int> _tariff(PosDatabase db) async {
@@ -388,7 +420,11 @@ class LocalSettingsRepository implements SettingsRepository {
       userName: u?.name ?? const StoreSettings().userName,
       userPhotoPath: u?.photoPath,
       plnTariffSen: s.plnTariffSen,
-      daysOpenPerMonth: s.daysOpenPerMonth,
+      workDaysPerWeek: s.workDaysPerWeek,
+      closedDates: [
+        for (final d in s.closedDates.split('\n'))
+          if (DateTime.tryParse(d) case final date?) date,
+      ],
       brandColor: s.brandColor,
       colorScheme: s.colorScheme,
       qrisImagePath: s.qrisImagePath,
@@ -396,15 +432,14 @@ class LocalSettingsRepository implements SettingsRepository {
         for (final c in s.customCouriers.split('\n'))
           if (c.isNotEmpty) c,
       ],
+      showSavings: s.showSavings,
     );
   }
 
   @override
   Future<void> save(StoreSettings s) => db.transaction(() async {
-    if (s.plnTariffSen < 0 ||
-        s.daysOpenPerMonth < 1 ||
-        s.daysOpenPerMonth > 31) {
-      throw ArgumentError('Tarif listrik tidak boleh minus, hari buka 1–31');
+    if (s.plnTariffSen < 0 || s.workDaysPerWeek < 5 || s.workDaysPerWeek > 7) {
+      throw ArgumentError('Tarif listrik tidak boleh minus, hari kerja 5–7');
     }
     final now = DateTime.now();
     final tariffChanged = await _tariff(db) != s.plnTariffSen;
@@ -430,11 +465,17 @@ class LocalSettingsRepository implements SettingsRepository {
             printerAddress: Value(s.printerAddress),
             printerName: Value(s.printerName),
             plnTariffSen: Value(s.plnTariffSen),
-            daysOpenPerMonth: Value(s.daysOpenPerMonth),
+            workDaysPerWeek: Value(s.workDaysPerWeek),
+            closedDates: Value(
+              ({for (final d in s.closedDates) dateOnly(d)}.toList()..sort())
+                  .map((d) => d.toIso8601String().substring(0, 10))
+                  .join('\n'),
+            ),
             brandColor: Value(s.brandColor),
             colorScheme: Value(s.colorScheme),
             qrisImagePath: Value(s.qrisImagePath),
             customCouriers: Value(s.customCouriers.join('\n')),
+            showSavings: Value(s.showSavings),
             updatedAt: Value(now),
           ),
         );
@@ -881,6 +922,7 @@ class LocalCatalogRepository implements CatalogRepository {
       c.warmWatt,
       c.warmMinutes,
       c.portionsPerCook ?? 0,
+      c.monthlyQuota ?? 0,
     ];
     if (numbers.any((v) => v < 0)) {
       throw ArgumentError('Angka tidak boleh minus');
@@ -898,6 +940,8 @@ class LocalCatalogRepository implements CatalogRepository {
     }
     final id = c.id.isEmpty ? newId() : c.id;
     final isYield = c.kind.purchased;
+    // Hanya gas/minyak dan listrik alat yang bisa termasuk sewa.
+    final inRent = c.includedInRent && c.kind != ConsumableKind.ingredient;
     await db
         .into(t)
         .insertOnConflictUpdate(
@@ -913,6 +957,8 @@ class LocalCatalogRepository implements CatalogRepository {
             warmWatt: Value(isYield ? 0 : c.warmWatt),
             warmMinutes: Value(isYield ? 0 : c.warmMinutes),
             portionsPerCook: Value(isYield ? null : c.portionsPerCook),
+            includedInRent: Value(inRent),
+            monthlyQuota: Value(inRent ? c.monthlyQuota : null),
             updatedAt: Value(DateTime.now()),
           ),
         );
@@ -1163,6 +1209,7 @@ class LocalTransactionRepository implements TransactionRepository {
                 qty: item.qty,
                 lineTotal: item.lineTotal,
                 hpp: Value(hpp),
+                normalPrice: Value(item.normalPrice),
               ),
             );
         final updated =
@@ -1203,6 +1250,7 @@ class LocalTransactionRepository implements TransactionRepository {
               price: i.price,
               qty: i.qty,
               hpp: hpps[i.productId],
+              normalPrice: i.normalPrice,
             ),
         ],
         subtotal: totals.subtotal,
@@ -1303,6 +1351,7 @@ class LocalTransactionRepository implements TransactionRepository {
                   price: i.price,
                   qty: i.qty,
                   hpp: i.hpp,
+                  normalPrice: i.normalPrice,
                 ),
             ],
             subtotal: r.subtotal,
@@ -1483,8 +1532,15 @@ class LocalExpenseRepository implements ExpenseRepository {
       throw ArgumentError('Nominal pengeluaran harus lebih dari 0');
     }
     if (qty < 1) throw ArgumentError('Jumlah unit minimal 1');
-    final type = costType ?? defaultCostType(trimmedCategory);
     final link = _clean(consumableId);
+    // Beli barang yang termasuk sewa (di luar jatah) tidak ada di HPP, jadi harus masuk
+    // biaya tetap supaya ikut di laba.
+    final extra =
+        link != null &&
+        ((await _activeConsumables(db))[link]?.includedInRent ?? false);
+    final type = extra
+        ? CostType.fixed
+        : costType ?? defaultCostType(trimmedCategory);
 
     final now = DateTime.now();
     final businessDate = _dateKey(date);
@@ -1665,7 +1721,15 @@ class LocalBepRepository implements BepRepository {
     return buildBepReport(
       start: start,
       end: end,
-      daysOpen: settings?.daysOpenPerMonth ?? defaultDaysOpenPerMonth,
+      daysOpen: openDaysBetween(
+        start,
+        end,
+        workDaysPerWeek: settings?.workDaysPerWeek ?? defaultWorkDaysPerWeek,
+        closed: [
+          for (final d in settings?.closedDates.split('\n') ?? const <String>[])
+            if (DateTime.tryParse(d) case final date?) date,
+        ],
+      ),
       tariffSenPerKwh: settings?.plnTariffSen ?? defaultPlnTariffSen,
       products: [
         for (final p in productRows)
@@ -1762,6 +1826,36 @@ class LocalWhatsappRepository implements WhatsappRepository {
       );
 
   @override
+  Future<void> linkReceipt({
+    required String phone,
+    required String transactionId,
+    required String receiptNo,
+  }) async {
+    final last =
+        await (db.select(db.whatsappMessages)
+              ..where(
+                (t) =>
+                    t.phone.equals(phone) &
+                    t.kind.equals(WhatsappKind.broadcast.dbValue) &
+                    t.receiptNo.isNull() &
+                    t.deletedAt.isNull(),
+              )
+              ..orderBy([(t) => OrderingTerm.desc(t.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (last == null) return;
+    await (db.update(
+      db.whatsappMessages,
+    )..where((t) => t.id.equals(last.id))).write(
+      WhatsappMessagesCompanion(
+        transactionId: Value(transactionId),
+        receiptNo: Value(receiptNo),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  @override
   Stream<List<WhatsappMessageView>> watch() {
     final w = db.whatsappMessages;
     final q = db.select(w)
@@ -1782,4 +1876,134 @@ class LocalWhatsappRepository implements WhatsappRepository {
       ],
     );
   }
+}
+
+class LocalPriceEventRepository implements PriceEventRepository {
+  LocalPriceEventRepository(this.db);
+  final PosDatabase db;
+
+  @override
+  Stream<List<PriceEventRule>> watch() {
+    final e = db.priceEvents;
+    final i = db.priceEventItems;
+    final q =
+        db.select(e).join([
+            leftOuterJoin(i, i.eventId.equalsExp(e.id) & i.deletedAt.isNull()),
+          ])
+          ..where(e.deletedAt.isNull())
+          ..orderBy([OrderingTerm.desc(e.id)]);
+    return q.watch().map((rows) {
+      final events = <String, PriceEventRow>{};
+      final prices = <String, Map<String, int>>{};
+      for (final r in rows) {
+        final event = r.readTable(e);
+        events[event.id] = event;
+        final map = prices[event.id] ??= {};
+        if (r.readTableOrNull(i) case final item?) {
+          map[item.productId] = item.price;
+        }
+      }
+      return [
+        for (final v in events.values)
+          PriceEventRule(
+            id: v.id,
+            name: v.name,
+            startAt: v.startAt,
+            endAt: v.endAt,
+            updatedAt: v.updatedAt,
+            prices: prices[v.id]!,
+          ),
+      ];
+    });
+  }
+
+  @override
+  Future<String> save({
+    String? id,
+    required String name,
+    required DateTime startAt,
+    DateTime? endAt,
+    required Map<String, int> prices,
+  }) => db.transaction(() async {
+    final title = name.trim();
+    if (title.isEmpty) throw ArgumentError('Nama event wajib diisi');
+    if (endAt != null && !endAt.isAfter(startAt)) {
+      throw ArgumentError('Waktu selesai harus sesudah waktu mulai');
+    }
+    if (prices.isEmpty) throw ArgumentError('Pilih minimal satu menu');
+    if (prices.values.any((p) => p < 0)) {
+      throw ArgumentError('Harga tidak boleh minus');
+    }
+    final now = DateTime.now();
+    final key = id ?? newId();
+    await db
+        .into(db.priceEvents)
+        .insertOnConflictUpdate(
+          PriceEventsCompanion.insert(
+            id: key,
+            name: title,
+            startAt: startAt,
+            endAt: Value(endAt),
+            updatedAt: Value(now),
+          ),
+        );
+    await (db.update(
+      db.priceEventItems,
+    )..where((t) => t.eventId.equals(key) & t.deletedAt.isNull())).write(
+      PriceEventItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    for (final MapEntry(key: productId, value: price) in prices.entries) {
+      await db
+          .into(db.priceEventItems)
+          .insert(
+            PriceEventItemsCompanion.insert(
+              id: newId(),
+              eventId: key,
+              productId: productId,
+              price: price,
+            ),
+          );
+    }
+    await _log(
+      db,
+      ActivityEntity.priceEvent,
+      key,
+      id == null ? ActivityAction.created : ActivityAction.updated,
+      title,
+    );
+    return key;
+  });
+
+  @override
+  Future<void> endNow(String id) {
+    final now = DateTime.now();
+    return _write(
+      id,
+      PriceEventsCompanion(endAt: Value(now), updatedAt: Value(now)),
+      ActivityAction.updated,
+    );
+  }
+
+  @override
+  Future<void> delete(String id) {
+    final now = DateTime.now();
+    return _write(
+      id,
+      PriceEventsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+      ActivityAction.deleted,
+    );
+  }
+
+  Future<void> _write(
+    String id,
+    PriceEventsCompanion fields,
+    ActivityAction action,
+  ) => db.transaction(() async {
+    final q = db.select(db.priceEvents)..where((t) => t.id.equals(id));
+    final row = await q.getSingle();
+    await (db.update(
+      db.priceEvents,
+    )..where((t) => t.id.equals(id))).write(fields);
+    await _log(db, ActivityEntity.priceEvent, id, action, row.name);
+  });
 }

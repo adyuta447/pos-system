@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_data/pos_data.dart';
 
+import 'downgrade.dart';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -393,7 +395,12 @@ void main() {
       expect(r.variableCost, 110560);
       final row = r.products.single;
       expect(row.bepUnits, 828);
-      expect(row.bepUnitsPerDay, 32);
+      // Hari buka mengikuti kalender bulan ini (6 hari kerja), bukan angka tetap 26.
+      expect(
+        r.daysOpen,
+        openDaysBetween(DateTime(today.year, today.month), endOfMonth(today)),
+      );
+      expect(row.bepUnitsPerDay, perDay(828, r.daysOpen));
     });
   });
 
@@ -441,9 +448,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 14) {
+          if (raw.select('PRAGMA user_version').first.values.first !=
+              PosDatabase.currentSchemaVersion) {
             return;
           }
+          dropToV14(raw);
           raw.execute('DROP TABLE subcategories');
           raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('ALTER TABLE store_settings DROP COLUMN brand_color');
@@ -481,9 +490,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 14) {
+          if (raw.select('PRAGMA user_version').first.values.first !=
+              PosDatabase.currentSchemaVersion) {
             return;
           }
+          dropToV14(raw);
           raw.execute('DROP TABLE subcategories');
           raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('ALTER TABLE store_settings DROP COLUMN brand_color');
@@ -538,9 +549,11 @@ void main() {
       NativeDatabase(
         file,
         setup: (raw) {
-          if (raw.select('PRAGMA user_version').first.values.first != 14) {
+          if (raw.select('PRAGMA user_version').first.values.first !=
+              PosDatabase.currentSchemaVersion) {
             return;
           }
+          dropToV14(raw);
           raw.execute('DROP TABLE subcategories');
           raw.execute('ALTER TABLE products DROP COLUMN subcategory_id');
           raw.execute('DROP TABLE product_consumables');
@@ -597,7 +610,7 @@ void main() {
     final s = await LocalSettingsRepository(db).get();
     expect(s.storeName, 'Warung');
     expect(s.plnTariffSen, 144470);
-    expect(s.daysOpenPerMonth, 26);
+    expect(s.workDaysPerWeek, 6);
     expect(await LocalCatalogRepository(db).watchConsumables().first, isEmpty);
     await db.close();
   });
