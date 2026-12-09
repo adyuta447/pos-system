@@ -55,6 +55,8 @@ class ReceiptLayout {
       if (trx.deliveryCharge > 0)
         ReceiptLine(row('Ongkir', formatRupiah(trx.deliveryCharge))),
       ReceiptLine(row('TOTAL', formatRupiah(trx.total)), bold: true),
+      if (store.showSavings && trx.savings > 0)
+        ReceiptLine(row('Potongan harga', formatRupiah(trx.savings))),
       ReceiptLine(row(trx.method.label, formatRupiah(trx.received))),
       if (trx.method == PaymentMethod.cash)
         ReceiptLine(row('Kembalian', formatRupiah(trx.change))),
@@ -122,6 +124,8 @@ class ReceiptLayout {
       if (taxLabel != null) '$taxLabel: ${formatRupiah(trx.taxAmount)}',
       if (trx.deliveryCharge > 0) 'Ongkir: ${formatRupiah(trx.deliveryCharge)}',
       '*Total: ${formatRupiah(trx.total)}*',
+      if (store.showSavings && trx.savings > 0)
+        'Potongan harga ${formatRupiah(trx.savings)}',
       '',
       'Bayar ${trx.method.label}: ${formatRupiah(trx.received)}',
       if (trx.method == PaymentMethod.cash)
@@ -136,6 +140,8 @@ class ReceiptLayout {
         productId: '1',
         name: 'Kopi Susu Gula Aren',
         price: 22000,
+        // Supaya preview menampilkan baris potongan bila opsinya dinyalakan.
+        normalPrice: 25000,
         qty: 2,
       ),
       TransactionItemView(

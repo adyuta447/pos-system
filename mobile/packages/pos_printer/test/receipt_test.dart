@@ -91,4 +91,31 @@ void main() {
       expect(bytes.length, greaterThan(200));
     },
   );
+
+  test('potongan harga hanya tercetak bila opsinya nyala dan ada potongan', () {
+    bool has(TransactionView t, StoreSettings s) =>
+        ReceiptLayout.build(trx: t, store: s).any(
+          (l) =>
+              l.text.startsWith('Potongan harga') && l.text.endsWith('Rp6.000'),
+        );
+    final on = store.copyWith(showSavings: true);
+    final trx = ReceiptLayout.sample(on);
+    expect(has(trx, on), isTrue);
+    expect(has(trx, store), isFalse);
+    expect(
+      ReceiptLayout.whatsappText(trx: trx, store: on),
+      contains('Potongan harga Rp6.000'),
+    );
+    // Harga event yang lebih mahal bukan potongan.
+    final up = trx.copyWith(
+      items: [trx.items.first.copyWith(normalPrice: 20000)],
+    );
+    expect(
+      ReceiptLayout.build(
+        trx: up,
+        store: on,
+      ).any((l) => l.text.startsWith('Potongan')),
+      isFalse,
+    );
+  });
 }
