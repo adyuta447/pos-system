@@ -79,6 +79,7 @@ class _RiwayatPageState extends ConsumerState<RiwayatPage> {
       );
     }
     return ListDetailLayout(
+      onCloseDetail: () => setState(() => _selectedId = null),
       header: header,
       list: _TransactionList(
         transactions: trxs,
@@ -253,12 +254,13 @@ class _Detail extends ConsumerWidget {
                         Expanded(
                           child: Text(t.receiptNo, style: PosText.title),
                         ),
-                        IconButton(
-                          tooltip: 'Tutup detail',
-                          onPressed: onClose,
-                          icon: const Icon(LucideIcons.x, size: 20),
-                          color: PosColors.ink,
-                        ),
+                        if (!PosBreakpoints.isPhone(context))
+                          IconButton(
+                            tooltip: 'Tutup detail',
+                            onPressed: onClose,
+                            icon: const Icon(LucideIcons.x, size: 20),
+                            color: PosColors.ink,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 2),

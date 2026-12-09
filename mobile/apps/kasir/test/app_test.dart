@@ -104,19 +104,9 @@ void main() {
     expect(find.text('Kembalian Rp14.000'), findsOneWidget);
     await _tap(t, find.text('Konfirmasi pembayaran'));
     expect(find.text('Pembayaran berhasil'), findsOneWidget);
-    expect(
-      find.textContaining('Pilih printer dulu'),
-      findsOneWidget,
-    ); // gagal cetak tidak membatalkan
-    // Alternatif struk lewat WhatsApp; nomor toko belum diisi di data uji.
-    await _tap(t, find.text('Kirim struk ke WhatsApp'));
-    expect(find.text('Nomor WhatsApp pelanggan'), findsOneWidget);
-    await _tap(t, find.text('Kirim'));
-    expect(find.textContaining('Nomor toko belum diatur'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField), '123');
-    await _tap(t, find.text('Kirim'));
-    expect(find.textContaining('Nomornya belum pas'), findsOneWidget);
-    await _tap(t, find.text('Batal'));
+    // Tunai tanpa printer: tidak ada dialog gagal cetak dan tidak ada tawaran WhatsApp.
+    expect(find.text('Struk gagal dicetak'), findsNothing);
+    expect(find.text('Kirim struk ke WhatsApp'), findsNothing);
 
     await _tap(t, find.text('Transaksi baru'));
     expect(find.text('Stok 3'), findsOneWidget);
@@ -128,9 +118,14 @@ void main() {
     await _tap(t, find.text('Riwayat'));
     expect(find.text('Rp36.000'), findsWidgets);
     await _tap(t, find.textContaining('INV-')); // buka detail
-    // Kirim WhatsApp dari detail riwayat memakai dialog yang sama.
+    // Kirim WhatsApp dari detail riwayat; nomor toko belum diisi di data uji.
     await _tap(t, find.text('Kirim struk ke WhatsApp'));
     expect(find.text('Nomor WhatsApp pelanggan'), findsOneWidget);
+    await _tap(t, find.text('Kirim'));
+    expect(find.textContaining('Nomor toko belum diatur'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), '123');
+    await _tap(t, find.text('Kirim'));
+    expect(find.textContaining('Nomornya belum pas'), findsOneWidget);
     await _tap(t, find.text('Batal'));
     await _tap(t, find.text('Void'));
     await t.enterText(find.byType(TextFormField), 'Salah input');

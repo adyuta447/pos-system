@@ -8,6 +8,10 @@ import 'package:pos_data/pos_data.dart';
 String _key(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// [manual]: sewa, listrik, gas, dll. dicatat sendiri-sendiri.
+/// [sewaTermasuk]: satu sewa lapak sudah mencakup listrik dan gas (berkuota).
+enum DemoScheme { manual, sewaTermasuk }
+
 /// Data contoh satu bulan warung nasi (tgl 1 s.d. kemarin bulan ini) untuk mencoba BEP:
 /// produk + resep, ~70 transaksi/hari, belanja bahan harian sesuai stok, gaji harian, biaya tetap.
 /// Hanya untuk debug: menambah data, tidak menghapus apa pun. Atomik: gagal = tidak ada yang tersimpan.
@@ -16,6 +20,7 @@ Future<int> seedDemoMonth(
   PosDatabase db, {
   DateTime? today,
   int seed = 42,
+  DemoScheme scheme = DemoScheme.manual,
 }) async {
   final exists = await db
       .customSelect(
@@ -28,14 +33,20 @@ Future<int> seedDemoMonth(
     );
   }
   return db.transaction(() async {
-    final n = await _seed(db, today, seed);
+    final n = await _seed(db, today, seed, scheme);
     // Data contoh bukan aktivitas pengguna: jangan jadi notifikasi.
     await LocalActivityRepository(db).clearAll();
     return n;
   });
 }
 
-Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
+Future<int> _seed(
+  PosDatabase db,
+  DateTime? today,
+  int seed,
+  DemoScheme scheme,
+) async {
+  final inRent = scheme == DemoScheme.sewaTermasuk;
   final catalog = LocalCatalogRepository(db);
   final trx = LocalTransactionRepository(db);
   final expense = LocalExpenseRepository(db);
@@ -128,13 +139,15 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
     ),
   );
   final gas = await c(
-    const ConsumableView(
+    ConsumableView(
       id: '',
       name: 'Gas 5kg',
       kind: ConsumableKind.yieldBased,
       unitLabel: 'tabung',
       lastPrice: 87800,
       portionsPerUnit: 250,
+      includedInRent: inRent,
+      monthlyQuota: inRent ? 10 : null, // tabung
     ),
   );
   final minyak = await c(
@@ -148,7 +161,7 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
     ),
   );
   final rice = await c(
-    const ConsumableView(
+    ConsumableView(
       id: '',
       name: 'Rice cooker',
       kind: ConsumableKind.appliance,
@@ -157,6 +170,8 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
       warmWatt: 40,
       warmMinutes: 240,
       portionsPerCook: 20,
+      includedInRent: inRent,
+      monthlyQuota: inRent ? 40 : null, // kWh
     ),
   );
 
@@ -260,7 +275,7 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
     teh: (25, 9000),
     gula: (1000, 18000),
     jeruk: (10, 22000),
-    gas: (250, 87800),
+    if (!inRent) gas: (250, 87800),
     minyak: (120, 36000),
   };
   final names = {
@@ -420,11 +435,14 @@ Future<int> _seed(PosDatabase db, DateTime? today, int seed) async {
 
   // --- Biaya tetap bulanan.
   final fixed = [
-    ('Sewa', 'Sewa tempat', 1500000, 0),
+    if (inRent)
+      ('Sewa', 'Sewa lapak (termasuk listrik & gas)', 2500000, 0)
+    else
+      ('Sewa', 'Sewa tempat', 1500000, 0),
     ('Operasional', 'Satpam', 200000, days.length - 1),
     ('Operasional', 'Internet', 250000, 4),
     ('Operasional', 'Air PDAM', 90000, 9),
-    ('Operasional', 'Listrik PLN', 450000, 9),
+    if (!inRent) ('Operasional', 'Listrik PLN', 450000, 9),
   ];
   for (final (cat, item, amount, d) in fixed) {
     await spend(

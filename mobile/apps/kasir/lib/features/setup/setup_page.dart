@@ -141,7 +141,8 @@ class _SetupPageState extends ConsumerState<SetupPage> {
     final last = _step == _steps.length - 1;
 
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      // HP: tombol Lanjut harus tetap di atas keyboard.
+      resizeToAvoidBottomInset: PosBreakpoints.isPhone(context),
       body: SafeArea(
         child: SplitLayout(
           header: PageHeader(

@@ -39,7 +39,11 @@ class ReceiptPrinter {
 
   /// Tanya nomor pelanggan (kosong = nomor toko), lalu buka WhatsApp dengan isi struk.
   /// Kiriman ke nomor pelanggan dicatat di halaman WhatsApp; ke nomor toko sendiri tidak.
-  Future<void> sendWhatsapp(TransactionView trx, {bool copy = false}) async {
+  Future<void> sendWhatsapp(
+    TransactionView trx, {
+    bool copy = false,
+    String? phone,
+  }) async {
     final store = await ref.read(settingsRepositoryProvider).get();
     final context = rootNavigatorKey.currentContext;
     if (context == null || !context.mounted) return;
@@ -48,7 +52,9 @@ class ReceiptPrinter {
       context: context,
       builder: (_) => WhatsappReceiptDialog(
         storePhone: store.phone,
-        qrisAvailable: qris != null,
+        initialPhone: phone,
+        // Struk transaksi QRIS sudah lunas: jangan lampirkan QR bayar lagi.
+        qrisAvailable: qris != null && trx.method != PaymentMethod.qrisManual,
       ),
     );
     if (target == null) return;
@@ -88,16 +94,19 @@ class ReceiptPrinter {
     }
   }
 
-  /// [trx] diisi untuk struk transaksi (tes cetak tidak): dialog gagal lalu menawarkan kirim
-  /// lewat WhatsApp.
+  /// [trx] diisi untuk struk transaksi (tes cetak tidak): untuk QRIS, dialog gagal menawarkan
+  /// kirim lewat WhatsApp. Tunai tanpa printer terpasang selesai tanpa dialog.
   Future<bool> _send(
     StoreSettings store,
     List<ReceiptLine> lines, {
     TransactionView? trx,
     bool copy = false,
   }) async {
+    final cash = trx?.method == PaymentMethod.cash;
     try {
       final address = store.printerAddress;
+      // Toko tanpa printer: checkout tunai tidak perlu diganggu. Cetak ulang tetap memberi tahu.
+      if (address == null && cash && !copy) return false;
       if (address == null) {
         throw const PrinterException('Pilih printer dulu di Pengaturan');
       }
@@ -122,7 +131,7 @@ class ReceiptPrinter {
             body: Text(
               '${e is PrinterException ? e.message : e}.\nTenang, transaksinya tetap tersimpan.',
             ),
-            extraAction: trx == null
+            extraAction: trx == null || cash
                 ? null
                 : PosButton.secondary(
                     label: 'Kirim struk ke WhatsApp',

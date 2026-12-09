@@ -6,7 +6,14 @@ import '../../app/providers.dart';
 final cartProvider = NotifierProvider<CartController, Cart>(CartController.new);
 
 class CartController extends Notifier<Cart> {
-  void add(ProductView p) {
+  Map<String, EventPrice> _activePrices() => eventPricesAt(
+    ref.read(priceEventsProvider).value ?? const [],
+    ref.read(clockProvider)(),
+  );
+
+  void add(ProductView product) {
+    // Harga dihitung ulang saat diketuk: layar bisa saja dibuka sejak sebelum event selesai.
+    final p = withEventPrice(product, _activePrices());
     if (!p.active || p.soldOut) return;
     final qty = state.qtyOf(p.id);
     if (qty >= p.stock) return;
@@ -18,6 +25,7 @@ class CartController extends Notifier<Cart> {
             productId: p.id,
             name: p.name,
             price: p.price,
+            normalPrice: p.normalPrice,
             qty: 1,
             stock: p.stock,
           ),
@@ -26,6 +34,16 @@ class CartController extends Notifier<Cart> {
     } else {
       setQty(p.id, qty + 1);
     }
+    reprice();
+  }
+
+  /// Hitung ulang harga keranjang menurut jam sekarang. True bila total berubah.
+  bool reprice() {
+    final products = ref.read(productsProvider).value;
+    if (products == null) return false;
+    final before = state.subtotal;
+    _sync(products);
+    return state.subtotal != before;
   }
 
   @override
@@ -36,6 +54,7 @@ class CartController extends Notifier<Cart> {
     ref.listen(productsProvider, (_, next) {
       if (next.value case final products?) _sync(products);
     });
+    ref.listen(priceEventsProvider, (_, _) => reprice());
     return Cart(
       tax: ref.read(settingsProvider).value?.tax ?? const TaxSettings(),
     );
@@ -87,7 +106,8 @@ class CartController extends Notifier<Cart> {
   /// Produk diubah di halaman Produk: perbarui nama, harga, stok; buang yang dihapus atau nonaktif.
   void _sync(List<ProductView> products) {
     if (state.isEmpty) return;
-    final byId = {for (final p in products) p.id: p};
+    final active = _activePrices();
+    final byId = {for (final p in products) p.id: withEventPrice(p, active)};
     state = state.copyWith(
       items: [
         for (final i in state.items)
@@ -95,6 +115,7 @@ class CartController extends Notifier<Cart> {
             i.copyWith(
               name: p.name,
               price: p.price,
+              normalPrice: p.normalPrice,
               stock: p.stock,
               outOfStock: i.qty > p.stock,
             ),

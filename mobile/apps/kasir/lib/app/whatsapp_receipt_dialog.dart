@@ -18,8 +18,10 @@ class WhatsappReceiptDialog extends StatefulWidget {
 
   /// Gambar QRIS toko sudah dipasang: tampilkan pilihan melampirkannya.
   final bool qrisAvailable;
+  final String? initialPhone;
   const WhatsappReceiptDialog({
     super.key,
+    this.initialPhone,
     required this.storePhone,
     this.title = 'Kirim struk ke WhatsApp',
     this.qrisAvailable = false,
@@ -31,7 +33,7 @@ class WhatsappReceiptDialog extends StatefulWidget {
 
 class _WhatsappReceiptDialogState extends State<WhatsappReceiptDialog> {
   final _form = GlobalKey<FormState>();
-  final _phone = TextEditingController();
+  late final _phone = TextEditingController(text: widget.initialPhone);
   var _withQris = true;
 
   @override
