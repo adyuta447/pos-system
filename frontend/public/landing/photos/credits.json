@@ -1,0 +1,26 @@
+[
+  {
+    "id": "3",
+    "file": "3.jpg",
+    "author": "Alejandro Escamilla",
+    "source": "https://unsplash.com/photos/Dl6jeyfihLk",
+    "license": "Unsplash License",
+    "placeholder": true
+  },
+  {
+    "id": "431",
+    "file": "431.jpg",
+    "author": "Carli Jean",
+    "source": "https://unsplash.com/photos/UWRqlJcDCXA",
+    "license": "Unsplash License",
+    "placeholder": true
+  },
+  {
+    "id": "395",
+    "file": "395.jpg",
+    "author": "Dogancan Ozturan",
+    "source": "https://unsplash.com/photos/94taEmdowRw",
+    "license": "Unsplash License",
+    "placeholder": true
+  }
+]

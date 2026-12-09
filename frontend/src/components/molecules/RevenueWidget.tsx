@@ -4,7 +4,11 @@ const BARS: [height: number, solid: boolean][] = [
   [30.3, false], [34.7, true], [52, false], [56.3, true], [60.7, false], [65, true], [39, false], [43.3, true],
 ];
 
-const CHANNELS = ["Tunai", "QRIS", "Pemasukan lain"];
+const CHANNELS = [
+  ["Tunai", "Rp1,2 jt"],
+  ["QRIS", "Rp740rb"],
+  ["Pemasukan lain", "Rp160rb"],
+];
 
 /** Kartu ilustrasi "Pendapatan Hari Ini" di section solusi. Dekoratif. */
 export function RevenueWidget() {
@@ -24,10 +28,10 @@ export function RevenueWidget() {
         </div>
       </div>
       <div className="flex flex-col gap-3 rounded-b-[20px] bg-white px-[19px] py-3 text-[12px] leading-[1.5] text-lp-text">
-        {CHANNELS.map((label, i) => (
+        {CHANNELS.map(([label, amount], i) => (
           <div key={label} className={cn("flex items-center justify-between", i < CHANNELS.length - 1 && "border-b border-lp-border pb-2")}>
             <span className="font-medium">{label}</span>
-            <span className="font-mono font-semibold">Rp705rb</span>
+            <span className="font-mono font-semibold">{amount}</span>
           </div>
         ))}
       </div>

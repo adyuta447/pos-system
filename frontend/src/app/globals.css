@@ -59,48 +59,33 @@
   --shadow-pop: 0 10px 28px rgba(17, 17, 16, 0.12), 0 0 0 1px var(--line);
 }
 
-/* Palet landing page dan login: layout dari Figma Imapos, warna memakai token dashboard. */
+/* Palet landing page dan login: layout dari Figma Imapos, warna dari token semantik dashboard
+   (hijau success + amber warning) dicampur netral hangat dashboard. */
 :root {
-  --lp-primary: var(--btn-dark-bottom);
-  --lp-primary-dark: #2b2b29;
-  --lp-primary-darker: #232321;
-  --lp-primary-darkest: var(--ink);
-  --lp-primary-light: var(--bg-sidebar);
-  --lp-secondary: #3a3a37;
-  --lp-secondary-dark: #2f2f2c;
+  --lp-primary: var(--success-ink);
+  --lp-primary-dark: #146140;
+  --lp-primary-darker: #0f4f34;
+  --lp-primary-darkest: #0c3a27;
+  --lp-primary-light: #eef5ef;
+  --lp-secondary: #7a5205;
+  --lp-secondary-dark: #634304;
+  --lp-accent-light: #fcf3e2;
   --lp-text: var(--ink);
   --lp-supporting: var(--ink-2);
   --lp-border: var(--line);
   --lp-grey: var(--bg-muted);
   --lp-shadow-tab: var(--shadow-card), 0 0 4px rgba(17, 17, 16, 0.06);
-  --lp-shadow-pricing: 0 30px 45px rgba(17, 17, 16, 0.12);
-  --lp-shadow-nav: 0 10px 80px rgba(17, 17, 16, 0.08);
+  --lp-shadow-pricing: 0 30px 45px rgba(12, 58, 39, 0.16);
+  --lp-shadow-nav: 0 10px 80px rgba(12, 58, 39, 0.08);
 }
 
-/* Reveal saat scroll. Status tersembunyi hanya berlaku bila pengguna tidak meminta gerakan dikurangi. */
+/* Reveal saat scroll: tersembunyi sampai GSAP mengambil alih (LandingMotion). Tanpa preferensi gerak, tidak pernah disembunyikan. */
 @media (prefers-reduced-motion: no-preference) {
   .reveal:not(.is-visible) {
     opacity: 0;
   }
-  /* `backwards`: gaya animasi hanya berlaku selama animasi, jadi hover/transform kartu tetap bekerja setelahnya. */
-  .reveal.is-visible {
-    animation: lpReveal 1200ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
-  }
   .animate-marquee {
     animation: lpMarquee 40s linear infinite;
-  }
-}
-
-@keyframes lpReveal {
-  from {
-    opacity: 0;
-    translate: 0 40px;
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-    filter: blur(0);
   }
 }
 
@@ -118,6 +103,7 @@
   --color-lp-primary-light: var(--lp-primary-light);
   --color-lp-secondary: var(--lp-secondary);
   --color-lp-secondary-dark: var(--lp-secondary-dark);
+  --color-lp-accent-light: var(--lp-accent-light);
   --color-lp-text: var(--lp-text);
   --color-lp-supporting: var(--lp-supporting);
   --color-lp-border: var(--lp-border);

@@ -2,6 +2,9 @@
 
 export const PRODUCT_NAME = "BAYARIN";
 
+// shortcut: domain produksi diasumsikan dari halo@bayarin.id, ganti bila domain final berbeda.
+export const SITE_URL = "https://bayarin.id";
+
 // Pakai "/#..." supaya tautan tetap jalan dari halaman lain (mis. /login).
 export const LANDING_NAV = [
   { href: "/#solusi", label: "Solusi" },
@@ -13,6 +16,24 @@ export const LANDING_NAV = [
   { href: "/#faq", label: "FAQ" },
   { href: "/demo", label: "Demo" },
 ] as const;
+
+/** Struk contoh di hero. Nomor dan isinya sama dengan baris pertama "Transaksi Terbaru" di hero-dashboard.webp. */
+// Toko dan alamat fiktif (data demo), dicetak seperti struk printer thermal 58 mm.
+export const HERO_STRUK = {
+  store: "Kopi Laris Nusantara",
+  branch: "Cabang Kemang",
+  address: ["Jl. Kemang Raya No. 12A", "Jakarta Selatan 12730"],
+  cashierName: "Rina",
+  number: "INV-261127-0018",
+  date: "27-11-2026",
+  cashier: "Tablet 01",
+  order: "Online",
+  items: [
+    { name: "Kopi Susu Gula Aren", qty: 6, price: 42_000 },
+    { name: "Croissant", qty: 4, price: 45_000 },
+  ],
+  method: "QRIS",
+};
 
 export interface ClientLogo {
   src: string;
@@ -306,6 +327,8 @@ export const SOCIALS: Social[] = [
 export interface SubscriptionStep {
   title: string;
   body: string;
+  illustration: string;
+  alt: string;
 }
 
 /** Alur langganan: lisensi (kode akses) per cabang yang diaktifkan superadmin, lihat halaman Cabang & Lisensi. */
@@ -313,21 +336,31 @@ export const SUBSCRIPTION_STEPS: SubscriptionStep[] = [
   {
     title: "Pilih paket dan daftar",
     body: "Owner memilih paket dan jumlah cabang. Tim kami membuat akun owner, lalu owner menambahkan cabang di dashboard.",
+    illustration: "/landing/illu-signup.svg",
+    alt: "Ilustrasi owner mendaftar akun",
   },
   {
     title: "Bayar langganan per cabang",
     body: "Setiap cabang punya langganan sendiri. Setelah dibayar, cabang berstatus Menunggu Aktivasi.",
+    illustration: "/landing/illu-payment.svg",
+    alt: "Ilustrasi membayar langganan lewat ponsel",
   },
   {
     title: "Superadmin mengaktifkan lisensi",
     body: "Begitu pembayaran dikonfirmasi, superadmin mengaktifkan cabang dan kode akses (license key) cabang itu terbit.",
+    illustration: "/landing/illu-approve.svg",
+    alt: "Ilustrasi admin menyetujui aktivasi cabang",
   },
   {
     title: "Masukkan kode akses di aplikasi kasir",
     body: "Admin cabang memasukkan kode akses di tablet kasir. Hanya cabang dengan kode akses aktif yang bisa memproses transaksi.",
+    illustration: "/landing/illu-tablet.svg",
+    alt: "Ilustrasi memasukkan kode akses di tablet kasir",
   },
   {
     title: "Perpanjang sebelum jatuh tempo",
     body: "Owner diingatkan H-7 dan H-1. Jika tidak diperpanjang, kode akses dinonaktifkan sampai pembayaran berikutnya dikonfirmasi.",
+    illustration: "/landing/illu-calendar.svg",
+    alt: "Ilustrasi menandai tanggal jatuh tempo di kalender",
   },
 ];

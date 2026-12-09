@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { CheckItem } from "@/components/atoms/CheckItem";
-import { PillTabs } from "@/components/molecules/PillTabs";
+import PillTabs from "@/components/molecules/PillTabs";
 import { RevenueWidget } from "@/components/molecules/RevenueWidget";
 import { SectionTitle } from "@/components/molecules/SectionTitle";
 import { SOLUTIONS } from "@/config/landing";
@@ -15,7 +15,7 @@ export function SolutionSection() {
 
   return (
     <section id="solusi" className="scroll-mt-28 bg-white px-4 py-16 md:px-16 md:py-20">
-      <SectionTitle tag="Solusi" title="Pas untuk Setiap Skala Usaha">
+      <SectionTitle title="Pas untuk Setiap Skala Usaha">
         Dari satu warung sampai beberapa cabang, setiap peran mendapat alat yang sesuai dengan tugasnya: kasir, admin
         cabang, dan owner.
       </SectionTitle>
@@ -33,7 +33,7 @@ export function SolutionSection() {
             <div className="flex flex-col gap-4">
               <p className="text-[16px] font-medium leading-[1.5] tracking-[-0.01em]">{solution.eyebrow}</p>
               <div className="flex flex-col gap-6">
-                <h3 className="text-[32px] font-medium tracking-[-0.01em] lg:text-[40px]">{solution.title}</h3>
+                <h3 className="text-[32px] font-semibold tracking-[-0.01em] lg:text-[40px]">{solution.title}</h3>
                 <p className="text-[18px] leading-[1.5] text-lp-supporting">{solution.body}</p>
               </div>
             </div>
@@ -51,7 +51,7 @@ export function SolutionSection() {
                 alt="Suasana usaha kuliner"
                 width={774}
                 height={1161}
-                className="absolute left-0 top-[-50.46%] h-[163.18%] w-[107.44%] max-w-none object-cover grayscale-[35%] transition-transform duration-700 group-hover:scale-105"
+                className="absolute left-0 top-[-50.46%] h-[163.18%] w-[107.44%] max-w-none object-cover transition-transform duration-700 group-hover:scale-105"
               />
             </div>
             <div className="absolute bottom-4 left-4 transition-transform duration-500 group-hover:-translate-y-2 sm:bottom-auto sm:left-0 sm:top-[367px]">

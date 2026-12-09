@@ -7,7 +7,7 @@ const CARD = "reveal overflow-hidden rounded-[32px] transition-transform duratio
 export function ServicesSection() {
   return (
     <section id="layanan" className="scroll-mt-28 bg-white px-4 py-16 md:px-16 md:py-20">
-      <SectionTitle tag="Layanan" title="Satu Data untuk Kasir, Admin, dan Owner">
+      <SectionTitle title="Satu Data untuk Kasir, Admin, dan Owner">
         Transaksi di meja kasir langsung tercatat, dipakai admin cabang untuk stok dan laporan, lalu dibaca owner di
         dashboard.
       </SectionTitle>
@@ -16,7 +16,7 @@ export function ServicesSection() {
         <div className="flex flex-col gap-4">
           <article className={`${CARD} flex min-h-[370px] flex-col bg-lp-secondary sm:flex-row`}>
             <div className="flex flex-col justify-center gap-6 p-6 text-white sm:w-[328px] sm:shrink-0">
-              <h3 className="text-[32px] font-medium tracking-[-0.01em] lg:text-[40px]">Transaksi Tunai &amp; QRIS</h3>
+              <h3 className="text-[32px] font-semibold tracking-[-0.01em] lg:text-[40px]">Transaksi Tunai &amp; QRIS</h3>
               <p className="text-[16px] leading-[1.5] tracking-[-0.01em] text-white/80">
                 Setiap struk dari kasir tercatat lengkap dengan cabang, item, metode bayar, dan statusnya.
               </p>
@@ -29,7 +29,7 @@ export function ServicesSection() {
           <article style={revealDelay(1)} className={`${CARD} flex flex-col gap-6 bg-lp-grey p-6`}>
             <Image unoptimized src="/landing/shot-products-table.webp" alt="" width={1200} height={300} className="h-auto w-full rounded-2xl border border-line-subtle" />
             <div className="flex flex-col gap-2">
-              <h3 className="text-[24px] font-medium tracking-[-0.01em] text-lp-text">Produk &amp; Stok</h3>
+              <h3 className="text-[24px] font-semibold tracking-[-0.01em] text-lp-text">Produk &amp; Stok</h3>
               <p className="text-[16px] leading-[1.5] tracking-[-0.01em] text-lp-supporting">
                 Kelola produk, harga, dan stok. Produk yang menipis langsung ditandai.
               </p>
@@ -39,7 +39,7 @@ export function ServicesSection() {
 
         <article style={revealDelay(2)} className={`${CARD} flex flex-col bg-lp-primary-dark`}>
           <div className="flex flex-col gap-6 p-8 text-white md:p-12">
-            <h3 className="text-[32px] font-medium tracking-[-0.01em] lg:text-[40px]">Laporan Keuangan Lintas Cabang</h3>
+            <h3 className="text-[32px] font-semibold tracking-[-0.01em] lg:text-[40px]">Laporan Keuangan Lintas Cabang</h3>
             <p className="text-[16px] leading-[1.5] tracking-[-0.01em] text-white/80">
               Pemasukan, pengeluaran, selisih bersih, dan sisa tunai di laci untuk setiap cabang, dalam satu laporan yang
               bisa diekspor.
