@@ -23,6 +23,9 @@ class PosFormDialog extends StatefulWidget {
   final bool dirty;
   final bool busy;
 
+  /// HP: dialog biasa dengan X di kanan, bukan halaman penuh (untuk isi pendek).
+  final bool compact;
+
   /// Tetap terlihat di atas tombol aksi saat isi digulir (mis. pratinjau hasil hitung).
   final Widget? footer;
   const PosFormDialog({
@@ -34,6 +37,7 @@ class PosFormDialog extends StatefulWidget {
     this.formKey,
     this.dirty = false,
     this.busy = false,
+    this.compact = false,
     this.footer,
   });
 
@@ -55,75 +59,89 @@ class _PosFormDialogState extends State<PosFormDialog> {
   @override
   Widget build(BuildContext context) {
     final key = widget.formKey;
+    // HP: halaman penuh dengan X di kiri judul; tombol aksi tetap di atas keyboard.
+    final phone = PosBreakpoints.isPhone(context) && !widget.compact;
+    final side = phone ? 16.0 : 28.0;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // Layar pendek (landscape): pratinjau ikut digulir agar isian tidak tinggal sedikit.
-    final short = PosBreakpoints.isShort(context);
+    final short = PosBreakpoints.isShort(context) || (phone && keyboard > 0);
     final footer = widget.footer;
-    return PopScope(
-      canPop: !_dirty && !widget.busy,
-      onPopInvokedWithResult: _onBlocked,
-      child: Dialog(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: widget.maxWidth),
-          // Judul dengan X dan tombol aksi tetap di tempat; hanya isi yang bisa digulir.
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 16, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(widget.title, style: PosText.dialogTitle),
-                    ),
-                    DialogCloseButton(enabled: !widget.busy),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 12, 28, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (key == null)
-                        widget.body
-                      else
-                        Form(
-                          key: key,
-                          onChanged: () {
-                            if (!_touched) setState(() => _touched = true);
-                          },
-                          child: widget.body,
-                        ),
-                      if (short && footer != null) ...[
-                        const SizedBox(height: 16),
-                        footer,
-                      ],
-                    ],
+    final title = Expanded(
+      child: Text(widget.title, style: PosText.dialogTitle),
+    );
+    final close = DialogCloseButton(enabled: !widget.busy);
+    // Judul dengan X dan tombol aksi tetap di tempat; hanya isi yang bisa digulir.
+    final content = Column(
+      mainAxisSize: phone ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: phone
+              ? const EdgeInsets.fromLTRB(4, 8, 16, 0)
+              : const EdgeInsets.fromLTRB(28, 16, 16, 0),
+          child: Row(children: phone ? [close, title] : [title, close]),
+        ),
+        Flexible(
+          fit: phone ? FlexFit.tight : FlexFit.loose,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(side, 12, side, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (key == null)
+                  widget.body
+                else
+                  Form(
+                    key: key,
+                    onChanged: () {
+                      if (!_touched) setState(() => _touched = true);
+                    },
+                    child: widget.body,
                   ),
-                ),
-              ),
-              if (!short && footer != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
-                  child: footer,
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 16, 28, 28),
-                child: Row(
-                  children: [
-                    for (final (i, action) in widget.actions.indexed) ...[
-                      if (i > 0) const SizedBox(width: 12),
-                      Expanded(child: action),
-                    ],
-                  ],
-                ),
-              ),
+                if (short && footer != null) ...[
+                  const SizedBox(height: 16),
+                  footer,
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (!short && footer != null)
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, 8, side, 0),
+            child: footer,
+          ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, 16, side, side),
+          child: Row(
+            children: [
+              for (final (i, action) in widget.actions.indexed) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: action),
+              ],
             ],
           ),
         ),
-      ),
+      ],
+    );
+    return PopScope(
+      canPop: !_dirty && !widget.busy,
+      onPopInvokedWithResult: _onBlocked,
+      child: phone
+          ? Dialog.fullscreen(
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: content,
+                ),
+              ),
+            )
+          : Dialog(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: widget.maxWidth),
+                child: content,
+              ),
+            ),
     );
   }
 }

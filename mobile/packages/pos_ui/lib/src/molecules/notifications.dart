@@ -96,6 +96,7 @@ Future<void> showNotifications(
     context: context,
     builder: (d) => PosFormDialog(
       title: 'Notifikasi',
+      compact: true,
       body: DataTableCard(
         shrinkWrap: true,
         showHeader: false,

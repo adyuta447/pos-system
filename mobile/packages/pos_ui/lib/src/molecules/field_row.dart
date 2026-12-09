@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/pos_breakpoints.dart';
+
 /// Beberapa kolom isian berdampingan dengan lebar sama dan jarak 12. Sejajar di atas, jadi pesan
 /// error atau teks bantuan di satu kolom tidak menggeser kolom lain.
 ///
@@ -12,8 +14,12 @@ class FieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, box) {
-      final stack = box.maxWidth < minColumnWidth * children.length + 12;
+    builder: (context, box) {
+      // HP: dua kolom isian terlalu sempit; baris isian + tombol tetap berdampingan.
+      final stack =
+          (PosBreakpoints.isPhone(context) &&
+              children.every((c) => c is Expanded)) ||
+          box.maxWidth < minColumnWidth * children.length + 12;
       if (!stack) {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,

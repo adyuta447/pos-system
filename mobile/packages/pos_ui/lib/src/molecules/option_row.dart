@@ -12,6 +12,7 @@ class OptionRow extends StatelessWidget {
     super.key,
     required this.label,
     this.caption,
+    this.subtitle,
     required this.checked,
     required this.onChanged,
     this.trailing,
@@ -19,6 +20,9 @@ class OptionRow extends StatelessWidget {
   });
   final String label;
   final String? caption;
+
+  /// Keterangan bergaya khusus (mis. harga coret), di bawah [caption].
+  final Widget? subtitle;
   final bool checked;
   final ValueChanged<bool> onChanged;
   final Widget? trailing;
@@ -56,6 +60,7 @@ class OptionRow extends StatelessWidget {
                         ),
                         if (caption != null)
                           Text(caption!, style: PosText.caption),
+                        ?subtitle,
                       ],
                     ),
                   ),

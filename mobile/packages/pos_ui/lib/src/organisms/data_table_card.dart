@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/pos_breakpoints.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_text.dart';
 
@@ -58,9 +59,110 @@ class DataTableCard extends StatelessWidget {
     return keep;
   }
 
+  /// HP: satu kartu per baris. Judul = kolom lebar-bebas pertama, nilai utama (kolom rata
+  /// kanan) di kanannya, kolom lain di bawahnya; kolom opsional disembunyikan.
+  Widget _cards() {
+    if (rowCount == 0 && empty != null) return empty!;
+    final first = columns.first;
+    // Kolom centang tanpa judul tetap di kiri kartu.
+    final lead =
+        (first.label.isEmpty || first.label == '#') && (first.width ?? 49) <= 48
+        ? 0
+        : null;
+    final shown = [
+      for (var i = 0; i < columns.length; i++)
+        if (i != lead && !columns[i].optional) i,
+    ];
+    final title = shown.firstWhere(
+      (i) => columns[i].width == null,
+      orElse: () => shown.first,
+    );
+    final main = shown
+        .where(
+          (i) =>
+              i != title && columns[i].alignEnd && columns[i].label != 'Aksi',
+        )
+        .firstOrNull;
+    final rest = [
+      for (final i in shown)
+        if (i != title && i != main) i,
+    ];
+    return ListView.separated(
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      itemCount: rowCount,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        final row = rowBuilder(i);
+        return Material(
+          color: row.selected ? PosColors.rowSelected : PosColors.row,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: row.onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: DefaultTextStyle.merge(
+                style: PosText.body,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    if (lead != null) row.cells[lead],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 6,
+                        children: [
+                          Row(
+                            spacing: 12,
+                            children: [
+                              Expanded(child: row.cells[title]),
+                              if (main != null) row.cells[main],
+                            ],
+                          ),
+                          if (rest.isNotEmpty)
+                            Wrap(
+                              spacing: 28,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.start,
+                              children: [
+                                for (final k in rest)
+                                  // Label di atas nilai: rata kiri, tinggi nilai (mis. tanggal + jam) tidak menggeser label.
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 2,
+                                    children: [
+                                      if (columns[k].label.isNotEmpty &&
+                                          columns[k].label != 'Aksi')
+                                        Text(
+                                          columns[k].label,
+                                          style: PosText.caption,
+                                        ),
+                                      IntrinsicWidth(child: row.cells[k]),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      if (PosBreakpoints.isPhone(context)) return _cards();
       final scale = fontScale(context);
       final keep = _visible(box.maxWidth, scale);
       final need = _need(keep.map((i) => columns[i]), scale);
