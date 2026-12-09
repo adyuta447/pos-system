@@ -2,28 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:pos_core/pos_core.dart';
 
 const _days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
 
 /// "Sabtu, 21 Nov 2026"
 String formatDate(DateTime d) =>
-    '${_days[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
+    '${_days[d.weekday - 1]}, ${d.day} ${shortMonthNames[d.month - 1]} ${d.year}';
 
 /// "21 Nov 2026"
 String formatShortDate(DateTime d) =>
-    '${d.day} ${_months[d.month - 1]} ${d.year}';
+    '${d.day} ${shortMonthNames[d.month - 1]} ${d.year}';
 
 /// "Minggu 22 Nov 2026 13:05" (riwayat stok dan kolom Diubah, ringkas).
 String formatCompactDateTime(DateTime d) =>

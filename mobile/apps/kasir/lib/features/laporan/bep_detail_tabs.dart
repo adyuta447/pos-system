@@ -365,7 +365,13 @@ BepTabContent biayaVariabelTab(BepReport report) {
             NumText(rpOrDash(act), strong: true),
             NumText(diff == null ? '—' : _signed(diff)),
             // Aktual di atas estimasi = lebih boros dari resep.
-            if (diff == null)
+            if (u.consumable.includedInRent)
+              PosBadge(
+                u.overQuota ? 'Lewat jatah' : 'Sewa',
+                tone: u.overQuota ? PosBadgeTone.warning : PosBadgeTone.neutral,
+                solid: u.overQuota,
+              )
+            else if (diff == null)
               NumText('—')
             // Selisih kecil (di bawah 5% estimasi) masih wajar, bukan boros.
             else if (est != null && diff * 100 > est * 5)

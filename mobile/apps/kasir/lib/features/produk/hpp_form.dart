@@ -215,7 +215,9 @@ class _HppFormState extends ConsumerState<HppForm> {
     final cost = c.costPerPortion(weight: weight ?? 1, tariffSenPerKwh: tariff);
     return OptionRow(
       label: c.name,
-      caption: cost == null
+      caption: c.includedInRent
+          ? 'Termasuk sewa'
+          : cost == null
           ? 'Data belum lengkap'
           : '${formatRupiah(cost)} / porsi',
       checked: weight != null,

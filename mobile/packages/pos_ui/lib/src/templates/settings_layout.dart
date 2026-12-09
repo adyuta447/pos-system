@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../molecules/pos_segmented.dart';
+import '../tokens/pos_breakpoints.dart';
 import 'split_layout.dart';
 
 /// Tab pengaturan di atas form, dan panel preview di kanan.
@@ -39,7 +40,17 @@ class SettingsLayout extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(child: body),
+          Expanded(
+            // HP: isian yang diketik harus bisa digulir ke atas keyboard.
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: PosBreakpoints.isPhone(context)
+                    ? MediaQuery.viewInsetsOf(context).bottom
+                    : 0,
+              ),
+              child: body,
+            ),
+          ),
         ],
       ),
       right: preview,

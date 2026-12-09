@@ -133,11 +133,26 @@ class _CartLine extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Text(
-                '${item.qty} × ${formatRupiah(item.price)}',
-                style: PosText.subtitle,
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: '${item.qty} × ${formatRupiah(item.price)}',
+                    children: [
+                      if (item.normalPrice case final normal?
+                          when normal != item.price) ...[
+                        const TextSpan(text: '  '),
+                        TextSpan(
+                          text: formatRupiah(normal),
+                          style: const TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  style: PosText.subtitle,
+                ),
               ),
-              const Spacer(),
               QtyStepper(qty: item.qty, onMinus: onMinus, onPlus: onPlus),
             ],
           ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/receipt_printer.dart';
 import '../../app/whatsapp_sender.dart';
 import 'cart_controller.dart';
 import 'checkout_controller.dart';
@@ -20,10 +23,22 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   var _method = PaymentMethod.cash;
   var _received = 0;
 
+  /// Nomor yang tadi dikirimi QRIS, dipakai lagi untuk kirim struk.
+  String? _qrisPhone;
+
   /// Keranjang yang sedang dibayar; tetap tampil setelah keranjang dikosongkan oleh checkout.
   Cart? _paid;
 
   Future<void> _confirm() async {
+    // Event selesai/mulai saat halaman ini terbuka: tampilkan total baru dulu, jangan simpan.
+    if (ref.read(cartProvider.notifier).reprice()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Harga berubah. Cek total baru, lalu konfirmasi lagi.'),
+        ),
+      );
+      return;
+    }
     final cart = ref.read(cartProvider);
     if (_method == PaymentMethod.qrisManual &&
         !await _askQrisPaid(cart.total)) {
@@ -39,10 +54,30 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
             _method,
             received: _method == PaymentMethod.cash ? _received : null,
           );
+      if (_qrisPhone case final phone?
+          when trx.method == PaymentMethod.qrisManual) {
+        // Tidak ditunggu: dialog berhasil harus muncul sebelum dialog gagal cetak.
+        unawaited(
+          ref
+              .read(whatsappRepositoryProvider)
+              .linkReceipt(
+                phone: phone,
+                transactionId: trx.id,
+                receiptNo: trx.receiptNo,
+              ),
+        );
+      }
       if (!mounted) return;
       await showPosDialog<void>(
         context: context,
-        builder: (_) => _SuccessDialog(trx: trx),
+        builder: (_) => _SuccessDialog(
+          trx: trx,
+          onSendReceipt: trx.method == PaymentMethod.qrisManual
+              ? () => ref
+                    .read(receiptPrinterProvider)
+                    .sendWhatsapp(trx, phone: _qrisPhone)
+              : null,
+        ),
       );
       if (mounted) context.pop();
     } on OutOfStockException catch (e) {
@@ -105,6 +140,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     final Cart cart = _paid ?? ref.watch(cartProvider);
     final busy = _paid != null;
     final store = ref.watch(settingsProvider).value;
+    // HP: ringkasan tidak tampil, jadi total ditulis di judul.
+    final phone = PosBreakpoints.isPhone(context);
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: SafeArea(
@@ -117,10 +154,12 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               tooltip: 'Kembali ke keranjang',
             ),
             title: 'Pembayaran',
-            subtitle: '${cart.orderType}, ${cart.itemCount} item',
+            subtitle:
+                '${cart.orderType}, ${cart.itemCount} item'
+                '${phone ? ', ${formatRupiah(cart.total)}' : ''}',
           ),
           left: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(phone ? 16 : 24),
             child: PaymentSheet(
               total: cart.total,
               method: _method,
@@ -131,12 +170,15 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               busy: busy,
               onShareQris: store?.qrisImagePath == null
                   ? null
-                  : () => ref
-                        .read(whatsappSenderProvider)
-                        .sendQris(
-                          total: cart.total,
-                          imagePath: store!.qrisImagePath!,
-                        ),
+                  : () async {
+                      final phone = await ref
+                          .read(whatsappSenderProvider)
+                          .sendQris(
+                            total: cart.total,
+                            imagePath: store!.qrisImagePath!,
+                          );
+                      if (phone != null) _qrisPhone = phone;
+                    },
             ),
           ),
           right: _Summary(cart: cart),
@@ -193,8 +235,9 @@ class _Summary extends StatelessWidget {
 }
 
 class _SuccessDialog extends StatelessWidget {
-  const _SuccessDialog({required this.trx});
+  const _SuccessDialog({required this.trx, this.onSendReceipt});
   final TransactionView trx;
+  final VoidCallback? onSendReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +266,14 @@ class _SuccessDialog extends StatelessWidget {
           ],
         ],
       ),
+      extraAction: onSendReceipt == null
+          ? null
+          : PosButton.secondary(
+              label: 'Kirim struk ke WhatsApp',
+              icon: LucideIcons.messageCircle,
+              size: PosButtonSize.md,
+              onPressed: onSendReceipt,
+            ),
       actions: [
         PosButton.primary(
           label: 'Transaksi baru',

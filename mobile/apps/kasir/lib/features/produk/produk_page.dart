@@ -8,6 +8,7 @@ import '../../app/images.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'category_dialog.dart';
+import 'event_harga_page.dart';
 import 'hpp_form.dart';
 import 'product_form.dart';
 import 'stock_dialog.dart';
@@ -130,12 +131,14 @@ class _ProductDetail extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Tutup detail',
-                      onPressed: onClose,
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      color: PosColors.ink,
-                    ),
+                    // HP: tombol kembali di header sudah menutup rincian.
+                    if (!PosBreakpoints.isPhone(context))
+                      IconButton(
+                        tooltip: 'Tutup detail',
+                        onPressed: onClose,
+                        icon: const Icon(LucideIcons.x, size: 20),
+                        color: PosColors.ink,
+                      ),
                   ],
                 ),
               ),
@@ -312,7 +315,15 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
   String? _selectedId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PhoneFab(
+    fab: PermissionGate(
+      permission: Permission.manageProducts,
+      child: PosFab(label: 'Tambah', onPressed: _add),
+    ),
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final products = ref.watch(productsProvider).value ?? const <ProductView>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <CategoryView>[];
@@ -337,33 +348,63 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
     final low = active.where((p) => p.lowStock).length;
     final out = active.where((p) => p.soldOut).length;
 
+    final phone = PosBreakpoints.isPhone(context);
+    void openCategories() => showPosDialog<void>(
+      context: context,
+      builder: (_) => const CategoryDialog(),
+    );
+    void openEvents() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const EventHargaPage()));
     final header = PageHeader(
       title: 'Produk',
       trailing: [
         SearchField(
           hint: 'Cari nama, kategori, SKU…',
-          width: 400,
+          width: PosBreakpoints.isCompact(context) ? 240 : 400,
           onChanged: (v) => setState(() => _query = v),
         ),
-        PermissionGate(
-          permission: Permission.manageProducts,
-          child: HeaderButton(
-            label: 'Kategori',
-            icon: LucideIcons.tags,
-            onPressed: () => showPosDialog<void>(
-              context: context,
-              builder: (_) => const CategoryDialog(),
+        if (phone)
+          _QuickLinks(
+            children: [
+              PermissionGate(
+                permission: Permission.manageProducts,
+                child: HeaderButton(
+                  label: 'Kategori',
+                  icon: LucideIcons.tags,
+                  onPressed: openCategories,
+                ),
+              ),
+              HeaderButton(
+                label: 'Event Harga',
+                icon: LucideIcons.badgePercent,
+                onPressed: openEvents,
+              ),
+            ],
+          )
+        else ...[
+          PermissionGate(
+            permission: Permission.manageProducts,
+            child: HeaderButton(
+              label: 'Kategori',
+              icon: LucideIcons.tags,
+              onPressed: openCategories,
             ),
           ),
-        ),
-        PermissionGate(
-          permission: Permission.manageProducts,
-          child: HeaderButton.primary(
-            label: 'Tambah produk',
-            icon: LucideIcons.plus,
-            onPressed: _add,
+          HeaderButton(
+            label: 'Event Harga',
+            icon: LucideIcons.badgePercent,
+            onPressed: openEvents,
           ),
-        ),
+          PermissionGate(
+            permission: Permission.manageProducts,
+            child: HeaderButton.primary(
+              label: 'Tambah produk',
+              shortLabel: 'Tambah',
+              icon: LucideIcons.plus,
+              onPressed: _add,
+            ),
+          ),
+        ],
       ],
     );
 
@@ -382,6 +423,7 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
       );
     }
     return ListDetailLayout(
+      onCloseDetail: () => setState(() => _selectedId = null),
       header: header,
       list: Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
@@ -524,4 +566,17 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
             .firstOrNull;
     if (created != null && mounted) await showHppForm(context, ref, created);
   }
+}
+
+/// HP: pintasan di bawah kolom cari, sebaris, menggantikan menu titik tiga.
+class _QuickLinks extends StatelessWidget implements HeaderField {
+  const _QuickLinks({required this.children});
+  final List<Widget> children;
+
+  @override
+  bool get fillsWidth => true;
+
+  @override
+  Widget build(BuildContext context) =>
+      Row(spacing: 8, children: [for (final c in children) Flexible(child: c)]);
 }

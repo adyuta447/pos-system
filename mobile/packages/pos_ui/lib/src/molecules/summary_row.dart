@@ -24,19 +24,30 @@ class SummaryRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => Row(
         children: [
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: strong ? PosText.totalLabel : PosText.bodyMuted,
+          if (strong)
+            // Label total sepanjang isinya (maks. separuh baris) supaya tidak patah di layar HP.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PosText.totalLabel,
+              ),
+            )
+          else
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: PosText.bodyMuted,
+              ),
             ),
-          ),
           const SizedBox(width: 12),
           if (strong)
             // Angka total besar: mengecil bila font sistem besar, tidak patah ke baris kedua.
             Expanded(
-              flex: 2,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,

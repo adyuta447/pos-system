@@ -57,6 +57,19 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
       if (c.kind.purchased) c,
   ];
 
+  /// Bahan tertaut sudah termasuk sewa: pembeliannya biaya tetap, tautannya tetap tampil.
+  bool get _inRent =>
+      _purchasable.any((c) => c.id == _consumableId && c.includedInRent);
+
+  /// Tautan bahan menentukan jenis biayanya.
+  void _link(ConsumableView? c) {
+    _consumableId = c?.id;
+    if (c != null) {
+      _costType = c.includedInRent ? CostType.fixed : CostType.variable;
+    }
+    _prefillAmount();
+  }
+
   @override
   Widget build(BuildContext context) {
     final categories = [
@@ -151,8 +164,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                           )
                           .firstOrNull;
                       if (c != null && _costType == CostType.variable) {
-                        _consumableId = c.id;
-                        _prefillAmount();
+                        _link(c);
                       }
                     }),
                   );
@@ -268,7 +280,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
   }
 
   List<Widget> _linkFields() {
-    if (_costType == CostType.fixed) return const [];
+    if (_costType == CostType.fixed && !_inRent) return const [];
     final options = [
       for (final c
           in ref.watch(consumablesProvider).value ?? const <ConsumableView>[])
@@ -300,10 +312,9 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                   DropdownMenuItem(value: c.id, child: Text(c.name)),
               ],
               onChanged: (id) => setState(() {
-                _consumableId = id;
                 final c = options.where((c) => c.id == id).firstOrNull;
                 if (c != null && _item.text.trim().isEmpty) _item.text = c.name;
-                _prefillAmount();
+                _link(c);
               }),
             ),
           ),
@@ -327,6 +338,14 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
             ),
         ],
       ),
+      if (selected?.includedInRent ?? false) ...[
+        const SizedBox(height: 12),
+        AlertBanner(
+          '${selected!.name} sudah termasuk sewa. Catat hanya bila beli di luar '
+          'jatah; dihitung sebagai biaya tetap tambahan.',
+          tone: AlertTone.warning,
+        ),
+      ],
       const SizedBox(height: 16),
     ];
   }
@@ -368,7 +387,9 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
             note: _note.text.trim(),
             costType: _costType,
             // Field yang tersembunyi untuk jenis biaya terpilih tidak ikut tersimpan.
-            consumableId: _costType == CostType.variable ? _consumableId : null,
+            consumableId: _costType == CostType.variable || _inRent
+                ? _consumableId
+                : null,
             qty: int.tryParse(_qty.text) ?? 1,
             isPlnBill: _plnRelevant && _isPln,
           );
@@ -400,7 +421,12 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
   ExpensePaymentSource? _source;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PhoneFab(
+    fab: PosFab(label: 'Tambah biaya', onPressed: () => _openForm()),
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final list = ref.watch(expensesByRangeProvider(_period));
     final expenses = list.value ?? const <ExpenseView>[];
 
@@ -409,11 +435,13 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       subtitle: periodLabel(_period),
       trailing: [
         HeaderButton.pickDate(onPressed: _pickDay),
-        HeaderButton.primary(
-          label: 'Tambah biaya',
-          icon: LucideIcons.plus,
-          onPressed: () => _openForm(),
-        ),
+        if (!PosBreakpoints.isPhone(context))
+          HeaderButton.primary(
+            label: 'Tambah biaya',
+            shortLabel: 'Tambah',
+            icon: LucideIcons.plus,
+            onPressed: () => _openForm(),
+          ),
       ],
     );
 
@@ -469,10 +497,6 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                     StatCard(
                       label: 'Non-tunai',
                       value: formatRupiah(totalNonCash),
-                    ),
-                    StatCard(
-                      label: 'Jumlah catatan',
-                      value: '${visible.length}',
                     ),
                   ],
                 ),
@@ -557,55 +581,73 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     );
   }
 
-  /// Dua baris chip: jenis biaya, lalu sumber kas. Hitungan tiap chip
-  /// mengikuti filter di baris lainnya.
+  /// Dua kelompok chip berjudul (jenis biaya, sumber kas), berdampingan bila muat. Hitungan tiap
+  /// chip mengikuti filter di kelompok lainnya.
   Widget _filters(List<ExpenseView> expenses) {
-    Widget row<T>({
+    Widget group<T>({
+      required String title,
       required List<T?> values,
       required String Function(T?) label,
       required T? current,
       required int Function(T?) count,
       required ValueChanged<T?> onPick,
-    }) => Align(
+    }) {
+      final chips = [
+        for (final v in values)
+          CategoryChip(
+            label: label(v),
+            count: count(v),
+            selected: v == current,
+            onTap: () => onPick(v),
+          ),
+      ];
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Text(title, style: PosText.caption),
+          // HP: satu baris yang digeser, tidak membungkus.
+          PosBreakpoints.isPhone(context)
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(spacing: 8, children: chips),
+                )
+              : Wrap(spacing: 8, runSpacing: 8, children: chips),
+        ],
+      );
+    }
+
+    return Align(
       alignment: Alignment.centerLeft,
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: 32,
+        runSpacing: 12,
         children: [
-          for (final v in values)
-            CategoryChip(
-              label: label(v),
-              count: count(v),
-              selected: v == current,
-              onTap: () => onPick(v),
-            ),
+          group<CostType>(
+            title: 'Filter jenis',
+            values: const [null, CostType.fixed, CostType.variable],
+            label: (t) => t?.label ?? 'Semua',
+            current: _costType,
+            count: (t) =>
+                filterExpenses(expenses, costType: t, source: _source).length,
+            onPick: (t) => setState(() => _costType = t),
+          ),
+          group<ExpensePaymentSource>(
+            title: 'Filter sumber kas',
+            values: const [
+              null,
+              ExpensePaymentSource.cash,
+              ExpensePaymentSource.nonCash,
+            ],
+            label: (s) => s?.label ?? 'Semua',
+            current: _source,
+            count: (s) =>
+                filterExpenses(expenses, costType: _costType, source: s).length,
+            onPick: (s) => setState(() => _source = s),
+          ),
         ],
       ),
-    );
-    return Column(
-      children: [
-        row<CostType>(
-          values: const [null, CostType.fixed, CostType.variable],
-          label: (t) => t?.label ?? 'Semua',
-          current: _costType,
-          count: (t) =>
-              filterExpenses(expenses, costType: t, source: _source).length,
-          onPick: (t) => setState(() => _costType = t),
-        ),
-        const SizedBox(height: 12),
-        row<ExpensePaymentSource>(
-          values: const [
-            null,
-            ExpensePaymentSource.cash,
-            ExpensePaymentSource.nonCash,
-          ],
-          label: (s) => s?.label ?? 'Semua',
-          current: _source,
-          count: (s) =>
-              filterExpenses(expenses, costType: _costType, source: s).length,
-          onPick: (s) => setState(() => _source = s),
-        ),
-      ],
     );
   }
 

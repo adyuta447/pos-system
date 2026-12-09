@@ -30,6 +30,17 @@ class _FakeSender extends WhatsappSender {
     String? imagePath,
   }) async {
     sent.add((phone, imagePath, message));
+    if (log) {
+      await ref
+          .read(whatsappRepositoryProvider)
+          .log(
+            phone: phone,
+            kind: kind,
+            message: message,
+            transactionId: transactionId,
+            receiptNo: receiptNo,
+          );
+    }
     return true;
   }
 }
@@ -131,6 +142,22 @@ void main() {
     expect(sender.sent.single.$1, '6281234567890');
     expect(sender.sent.single.$2, image.path);
     expect(sender.sent.single.$3, contains('Rp18.000'));
+    expect(t.takeException(), isNull);
+
+    // Konfirmasi lunas: invoice bisa dikirim dari riwayat WhatsApp, tanpa gambar QRIS.
+    await _tap(t, find.text('Konfirmasi pembayaran'));
+    await _tap(t, find.text('Sudah'));
+    await _tap(t, find.text('Tutup')); // printer belum diatur
+    expect(find.text('Kirim struk ke WhatsApp'), findsOneWidget);
+    await _tap(t, find.text('Transaksi baru'));
+    await _tap(t, find.text('WhatsApp'));
+    await _tap(t, find.text('Kirim invoice'));
+    await _tap(t, find.text('Kirim'));
+    expect(find.text('Kirim invoice'), findsNothing);
+    expect(sender.sent.length, 2);
+    expect(sender.sent.last.$1, '6281234567890');
+    expect(sender.sent.last.$2, isNull);
+    expect(sender.sent.last.$3, contains('Rp18.000'));
     expect(t.takeException(), isNull);
 
     await t.pumpWidget(const SizedBox());

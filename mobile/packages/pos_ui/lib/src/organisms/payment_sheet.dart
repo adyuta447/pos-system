@@ -103,15 +103,16 @@ class _CashInput extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Wrap(
+        Row(
           spacing: 8,
-          runSpacing: 8,
           children: [
             for (final amount in quickCashAmounts)
-              _QuickCash(
-                label: amount == null ? 'Uang pas' : formatRupiah(amount),
-                selected: received == (amount ?? total),
-                onTap: () => onChanged(amount ?? total),
+              Expanded(
+                child: _QuickCash(
+                  label: amount == null ? 'Uang pas' : formatRupiah(amount),
+                  selected: received == (amount ?? total),
+                  onTap: () => onChanged(amount ?? total),
+                ),
               ),
           ],
         ),
@@ -244,13 +245,15 @@ class _QuickCash extends StatelessWidget {
         child: SizedBox(
           height: 48,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Center(
-              widthFactor: 1,
-              child: Text(
-                label,
-                style: PosText.bodyStrong.copyWith(
-                  color: selected ? context.onBrand : PosColors.ink,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: PosText.bodyStrong.copyWith(
+                    color: selected ? context.onBrand : PosColors.ink,
+                  ),
                 ),
               ),
             ),

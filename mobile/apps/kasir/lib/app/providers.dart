@@ -25,6 +25,16 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>(
   (ref) => LocalExpenseRepository(ref.watch(databaseProvider)),
 );
 
+final priceEventRepositoryProvider = Provider<PriceEventRepository>(
+  (ref) => LocalPriceEventRepository(ref.watch(databaseProvider)),
+);
+final priceEventsProvider = StreamProvider<List<PriceEventRule>>(
+  (ref) => ref.watch(priceEventRepositoryProvider).watch(),
+);
+
+/// Jam perangkat; diganti jam palsu di tes.
+final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
 final activityRepositoryProvider = Provider<ActivityRepository>(
   (ref) => LocalActivityRepository(ref.watch(databaseProvider)),
 );

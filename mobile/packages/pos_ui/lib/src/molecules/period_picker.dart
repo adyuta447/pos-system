@@ -123,6 +123,7 @@ class _CalendarDialogState extends State<_CalendarDialog> {
     final days = endOfMonth(_month).day;
     final rows = (lead + days + 6) ~/ 7;
     return PosFormDialog(
+      compact: true,
       title: widget.title,
       maxWidth: 400,
       body: Column(

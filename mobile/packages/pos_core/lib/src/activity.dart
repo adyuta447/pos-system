@@ -4,6 +4,7 @@ enum ActivityEntity {
   category('Kategori'),
   subcategory('Subkategori'),
   consumable('Bahan'),
+  priceEvent('Event harga'),
   expense('Pengeluaran'),
   sale('Transaksi'),
   settings('Pengaturan');

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,13 +15,31 @@ import 'app/router.dart';
 Future<void> main() async {
   final started = DateTime.now();
   WidgetsFlutterBinding.ensureInitialized();
-  // PRD: layar kasir landscape penuh di tablet.
+  // PRD: layar kasir landscape penuh di tablet. HP hanya berdiri (portrait).
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  var size = view.physicalSize / view.devicePixelRatio;
+  if (size.isEmpty) {
+    // Di Android ukuran layar baru terisi setelah main() mulai; tanpa menunggu, HP dikira tablet.
+    final ready = Completer<void>();
+    final dispatcher = view.platformDispatcher;
+    final previous = dispatcher.onMetricsChanged;
+    dispatcher.onMetricsChanged = () {
+      previous?.call();
+      if (!view.physicalSize.isEmpty && !ready.isCompleted) ready.complete();
+    };
+    await ready.future.timeout(const Duration(seconds: 2), onTimeout: () {});
+    dispatcher.onMetricsChanged = previous;
+    size = view.physicalSize / view.devicePixelRatio;
+  }
+  // Ukuran tetap kosong setelah menunggu (mis. di test) dianggap tablet.
+  final phone = !size.isEmpty && size.shortestSide < PosBreakpoints.phone;
   // Pulihkan cadangan yang menunggu dan simpan salinan sebelum migrasi, sebelum DB dibuka.
   await Future.wait([
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]),
+    SystemChrome.setPreferredOrientations(
+      phone
+          ? [DeviceOrientation.portraitUp]
+          : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+    ),
     prepareDatabaseFile(PosDatabase.currentSchemaVersion),
   ]);
   final container = ProviderContainer();

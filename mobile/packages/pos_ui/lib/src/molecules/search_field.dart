@@ -2,8 +2,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import 'page_header.dart';
 
-class SearchField extends StatelessWidget {
+class SearchField extends StatelessWidget implements HeaderField {
   final String hint;
   final ValueChanged<String> onChanged;
   final double width;
@@ -13,6 +14,9 @@ class SearchField extends StatelessWidget {
     required this.onChanged,
     this.width = 260,
   });
+
+  @override
+  bool get fillsWidth => true;
 
   @override
   Widget build(BuildContext context) {

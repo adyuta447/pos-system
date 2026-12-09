@@ -27,7 +27,7 @@ DateSpan presetPeriod(int i) {
   return (from: to.subtract(Duration(days: days - 1)), to: to);
 }
 
-class PeriodFilter extends StatelessWidget {
+class PeriodFilter extends StatelessWidget implements HeaderField {
   final DateSpan period;
   final int preset;
 
@@ -40,19 +40,36 @@ class PeriodFilter extends StatelessWidget {
   });
 
   @override
+  bool get fillsWidth => true;
+
+  @override
   Widget build(BuildContext context) {
+    final presets = HeaderSegmented(
+      width: 420,
+      labels: [for (final p in _presets) p.$1],
+      selected: preset,
+      onChanged: (i) => onChanged(presetPeriod(i), i),
+    );
+    final pick = HeaderButton.pickDate(onPressed: () => _pickDay(context));
+    // HP: tombol ganti tanggal menempel di kanan, hanya pilihan hari yang bisa digeser.
+    if (PosBreakpoints.isPhone(context)) {
+      return Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: presets,
+            ),
+          ),
+          pick,
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
-      children: [
-        HeaderSegmented(
-          width: 420,
-          labels: [for (final p in _presets) p.$1],
-          selected: preset,
-          onChanged: (i) => onChanged(presetPeriod(i), i),
-        ),
-        HeaderButton.pickDate(onPressed: () => _pickDay(context)),
-      ],
+      children: [presets, pick],
     );
   }
 

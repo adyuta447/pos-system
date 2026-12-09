@@ -116,7 +116,8 @@ void _open(
   context.go(switch (entity) {
     ActivityEntity.product ||
     ActivityEntity.category ||
-    ActivityEntity.subcategory => '/produk',
+    ActivityEntity.subcategory ||
+    ActivityEntity.priceEvent => '/produk',
     ActivityEntity.consumable => '/bahan',
     ActivityEntity.expense => '/pengeluaran',
     ActivityEntity.sale => '/riwayat',

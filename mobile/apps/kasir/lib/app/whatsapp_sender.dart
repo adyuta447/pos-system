@@ -81,10 +81,14 @@ class WhatsappSender {
 
   /// Kirim gambar QRIS toko beserta totalnya ke pelanggan: tanya nomornya, lalu buka chat
   /// WhatsApp dengan gambar terlampir. Dicatat di riwayat WhatsApp sebagai pesan.
-  Future<void> sendQris({required int total, required String imagePath}) async {
+  /// Mengembalikan nomor tujuan bila WhatsApp berhasil dibuka, null bila batal atau gagal.
+  Future<String?> sendQris({
+    required int total,
+    required String imagePath,
+  }) async {
     final store = await ref.read(settingsRepositoryProvider).get();
     final context = rootNavigatorKey.currentContext;
-    if (context == null || !context.mounted) return;
+    if (context == null || !context.mounted) return null;
     final target = await showPosDialog<WhatsappTarget>(
       context: context,
       builder: (_) => WhatsappReceiptDialog(
@@ -93,9 +97,9 @@ class WhatsappSender {
         qrisAvailable: false,
       ),
     );
-    if (target == null) return;
+    if (target == null) return null;
     final where = store.storeName.isEmpty ? '' : ' di ${store.storeName}';
-    await open(
+    final opened = await open(
       target.phone,
       'Total belanja$where ${formatRupiah(total)}. Silakan scan QRIS ini dan bayar sesuai total ya. '
       'Terima kasih.',
@@ -103,5 +107,6 @@ class WhatsappSender {
       imagePath: imagePath,
       log: target.phone != normalizeWhatsappNumber(store.phone),
     );
+    return opened ? target.phone : null;
   }
 }

@@ -5,6 +5,7 @@ import 'package:pos_core/pos_core.dart';
 
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
+import '../../app/sale_sound.dart';
 import 'cart_controller.dart';
 
 final checkoutProvider =
@@ -27,6 +28,7 @@ class CheckoutController extends AsyncNotifier<TransactionView?> {
           .checkout(cart, method, received: received);
       ref.read(cartProvider.notifier).clear();
       state = AsyncData(trx);
+      unawaited(ref.read(saleSoundProvider)());
       // UI tidak menunggu printer; gagal cetak tidak membatalkan transaksi.
       unawaited(ref.read(receiptPrinterProvider).printTransaction(trx));
       return trx;

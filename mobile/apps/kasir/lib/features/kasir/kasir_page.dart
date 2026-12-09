@@ -7,13 +7,15 @@ import 'package:pos_ui/pos_ui.dart';
 import '../../app/format.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
-import '../laporan/laporan_bep_page.dart';
 import 'cart_controller.dart';
 import 'delivery_fields.dart';
 
 /// Menghubungkan [CartPanel] ke [cartProvider].
 class ConnectedCartPanel extends ConsumerWidget {
-  const ConnectedCartPanel({super.key});
+  const ConnectedCartPanel({super.key, this.onPaid});
+
+  /// Dipanggil setelah halaman bayar ditutup dengan keranjang sudah kosong.
+  final VoidCallback? onPaid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,7 +84,81 @@ class ConnectedCartPanel extends ConsumerWidget {
             expand: true,
             onPressed: cart.isEmpty || blocked || needsCourier
                 ? null
-                : () => context.push('/bayar'),
+                : () async {
+                    notifier.reprice();
+                    await context.push('/bayar');
+                    if (context.mounted && ref.read(cartProvider).isEmpty) {
+                      onPaid?.call();
+                    }
+                  },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// HP: bar keranjang di bawah grid; keranjang dibuka sebagai lembar setinggi layar.
+class _CartBar extends ConsumerWidget {
+  const _CartBar();
+
+  void _open(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheet) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+      child: SafeArea(
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, right: 12),
+                child: IconButton(
+                  tooltip: 'Tutup keranjang',
+                  onPressed: () => Navigator.pop(sheet),
+                  icon: const Icon(LucideIcons.x),
+                  color: PosColors.ink,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ConnectedCartPanel(onPaid: () => Navigator.pop(sheet)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    if (cart.isEmpty) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Text(
+                  '${cart.itemCount} item · ${formatRupiah(cart.total)}',
+                  style: PosText.bodyStrong,
+                ),
+              ),
+              PosButton.secondary(
+                label: 'Lihat keranjang',
+                icon: LucideIcons.shoppingCart,
+                size: PosButtonSize.md,
+                onPressed: () => _open(context),
+              ),
+            ],
           ),
         ),
       ],
@@ -121,7 +197,14 @@ class _Catalog extends ConsumerWidget {
             .toList();
     final allSubs =
         ref.watch(subcategoriesProvider).value ?? const <SubcategoryView>[];
-    final sellable = sellableProducts(all, categories, allSubs);
+    final prices = eventPricesAt(
+      ref.watch(priceEventsProvider).value ?? const [],
+      ref.read(clockProvider)(),
+    );
+    final sellable = [
+      for (final p in sellableProducts(all, categories, allSubs))
+        withEventPrice(p, prices),
+    ];
     final current = categories.where((c) => c.id == categoryId).firstOrNull;
     final subs = activeSubcategoriesOf(current?.id, allSubs);
     final subCurrent = subs.where((s) => s.id == subcategoryId).firstOrNull;
@@ -132,8 +215,11 @@ class _Catalog extends ConsumerWidget {
       query: query,
     );
 
+    final phone = PosBreakpoints.isPhone(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      padding: phone
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 0)
+          : const EdgeInsets.fromLTRB(24, 20, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -155,7 +241,7 @@ class _Catalog extends ConsumerWidget {
               onSelected: onSubcategory,
             ),
           ],
-          const SizedBox(height: 20),
+          SizedBox(height: phone ? 12 : 20),
           Row(
             children: [
               Text(
@@ -213,7 +299,6 @@ class _KasirHeader extends ConsumerWidget {
       title: s.storeName.isEmpty ? 'Kasir' : s.storeName,
       subtitle: formatDate(DateTime.now()),
       trailing: [
-        DailyBepCard(onTap: () => context.go('/laporan-bep')),
         SearchField(hint: 'Cari produk atau SKU…', onChanged: onSearch),
       ],
     );
@@ -227,18 +312,26 @@ class _KasirPageState extends ConsumerState<KasirPage> {
 
   @override
   Widget build(BuildContext context) {
+    final catalog = _Catalog(
+      categoryId: _categoryId,
+      subcategoryId: _subcategoryId,
+      query: _query,
+      onCategory: (id) => setState(() {
+        _categoryId = id;
+        _subcategoryId = null;
+      }),
+      onSubcategory: (id) => setState(() => _subcategoryId = id),
+    );
     return SplitLayout(
       header: _KasirHeader(onSearch: (v) => setState(() => _query = v)),
-      left: _Catalog(
-        categoryId: _categoryId,
-        subcategoryId: _subcategoryId,
-        query: _query,
-        onCategory: (id) => setState(() {
-          _categoryId = id;
-          _subcategoryId = null;
-        }),
-        onSubcategory: (id) => setState(() => _subcategoryId = id),
-      ),
+      left: PosBreakpoints.isPhone(context)
+          ? Column(
+              children: [
+                Expanded(child: catalog),
+                const _CartBar(),
+              ],
+            )
+          : catalog,
       right: const ConnectedCartPanel(),
     );
   }

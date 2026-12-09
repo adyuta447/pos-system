@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/pos_breakpoints.dart';
+
 /// Deretan [StatCard] sama lebar dan sama tinggi dengan jarak seragam. Bila satu baris membuat
 /// kartu lebih sempit dari [minCardWidth], kartu dibagi ke beberapa baris (tidak ada teks yang
 /// terpotong); baris terakhir yang tidak penuh tetap selebar kartu lain.
@@ -11,9 +13,27 @@ class StatRow extends StatelessWidget {
   const StatRow({super.key, required this.cards, this.minCardWidth = 150});
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    // HP: satu baris, geser ke samping (tidak menumpuk).
+    if (PosBreakpoints.isPhone(context)) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [for (final c in cards) SizedBox(width: 150, child: c)],
+          ),
+        ),
+      );
+    }
+    return _grid();
+  }
+
+  Widget _grid() => LayoutBuilder(
     builder: (context, box) {
-      final fit = ((box.maxWidth + _gap) / (minCardWidth + _gap)).floor().clamp(
+      final min = minCardWidth;
+      final fit = ((box.maxWidth + _gap) / (min + _gap)).floor().clamp(
         1,
         cards.length,
       );

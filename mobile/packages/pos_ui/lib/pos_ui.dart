@@ -23,6 +23,7 @@ export 'src/molecules/discard_changes_dialog.dart';
 export 'src/molecules/empty_state.dart';
 export 'src/molecules/field_row.dart';
 export 'src/molecules/header_button.dart';
+export 'src/molecules/phone_fab.dart';
 export 'src/molecules/notifications.dart';
 export 'src/molecules/form_dialog.dart';
 export 'src/molecules/illustrated_dialog.dart';

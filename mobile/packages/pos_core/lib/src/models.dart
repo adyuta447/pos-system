@@ -121,6 +121,11 @@ abstract class ProductView with _$ProductView {
     /// HPP per porsi (cache dari komponen biaya). Null = "HPP belum diatur", bukan 0.
     int? hpp,
 
+    /// Hanya terisi saat event harga aktif ([withEventPrice]): [price] lalu berisi harga event.
+    int? normalPrice,
+    String? eventName,
+    DateTime? eventEndAt,
+
     /// Terakhir diubah: edit, ubah stok, terjual, atau void.
     DateTime? updatedAt,
   }) = _ProductView;
@@ -138,6 +143,9 @@ abstract class CartItem with _$CartItem {
     required int price,
     required int qty,
     required int stock,
+
+    /// Harga normal saat harga event dipakai; null = harga normal.
+    int? normalPrice,
 
     /// Ditandai saat checkout ditolak karena stok tidak cukup.
     @Default(false) bool outOfStock,
@@ -191,6 +199,9 @@ abstract class TransactionItemView with _$TransactionItemView {
 
     /// Snapshot HPP saat checkout; null bila produk belum punya HPP waktu itu.
     int? hpp,
+
+    /// Snapshot harga normal bila [price] adalah harga event; null = tanpa event.
+    int? normalPrice,
   }) = _TransactionItemView;
 
   int get lineTotal => price * qty;
@@ -223,6 +234,12 @@ abstract class TransactionView with _$TransactionView {
   }) = _TransactionView;
 
   int get deliveryCharge => deliveryFeeCharged ? (deliveryFee ?? 0) : 0;
+
+  /// Potongan dari harga event. Event yang menaikkan harga tidak dihitung.
+  int get savings => items.fold(0, (s, i) {
+    final cut = (i.normalPrice ?? i.price) - i.price;
+    return cut > 0 ? s + cut * i.qty : s;
+  });
 
   int get change => received - total;
   int get itemCount => items.fold(0, (s, i) => s + i.qty);
@@ -268,7 +285,10 @@ abstract class StoreSettings with _$StoreSettings {
 
     /// Tarif listrik PLN dalam sen per kWh: Rp1.444,70 = 144470.
     @Default(defaultPlnTariffSen) int plnTariffSen,
-    @Default(defaultDaysOpenPerMonth) int daysOpenPerMonth,
+
+    /// Hari kerja per minggu (5, 6, atau 7) dan tanggal libur tambahan; dasar hitung hari buka BEP.
+    @Default(defaultWorkDaysPerWeek) int workDaysPerWeek,
+    @Default(<DateTime>[]) List<DateTime> closedDates,
 
     /// Warna merek ARGB untuk aksen app dan Excel, diambil dari logo atau dipilih. Null = hitam.
     int? brandColor,
@@ -281,6 +301,9 @@ abstract class StoreSettings with _$StoreSettings {
 
     /// Kurir/provider delivery buatan toko, di luar [deliveryCouriers].
     @Default(<String>[]) List<String> customCouriers,
+
+    /// Cetak baris "Potongan harga" di struk.
+    @Default(false) bool showSavings,
   }) = _StoreSettings;
 }
 
@@ -349,11 +372,11 @@ abstract class ExpenseView with _$ExpenseView {
   }) = _ExpenseView;
 }
 
+const defaultWorkDaysPerWeek = 6;
 const defaultPlnTariffSen = 144470;
 
 /// Takaran bahan baku disimpan × 1000: 0,5 pcs = 500, 200 g = 200000.
 const ingredientAmountScale = 1000;
-const defaultDaysOpenPerMonth = 26;
 
 enum ConsumableKind {
   /// Beras, ayam, cabai: harga per kemasan ÷ isi kemasan (g/ml/pcs) × takaran per porsi.
@@ -399,7 +422,31 @@ abstract class ConsumableView with _$ConsumableView {
     @Default(0) int warmWatt,
     @Default(0) int warmMinutes,
     int? portionsPerCook,
+
+    /// Sudah dibayar lewat sewa: biaya per porsinya 0.
+    @Default(false) bool includedInRent,
+
+    /// Jatah per bulan dalam sewa (unit beli untuk gas/minyak, kWh untuk alat). Null = tanpa batas.
+    int? monthlyQuota,
   }) = _ConsumableView;
+
+  /// Porsi (berbobot) yang ditutup jatah bulanan; null bila tidak bisa dihitung.
+  int? get quotaPortions {
+    final quota = monthlyQuota;
+    if (!includedInRent || quota == null) return null;
+    if (kind == ConsumableKind.yieldBased) {
+      final ppu = this.portionsPerUnit;
+      return ppu == null || ppu <= 0 ? null : quota * ppu;
+    }
+    final ppc = portionsPerCook;
+    if (kind != ConsumableKind.appliance || ppc == null || ppc <= 0) {
+      return null;
+    }
+    // 1 kWh = 60.000 watt-menit.
+    final wattMinutes =
+        (watt ?? 0) * (cookMinutes ?? 0) + warmWatt * warmMinutes;
+    return wattMinutes <= 0 ? null : quota * 60000 * ppc ~/ wattMinutes;
+  }
 
   /// Biaya listrik sekali pakai alat; null bila bukan alat atau watt/menit belum diisi.
   int? costPerCook({required int tariffSenPerKwh}) =>
@@ -416,6 +463,8 @@ abstract class ConsumableView with _$ConsumableView {
   /// Biaya per porsi dengan bobot pemakaian, dibulatkan sekali.
   /// Null bila data belum lengkap (porsi per unit / porsi per masak kosong).
   int? costPerPortion({int weight = 1, required int tariffSenPerKwh}) {
+    // Sewa sudah dihitung sebagai biaya tetap; dihitung per porsi juga berarti dobel.
+    if (includedInRent) return 0;
     switch (kind) {
       case ConsumableKind.ingredient:
       case ConsumableKind.yieldBased:

@@ -21,7 +21,15 @@ class _BahanPageState extends ConsumerState<BahanPage> {
   String? _selectedId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PhoneFab(
+    fab: PermissionGate(
+      permission: Permission.manageProducts,
+      child: PosFab(label: 'Tambah', onPressed: _edit),
+    ),
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final items =
         ref.watch(consumablesProvider).value ?? const <ConsumableView>[];
     final tariff =
@@ -38,6 +46,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
     int count(ConsumableKind k) => items.where((c) => c.kind == k).length;
 
     return ListDetailLayout(
+      onCloseDetail: () => setState(() => _selectedId = null),
       header: PageHeader(
         title: 'Bahan & alat',
         subtitle: 'Sekali isi, HPP produk ikut update',
@@ -47,14 +56,15 @@ class _BahanPageState extends ConsumerState<BahanPage> {
             width: 320,
             onChanged: (v) => setState(() => _query = v),
           ),
-          PermissionGate(
-            permission: Permission.manageProducts,
-            child: HeaderButton.primary(
-              label: 'Tambah',
-              icon: LucideIcons.plus,
-              onPressed: _edit,
+          if (!PosBreakpoints.isPhone(context))
+            PermissionGate(
+              permission: Permission.manageProducts,
+              child: HeaderButton.primary(
+                label: 'Tambah',
+                icon: LucideIcons.plus,
+                onPressed: _edit,
+              ),
             ),
-          ),
         ],
       ),
       list: Padding(
@@ -201,6 +211,11 @@ class _BahanPreview extends StatelessWidget {
           '${c.cookMinutes ?? 0} menit',
         ),
       },
+      if (c.monthlyQuota case final q?)
+        (
+          'Jatah sewa per bulan',
+          '$q ${c.kind == ConsumableKind.appliance ? 'kWh' : c.unitLabel}',
+        ),
       if (c.kind == ConsumableKind.appliance) ...[
         if (c.warmWatt > 0)
           ('Hangat', '${c.warmWatt} W, ${c.warmMinutes} menit'),

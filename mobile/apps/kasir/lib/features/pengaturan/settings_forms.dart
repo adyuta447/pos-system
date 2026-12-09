@@ -10,6 +10,7 @@ import '../../app/images.dart';
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
 import '../../app/whatsapp_receipt_dialog.dart';
+import 'holiday_picker.dart';
 
 FormFieldValidator<String> _required(String field) =>
     (v) => (v ?? '').trim().isEmpty ? '$field wajib diisi' : null;
@@ -20,6 +21,20 @@ class BepFields extends StatelessWidget {
   final StoreSettings draft;
   final SettingsChanged onChanged;
   const BepFields({super.key, required this.draft, required this.onChanged});
+
+  void _add(List<DateTime> days) {
+    final have = {for (final d in draft.closedDates) dateOnly(d)};
+    onChanged(
+      draft.copyWith(
+        closedDates: [
+          ...draft.closedDates,
+          for (final d in days)
+            if (have.add(dateOnly(d))) dateOnly(d),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -49,25 +64,62 @@ class BepFields extends StatelessWidget {
             }
           },
         ),
-        TextFormField(
-          initialValue: '${draft.daysOpenPerMonth}',
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Hari buka per bulan',
-            suffixText: 'hari',
-            helperText: 'BEP bulanan dibagi angka ini jadi target harian',
-          ),
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          validator: (v) {
-            final n = int.tryParse(v ?? '');
-            return n == null || n < 1 || n > 31 ? 'Isi 1 sampai 31' : null;
-          },
-          onChanged: (v) {
-            final n = int.tryParse(v);
-            if (n != null && n >= 1 && n <= 31) {
-              onChanged(draft.copyWith(daysOpenPerMonth: n));
-            }
-          },
+        Text('Hari kerja per minggu', style: PosText.label),
+        PosSegmented(
+          labels: const ['5 hari', '6 hari', '7 hari'],
+          selected: draft.workDaysPerWeek - 5,
+          onChanged: (i) => onChanged(draft.copyWith(workDaysPerWeek: i + 5)),
+        ),
+        Text(
+          '5 hari: Sabtu dan Minggu libur. 6 hari: Minggu libur. '
+          'Target harian = BEP dibagi hari buka.',
+          style: PosText.bodyMuted,
+        ),
+        Text('Libur tambahan (tanggal merah, cuti)', style: PosText.label),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final d in ([...draft.closedDates]..sort()))
+              InputChip(
+                label: Text(formatShortDate(d)),
+                onDeleted: () => onChanged(
+                  draft.copyWith(
+                    closedDates: [...draft.closedDates]
+                      ..removeWhere((x) => dateOnly(x) == dateOnly(d)),
+                  ),
+                ),
+              ),
+            PosButton.secondary(
+              label: 'Tambah tanggal',
+              icon: LucideIcons.calendar,
+              size: PosButtonSize.sm,
+              onPressed: () async {
+                final now = DateTime.now();
+                final d = await showDatePicker(
+                  context: context,
+                  initialDate: now,
+                  firstDate: DateTime(now.year - 1),
+                  lastDate: DateTime(now.year + 2),
+                );
+                if (d != null) _add([d]);
+              },
+            ),
+            PosButton.secondary(
+              label: 'Ambil dari internet',
+              icon: LucideIcons.globe,
+              size: PosButtonSize.sm,
+              onPressed: () async {
+                final days = await showHolidayPicker(context, draft);
+                if (days != null) _add(days);
+              },
+            ),
+            PosButton.secondary(
+              label: 'Tanggal merah tetap ${DateTime.now().year}',
+              size: PosButtonSize.sm,
+              onPressed: () => _add(fixedHolidays(DateTime.now().year)),
+            ),
+          ],
         ),
       ],
     );
@@ -245,6 +297,24 @@ class ReceiptNumberFields extends StatelessWidget {
     d.month,
     d.day,
   ].map((n) => n.toString().padLeft(2, '0')).join();
+}
+
+class ReceiptSavingsField extends StatelessWidget {
+  final StoreSettings draft;
+  final SettingsChanged onChanged;
+  const ReceiptSavingsField({
+    super.key,
+    required this.draft,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => _SwitchRow(
+    label: 'Tampilkan potongan harga di struk',
+    subtitle: 'Muncul saat menu dijual dengan harga event yang lebih murah',
+    value: draft.showSavings,
+    onChanged: (v) => onChanged(draft.copyWith(showSavings: v)),
+  );
 }
 
 class ReceiptPreviewPanel extends ConsumerWidget {
