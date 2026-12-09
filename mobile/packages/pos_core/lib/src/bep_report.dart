@@ -124,6 +124,12 @@ class ConsumableUsage {
   final int weightedPortionsSold;
   final int? actualCostPerPortion;
   final int? suggestedPortionsPerUnit;
+
+  /// Porsi terjual melebihi jatah yang termasuk sewa.
+  bool get overQuota => switch (consumable.quotaPortions) {
+    final q? => weightedPortionsSold > q,
+    null => false,
+  };
 }
 
 class BepReport {

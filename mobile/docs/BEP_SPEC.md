@@ -102,7 +102,28 @@ Harga jual P = 20.000. Components per porsi:
   change past items.
 - `expenses.costType` ('variable' | 'fixed'), defaulted per category; optional `consumableId` — recording a
   purchase linked to a consumable updates its lastPrice.
-- `store_settings`: plnTariffSen (default 144470), daysOpenPerMonth (default 26).
+- `store_settings`: plnTariffSen (default 144470), workDaysPerWeek (5, 6 or 7; default 6), closedDates (extra days off,
+  one `yyyy-MM-dd` per line). `daysOpenPerMonth` (v5-v15) is no longer read; v16 maps it to the nearest
+  workDaysPerWeek (>= 27 -> 7, <= 22 -> 5, else 6).
+
+### Open days (v16)
+
+`daysOpen` of a report = `openDaysBetween(start, end, workDaysPerWeek, closedDates)`: the days of the report period
+that are not a weekly day off (6 days: Sunday; 5 days: Saturday and Sunday) and not in `closedDates`. A month report
+therefore changes with the calendar (Dec 2026 with 6 days = 27), and a 7-day report divides by its own open days.
+Public holidays that move every year (Lebaran, Nyepi, ...) are entered by the owner; "Tanggal merah tetap" adds the
+fixed ones (1 Jan, 1 May, 1 Jun, 17 Aug, 25 Dec) of the current year. Actual trading days are not used as a divisor
+(early in the month it would blow the target up).
+
+"Ambil dari internet" (Pengaturan BEP) reads the public Google calendar "Hari Libur di Indonesia" (iCal, no key) and
+lists national holidays and cuti bersama (entries whose description is "Hari libur nasional"; "Perayaan" entries are
+skipped) of this and next year, minus dates that are already off. The owner unticks what the shop stays open for, then
+adds them to `closedDates`. Google's dates can differ by a day from the official SKB, so nothing is added unseen. Needs
+internet (INTERNET permission in the release manifest); not available on the web build (CORS).
+
+`remainingDailyTarget(bepRupiah, salesSoFar, remainingOpenDays)` = ceil((BEP - sales so far) / open days left, today
+included): 0 once BEP is reached, null without BEP or without days left. Shown as "Sisa target per hari" while the
+report period contains today.
 - Migration must preserve existing rows; existing products get hpp = null; existing expenses get a costType
   from the category default.
 
@@ -188,6 +209,24 @@ The feature only **records** how much ongkir each delivery order had, for clarit
 - **tester session**: owns `test/**/bep_*` files and `docs/BEP_TEST_PLAN.md`. Never edits `lib/`.
 - Spec contradiction found by dev or tester: note it under "Open questions" below, do not silently change the contract.
 - Nobody commits without the user asking.
+
+## Biaya yang sudah termasuk sewa (schema v15)
+
+Some stalls pay rent that already includes electricity, gas and the stall, within a quota.
+
+- `consumables.includedInRent` (bool, default false) and `consumables.monthlyQuota` (int, nullable):
+  purchase units for gas/oil-type items (e.g. cylinders), kWh for appliances. Not offered for raw materials.
+- Included item: `ConsumableView.costPerPortion` = 0, so rent is the only cost. Cached `products.hpp` is
+  recomputed on save. A product whose only cost is included has HPP 0, not "HPP belum diatur".
+- No HPP cost means no variable electricity: a PLN bill, if any, is entirely Biaya Tetap.
+- A purchase linked to an included item (over quota) is allowed; the form warns and the repository stores it
+  as Biaya Tetap, because no HPP covers it.
+- BEP report warns when weighted portions sold in the period exceed what the quota covers:
+  gas/oil `quota * portionsPerUnit`; appliance `quota * 60000 * portionsPerCook ~/ (watt*cookMinutes +
+  warmWatt*warmMinutes)`. No quota or incomplete data = no warning. The quota is per item, and the period is
+  taken as one month.
+- Limit: changing the flag mid-period does not rewrite HPP snapshots or old expense types, while variable
+  electricity uses the current setting, so that one period can be off.
 
 ## Open questions
 

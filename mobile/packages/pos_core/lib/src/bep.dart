@@ -128,6 +128,19 @@ int perDay(int monthlyValue, int daysOpen) {
   return _divCeil(_b(monthlyValue), _b(daysOpen));
 }
 
+/// Penjualan per hari yang masih dibutuhkan untuk mencapai BEP: ceil((BEP - penjualan sejauh ini) / sisa
+/// hari buka). 0 bila BEP sudah tercapai; null bila BEP tidak bisa dihitung atau tidak ada hari tersisa.
+int? remainingDailyTarget({
+  required int? bepRupiah,
+  required int salesSoFar,
+  required int remainingOpenDays,
+}) {
+  if (bepRupiah == null) return null;
+  final gap = bepRupiah - salesSoFar;
+  if (gap <= 0) return 0;
+  return remainingOpenDays <= 0 ? null : perDay(gap, remainingOpenDays);
+}
+
 /// Hasil BEP multi-produk (sales mix) untuk satu periode.
 class BepResult {
   const BepResult({
