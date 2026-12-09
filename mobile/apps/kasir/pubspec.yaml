@@ -22,8 +22,12 @@ dependencies:
   pos_printer: any
   pos_ui: any
   share_plus: ^13.3.1
+  audioplayers: ^6.8.1
+  http: ^1.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
 flutter:
   uses-material-design: true
+  assets:
+    - assets/sounds/cha_ching.mp3
