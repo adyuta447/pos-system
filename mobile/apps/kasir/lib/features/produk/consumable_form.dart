@@ -18,6 +18,7 @@ String consumableCostLabel(
   int tariffSen, {
   bool withToken = true,
 }) {
+  if (c.includedInRent) return 'Termasuk sewa';
   if (c.kind == ConsumableKind.ingredient) {
     final pack = c.portionsPerUnit;
     if (pack == null || pack <= 0) return 'Data belum lengkap';
@@ -42,6 +43,9 @@ Widget consumableCostPreview(ConsumableView c, int tariffSen) {
       label: 'Harga beli',
       value: consumableCostLabel(c, tariffSen),
     );
+  }
+  if (c.includedInRent) {
+    return const CostPreview(label: 'Biaya per porsi', value: 'Termasuk sewa');
   }
   final perPortion = c.costPerPortion(tariffSenPerKwh: tariffSen);
   if (perPortion == null) {
@@ -85,6 +89,9 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
       : _baseUnits.first;
   static const _baseUnits = ['g', 'ml', 'pcs'];
 
+  late var _inRent = _c?.includedInRent ?? false;
+  late final _quota = TextEditingController(text: _c?.monthlyQuota?.toString());
+
   /// Porsi nyata per unit dari pembelian di Pengeluaran (hanya saat mengubah gas/minyak).
   ({int portions, int units})? _measured;
   String? _nameError;
@@ -123,6 +130,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
     _warmWatt,
     _warmMin,
     _ppc,
+    _quota,
   ];
 
   @override
@@ -163,6 +171,8 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
     warmWatt: _int(_warmWatt) ?? 0,
     warmMinutes: _int(_warmMin) ?? 0,
     portionsPerCook: _int(_ppc),
+    includedInRent: _inRent && _kind != ConsumableKind.ingredient,
+    monthlyQuota: _inRent ? _int(_quota) : null,
   );
 
   Future<void> _save() async {
@@ -388,6 +398,25 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
               'Tarif sekarang ${formatSen(tariff)}/kWh, bisa diubah di Laporan BEP > Atur BEP.',
               style: PosText.caption.copyWith(height: 1.4),
             ),
+          ],
+          if (_kind != ConsumableKind.ingredient) ...[
+            OptionRow(
+              label: 'Sudah termasuk sewa',
+              caption: 'Tidak dihitung ke HPP, biayanya sudah ada di sewa.',
+              checked: _inRent,
+              onChanged: (v) => setState(() {
+                _inRent = v;
+                _edited = true;
+              }),
+            ),
+            if (_inRent)
+              _number(
+                _quota,
+                'Jatah per bulan (opsional)',
+                suffix: yieldBased ? unit : 'kWh',
+                helper: 'Kosongkan bila tanpa batas',
+                required: false,
+              ),
           ],
         ],
       ),
