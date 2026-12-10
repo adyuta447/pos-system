@@ -18,6 +18,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/licensekey"
 	"pos-system/backend/internal/platform/tenancy"
@@ -220,6 +221,7 @@ func setup(t *testing.T) (*gin.Engine, *memStore, string) {
 	secret := "test-secret"
 	store := newMemStore()
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret, ModuleConfig{UploadDir: t.TempDir(), SigningKey: testKey(t)}).RegisterRoutes(r.Group("/api/v1"))
 	pinToday(t)
 	return r, store, secret
@@ -273,6 +275,7 @@ func TestUploadAndDownloadProof(t *testing.T) {
 	secret := "test-secret"
 	dir := t.TempDir()
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(newMemStore(), lookup, secret, ModuleConfig{UploadDir: dir}).RegisterRoutes(r.Group("/api/v1"))
 	owner := tok(t, secret, authctx.Claims{UserID: "o-1", Role: "owner"})
 	other := tok(t, secret, authctx.Claims{UserID: "o-2", Role: "owner"})
@@ -287,6 +290,13 @@ func TestUploadAndDownloadProof(t *testing.T) {
 	}
 	if rec := upload(t, r, owner, b1, "cash", pngProof); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("payment_method=cash: expected 422, got %d", rec.Code)
+	} else if code, fields := envelope(t, rec); code != "VALIDATION_FAILED" || len(fields["payment_method"]) == 0 {
+		t.Fatalf("payment_method=cash: expected errors.payment_method, got %s %v", code, fields)
+	}
+	if rec := upload(t, r, owner, b1, "transfer", nil); true {
+		if _, fields := envelope(t, rec); len(fields["proof"]) == 0 {
+			t.Fatalf("missing proof: expected errors.proof, got %s", rec.Body.String())
+		}
 	}
 	if rec := upload(t, r, owner, b3, "transfer", pngProof); rec.Code != http.StatusNotFound {
 		t.Fatalf("foreign branch: expected 404, got %d", rec.Code)
@@ -391,8 +401,9 @@ func TestSubscriptionConfirmFlow(t *testing.T) {
 		t.Fatalf("expected 403, got %d", rec.Code)
 	}
 	for _, body := range []string{``, `{}`, `{"expires_at":"2026-12-01"}`, `{"expires_at":"2027-12-03"}`, `{"expires_at":"30-11-2026"}`} {
-		if rec := do(t, r, admin, http.MethodPatch, confirmPath, body); rec.Code != http.StatusUnprocessableEntity {
-			t.Fatalf("body %q: expected 422, got %d: %s", body, rec.Code, rec.Body.String())
+		rec := do(t, r, admin, http.MethodPatch, confirmPath, body)
+		if _, fields := envelope(t, rec); rec.Code != http.StatusUnprocessableEntity || len(fields["expires_at"]) == 0 {
+			t.Fatalf("body %q: expected 422 with errors.expires_at, got %d: %s", body, rec.Code, rec.Body.String())
 		}
 	}
 	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/"+b2+"/confirm", `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusNotFound {
@@ -423,8 +434,8 @@ func TestSubscriptionConfirmFlow(t *testing.T) {
 		t.Fatalf("license not stored under its id %q", l.ID)
 	}
 
-	if rec := do(t, r, admin, http.MethodPatch, confirmPath, `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusConflict {
-		t.Fatalf("expected 409 on double confirm, got %d", rec.Code)
+	if rec := do(t, r, admin, http.MethodPatch, confirmPath, `{"expires_at":"2026-12-31"}`); rec.Code != http.StatusConflict || envCode(t, rec) != "INVALID_STATE" {
+		t.Fatalf("expected 409 INVALID_STATE on double confirm, got %d %s", rec.Code, envCode(t, rec))
 	}
 	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/"+sub.Data.ID+"/reject", `{"notes":"late"}`); rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 rejecting a confirmed payment, got %d", rec.Code)
@@ -526,8 +537,10 @@ func TestRejectAndRevoke(t *testing.T) {
 	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/subscriptions/sub-9/reject", `{"notes":"bukti tidak valid"}`); rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)
 	}
-	if rec := do(t, r, admin, http.MethodGet, "/api/v1/admin/subscriptions?status=paid", ""); rec.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 for unknown status, got %d", rec.Code)
+	if rec := do(t, r, admin, http.MethodGet, "/api/v1/admin/subscriptions?status=paid", ""); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for unknown status, got %d", rec.Code)
+	} else if _, fields := envelope(t, rec); len(fields["status"]) == 0 {
+		t.Fatalf("expected errors.status, got %s", rec.Body.String())
 	}
 	if rec := do(t, r, admin, http.MethodPatch, "/api/v1/admin/licenses/lic-9/revoke", ""); rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)
@@ -615,6 +628,25 @@ func issue(t *testing.T, store *memStore, id, exp string) string {
 	return key
 }
 
+// envelope decodes the error envelope of rec.
+func envelope(t *testing.T, rec *httptest.ResponseRecorder) (code string, fields map[string][]string) {
+	t.Helper()
+	var e struct {
+		Code   string              `json:"code"`
+		Errors map[string][]string `json:"errors"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &e); err != nil {
+		t.Fatalf("bad JSON %q: %v", rec.Body.String(), err)
+	}
+	return e.Code, e.Errors
+}
+
+func envCode(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	code, _ := envelope(t, rec)
+	return code
+}
+
 func verify(t *testing.T, r *gin.Engine, key string) (int, map[string]any) {
 	t.Helper()
 	body, _ := json.Marshal(map[string]string{"license_key": key})
@@ -651,7 +683,7 @@ func TestVerifyLicense(t *testing.T) {
 
 	for name, k := range map[string]string{"tampered": tampered, "unknown": unknown, "empty": "", "garbage": "POS1.x.y"} {
 		code, env := verify(t, r, k)
-		if code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" {
+		if code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" || env["code"] != "LICENSE_INVALID" {
 			t.Errorf("%s: expected 422 Invalid license key, got %d %v", name, code, env["message"])
 		}
 	}
@@ -659,14 +691,14 @@ func TestVerifyLicense(t *testing.T) {
 
 func TestVerifyLicenseRejections(t *testing.T) {
 	cases := []struct {
-		name, exp, want string
-		prep            func(*memStore)
+		name, exp, want, wantCode string
+		prep                     func(*memStore)
 	}{
-		{"revoked", "2026-12-31", "License revoked", func(s *memStore) { l := s.licenses[lic1]; l.Status = "revoked"; s.licenses[lic1] = l }},
-		{"expires today", "2026-12-01", "License expired", func(*memStore) {}},
-		{"expired", "2026-11-15", "License expired", func(*memStore) {}},
-		{"branch inactive", "2026-12-31", "Branch inactive", func(s *memStore) { s.inactive[b1] = true }},
-		{"umkm inactive", "2026-12-31", "Branch inactive", func(s *memStore) { s.inactive[m1] = true }},
+		{"revoked", "2026-12-31", "License revoked", "LICENSE_REVOKED", func(s *memStore) { l := s.licenses[lic1]; l.Status = "revoked"; s.licenses[lic1] = l }},
+		{"expires today", "2026-12-01", "License expired", "LICENSE_EXPIRED", func(*memStore) {}},
+		{"expired", "2026-11-15", "License expired", "LICENSE_EXPIRED", func(*memStore) {}},
+		{"branch inactive", "2026-12-31", "Branch inactive", "BRANCH_INACTIVE", func(s *memStore) { s.inactive[b1] = true }},
+		{"umkm inactive", "2026-12-31", "Branch inactive", "BRANCH_INACTIVE", func(s *memStore) { s.inactive[m1] = true }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -674,8 +706,8 @@ func TestVerifyLicenseRejections(t *testing.T) {
 			key := issue(t, store, lic1, tc.exp)
 			tc.prep(store)
 			code, env := verify(t, r, key)
-			if code != http.StatusForbidden || env["message"] != tc.want {
-				t.Fatalf("expected 403 %q, got %d %v", tc.want, code, env["message"])
+			if code != http.StatusForbidden || env["message"] != tc.want || env["code"] != tc.wantCode {
+				t.Fatalf("expected 403 %q %s, got %d %v %v", tc.want, tc.wantCode, code, env["message"], env["code"])
 			}
 			if store.licenses[lic1].ActivatedAt != nil {
 				t.Fatal("rejected key must not be activated")
@@ -690,7 +722,7 @@ func TestVerifyRejectsBranchMismatch(t *testing.T) {
 	l := store.licenses[lic1]
 	l.BranchID = b2
 	store.licenses[lic1] = l
-	if code, env := verify(t, r, key); code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" {
+	if code, env := verify(t, r, key); code != http.StatusUnprocessableEntity || env["message"] != "Invalid license key" || env["code"] != "LICENSE_INVALID" {
 		t.Fatalf("expected 422, got %d %v", code, env["message"])
 	}
 }

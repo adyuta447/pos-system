@@ -59,3 +59,33 @@ func TestCORSPreflight(t *testing.T) {
 		t.Fatalf("disallowed origin got allow-origin %q", got)
 	}
 }
+
+func TestErrorEnvelopeFromRouter(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+	gin.SetMode(gin.TestMode)
+	h := NewRouter(config.Load(), nil)
+
+	for _, tc := range []struct {
+		method, path string
+		status       int
+		code         string
+	}{
+		{http.MethodGet, "/api/v1/does-not-exist", 404, "ROUTE_NOT_FOUND"},
+		{http.MethodDelete, "/health", 405, "METHOD_NOT_ALLOWED"},
+		{http.MethodGet, "/api/v1/transactions/not-a-uuid", 404, "NOT_FOUND"},
+		{http.MethodGet, "/api/v1/transactions", 401, "UNAUTHENTICATED"},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(tc.method, tc.path, nil))
+		var resp struct {
+			Status int    `json:"status"`
+			Code   string `json:"code"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("%s %s: body is not an envelope: %q", tc.method, tc.path, rec.Body.String())
+		}
+		if rec.Code != tc.status || resp.Status != tc.status || resp.Code != tc.code {
+			t.Fatalf("%s %s: got %d %+v, want %d %s", tc.method, tc.path, rec.Code, resp, tc.status, tc.code)
+		}
+	}
+}

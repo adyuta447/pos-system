@@ -2,6 +2,7 @@ package reporting
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -40,6 +42,7 @@ func TestSummaryValidationAndScope(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 
 	owner, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
@@ -51,10 +54,10 @@ func TestSummaryValidationAndScope(t *testing.T) {
 	}{
 		{owner, "from=2026-11-01&to=2026-11-30", http.StatusOK},
 		{owner, "from=2026-11-01&to=2026-11-30&period=monthly&branch_id=b-1", http.StatusOK},
-		{owner, "to=2026-11-30", http.StatusBadRequest},
-		{owner, "from=01-11-2026&to=2026-11-30", http.StatusBadRequest},
-		{owner, "from=2026-11-30&to=2026-11-01", http.StatusBadRequest},
-		{owner, "from=2026-11-01&to=2026-11-30&period=weekly", http.StatusBadRequest},
+		{owner, "to=2026-11-30", http.StatusUnprocessableEntity},
+		{owner, "from=01-11-2026&to=2026-11-30", http.StatusUnprocessableEntity},
+		{owner, "from=2026-11-30&to=2026-11-01", http.StatusUnprocessableEntity},
+		{owner, "from=2026-11-01&to=2026-11-30&period=weekly", http.StatusUnprocessableEntity},
 		{owner, "from=2026-11-01&to=2026-11-30&branch_id=foreign", http.StatusNotFound},
 		{owner, "from=2026-11-01&to=2026-11-30&umkm_id=" + m3, http.StatusNotFound},
 		{owner, "from=2026-11-01&to=2026-11-30&umkm_id=" + m2, http.StatusOK},
@@ -67,6 +70,16 @@ func TestSummaryValidationAndScope(t *testing.T) {
 		if rec.Code != tc.want {
 			t.Fatalf("%s: expected %d, got %d: %s", tc.query, tc.want, rec.Code, rec.Body.String())
 		}
+		fields, code := fieldsAndCode(rec)
+		if rec.Code == http.StatusUnprocessableEntity && (code != "VALIDATION_FAILED" || len(fields) == 0) {
+			t.Fatalf("%s: want field errors, got %s", tc.query, rec.Body.String())
+		}
+		if strings.Contains(tc.query, "period=weekly") && len(fields["period"]) == 0 {
+			t.Fatalf("want errors.period, got %s", rec.Body.String())
+		}
+		if strings.HasPrefix(tc.query, "from=2026-11-30&to=2026-11-01") && len(fields["to"]) == 0 {
+			t.Fatalf("want errors.to, got %s", rec.Body.String())
+		}
 	}
 	if len(store.got.UMKMIDs) != 1 || store.got.UMKMIDs[0] != m2 {
 		t.Fatalf("summary must be narrowed to umkm_id, got %v", store.got.UMKMIDs)
@@ -78,6 +91,7 @@ func TestSummaryBranchAdminForcedToOwnBranch(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, BranchID: "br-1", Role: "branch_admin"}, time.Hour)
 
@@ -97,6 +111,7 @@ func TestSummaryBranchAdminWithoutBranchForbidden(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	secret := "test-secret"
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(&memStore{}, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, Role: "branch_admin"}, time.Hour)
 	rec := httptest.NewRecorder()
@@ -113,6 +128,7 @@ func TestSummaryOwnerSpansOwnedUMKMs(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	get := func(userID string) *httptest.ResponseRecorder {
 		tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: userID, Role: "owner"}, time.Hour)
@@ -137,4 +153,14 @@ func TestSummaryOwnerSpansOwnedUMKMs(t *testing.T) {
 			t.Fatalf("empty summary missing %s: %s", want, rec.Body.String())
 		}
 	}
+}
+
+// fieldsAndCode decodes the error envelope of rec.
+func fieldsAndCode(rec *httptest.ResponseRecorder) (map[string][]string, string) {
+	var e struct {
+		Code   string              `json:"code"`
+		Errors map[string][]string `json:"errors"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &e)
+	return e.Errors, e.Code
 }

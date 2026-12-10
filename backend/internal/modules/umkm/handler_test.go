@@ -14,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -285,6 +286,7 @@ func setupUMKMTest(t *testing.T) (*gin.Engine, *memStore, string) {
 	secret := "test-secret"
 	store := newMemStore()
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, testLookup(), secret).RegisterRoutes(r.Group("/api/v1"))
 	return r, store, secret
 }
@@ -305,6 +307,14 @@ func do(t *testing.T, r *gin.Engine, token, method, path, body string) *httptest
 	req.Header.Set("Authorization", "Bearer "+token)
 	r.ServeHTTP(rec, req)
 	return rec
+}
+
+func codeOf(rec *httptest.ResponseRecorder) string {
+	var e struct {
+		Code string `json:"code"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &e)
+	return e.Code
 }
 
 func decodeData(t *testing.T, rec *httptest.ResponseRecorder, dst any) {
@@ -335,12 +345,12 @@ func TestAdminCreatesOwner(t *testing.T) {
 	if got.Role != "owner" {
 		t.Fatalf("expected role owner, got %q", got.Role)
 	}
-	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", body); rec.Code != http.StatusConflict {
-		t.Fatalf("duplicate email: expected 409, got %d", rec.Code)
+	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", body); rec.Code != http.StatusConflict || codeOf(rec) != "CONFLICT" {
+		t.Fatalf("duplicate email: expected 409 CONFLICT, got %d %s", rec.Code, codeOf(rec))
 	}
 	short := `{"name":"Ani","email":"ani@maju.id","password":"123"}`
-	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", short); rec.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("short password: expected 422, got %d", rec.Code)
+	if rec := do(t, r, adminTok, http.MethodPost, "/api/v1/admin/owners", short); rec.Code != http.StatusUnprocessableEntity || codeOf(rec) != "VALIDATION_FAILED" {
+		t.Fatalf("short password: expected 422 VALIDATION_FAILED, got %d %s", rec.Code, codeOf(rec))
 	}
 	if rec := do(t, r, ownerTok, http.MethodPost, "/api/v1/admin/owners", body); rec.Code != http.StatusForbidden {
 		t.Fatalf("owner caller: expected 403, got %d", rec.Code)
@@ -468,8 +478,8 @@ func TestOwnerBranchSettingsAndStaff(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/branches/branch-2/settings", nil)
 	req.Header.Set("Authorization", "Bearer "+owner1)
 	r.ServeHTTP(rec, req)
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 for cross-tenant branch, got %d", rec.Code)
+	if rec.Code != http.StatusNotFound || codeOf(rec) != "NOT_FOUND" {
+		t.Fatalf("expected 404 NOT_FOUND for cross-tenant branch, got %d %s", rec.Code, codeOf(rec))
 	}
 
 	// Branch admin can read own branch settings -> 200
@@ -555,10 +565,13 @@ func TestOwnerUMKMBlankName(t *testing.T) {
 			t.Fatalf("%s blank name: expected 422, got %d: %s", tc.method, rec.Code, rec.Body.String())
 		}
 		var got struct {
+			Code   string              `json:"code"`
 			Errors map[string][]string `json:"errors"`
 		}
-		decodeData(t, rec, &got)
-		if len(got.Errors["name"]) == 0 {
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Code != "VALIDATION_FAILED" || len(got.Errors["name"]) == 0 {
 			t.Fatalf("%s blank name: expected errors.name, got %s", tc.method, rec.Body.String())
 		}
 	}

@@ -21,6 +21,7 @@ import (
 	"pos-system/backend/internal/modules/reporting"
 	"pos-system/backend/internal/modules/umkm"
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/config"
 	"pos-system/backend/internal/platform/licensekey"
 	"pos-system/backend/internal/platform/tenancy"
@@ -51,11 +52,14 @@ func signingKey(cfg config.Config) (ed25519.PrivateKey, error) {
 // NewRouter wires all domain modules and Gin middleware into an http.Handler.
 func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), cors.New(cors.Config{
+	r.HandleMethodNotAllowed = true
+	r.Use(gin.Logger(), apperr.Recovery(), cors.New(cors.Config{
 		AllowOrigins: cfg.CORSAllowedOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders: []string{"Authorization", "Content-Type"},
-	}), requireUUIDs)
+	}), apperr.Middleware(), requireUUIDs)
+	r.NoRoute(func(c *gin.Context) { _ = c.Error(apperr.RouteNotFound()) })
+	r.NoMethod(func(c *gin.Context) { _ = c.Error(apperr.MethodNotAllowed()) })
 
 	r.GET("/health", func(c *gin.Context) {
 		apiresp.OK(c, "Service healthy", gin.H{"status": "ok"})
@@ -94,14 +98,16 @@ func requireUUIDs(c *gin.Context) {
 	}
 	for _, p := range c.Params {
 		if isID(p.Key) && uuid.Validate(p.Value) != nil {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "resource not found"})
+			_ = c.Error(apperr.NotFound())
+			c.Abort()
 			return
 		}
 	}
 	for key, vals := range c.Request.URL.Query() {
 		for _, v := range vals {
 			if isID(key) && v != "" && uuid.Validate(v) != nil {
-				c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "resource not found"})
+				_ = c.Error(apperr.NotFound())
+				c.Abort()
 				return
 			}
 		}

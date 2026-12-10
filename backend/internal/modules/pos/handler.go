@@ -1,14 +1,13 @@
 package pos
 
 import (
-	"errors"
-	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -19,34 +18,32 @@ const (
 	maxLimit     = 200
 )
 
-func writeStoreErr(c *gin.Context, err error) {
-	if errors.Is(err, ErrNotFound) || errors.Is(err, tenancy.ErrNotFound) {
-		apiresp.Err(c, http.StatusNotFound, "Resource not found")
-		return
-	}
-	apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
-}
-
 // handleListTransactions serves the owner's cross-branch history (synced transactions only).
 func (m *Module) handleListTransactions(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
+	fields := map[string][]string{}
 	for _, key := range []string{"from", "to"} {
 		if v := c.Query(key); v != "" {
 			if _, err := time.Parse(dateLayout, v); err != nil {
-				apiresp.Err(c, http.StatusBadRequest, key+" must be in YYYY-MM-DD format")
-				return
+				fields[key] = []string{"Must be a YYYY-MM-DD date"}
 			}
 		}
 	}
 	page, errPage := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if errPage != nil || page < 1 {
+		fields["page"] = []string{"Must be at least 1"}
+	}
 	limit, errLimit := strconv.Atoi(c.DefaultQuery("limit", strconv.Itoa(defaultLimit)))
-	if errPage != nil || errLimit != nil || page < 1 || limit < 1 || limit > maxLimit {
-		apiresp.Err(c, http.StatusBadRequest, "page must be >= 1 and limit between 1 and 200")
+	if errLimit != nil || limit < 1 || limit > maxLimit {
+		fields["limit"] = []string{"Must be between 1 and 200"}
+	}
+	if len(fields) > 0 {
+		_ = c.Error(apperr.Validation(fields))
 		return
 	}
 	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	if len(ids) == 0 {
@@ -66,7 +63,7 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 		Offset:        (page - 1) * limit,
 	})
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Paginated(c, "Transactions retrieved", list, page, limit, total)
@@ -83,7 +80,7 @@ func (m *Module) handleGetTransaction(c *gin.Context) {
 		err = ErrNotFound
 	}
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Transaction retrieved", t)

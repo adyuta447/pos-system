@@ -1,48 +1,44 @@
 package reporting
 
 import (
-	"errors"
-	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
 
 const dateLayout = "2006-01-02"
 
-func writeStoreErr(c *gin.Context, err error) {
-	if errors.Is(err, ErrNotFound) || errors.Is(err, tenancy.ErrNotFound) {
-		apiresp.Err(c, http.StatusNotFound, "Resource not found")
-		return
-	}
-	apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
-}
-
 // handleSummary serves the owner dashboard: all branches, or one branch via ?branch_id= for drill-down.
 func (m *Module) handleSummary(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
 	from, errFrom := time.Parse(dateLayout, c.Query("from"))
 	to, errTo := time.Parse(dateLayout, c.Query("to"))
-	if errFrom != nil || errTo != nil {
-		apiresp.Err(c, http.StatusBadRequest, "from and to are required in YYYY-MM-DD format")
-		return
+	fields := map[string][]string{}
+	if errFrom != nil {
+		fields["from"] = []string{"Must be a YYYY-MM-DD date"}
 	}
-	if to.Before(from) {
-		apiresp.Err(c, http.StatusBadRequest, "to must not be before from")
-		return
+	if errTo != nil {
+		fields["to"] = []string{"Must be a YYYY-MM-DD date"}
+	}
+	if errFrom == nil && errTo == nil && to.Before(from) {
+		fields["to"] = []string{"Must not be before from"}
 	}
 	period := c.DefaultQuery("period", "daily")
 	if period != "daily" && period != "monthly" {
-		apiresp.Err(c, http.StatusBadRequest, "period must be daily or monthly")
+		fields["period"] = []string{"Must be one of: daily monthly"}
+	}
+	if len(fields) > 0 {
+		_ = c.Error(apperr.Validation(fields))
 		return
 	}
 	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, c.Query("umkm_id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	if len(ids) == 0 {
@@ -60,7 +56,7 @@ func (m *Module) handleSummary(c *gin.Context) {
 		Period:   period,
 	})
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Report summary retrieved", sum)

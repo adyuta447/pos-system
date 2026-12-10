@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = apperr.NotFound()
 
 type Transaction struct {
 	ID            string     `json:"id"`

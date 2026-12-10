@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
 func TestAuthAndRoleMiddleware(t *testing.T) {
@@ -14,6 +16,7 @@ func TestAuthAndRoleMiddleware(t *testing.T) {
 	secret := "test-secret"
 
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	r.GET("/admin", RequireAuth(secret), RequireRole("superadmin"), func(c *gin.Context) {
 		claims, ok := GetClaims(c)
 		if !ok || claims.UserID != "u1" {

@@ -2,6 +2,7 @@ package pos
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -65,6 +67,7 @@ func TestTransactionHistory(t *testing.T) {
 		own: map[string]string{"tx-1": m1},
 	}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	owner1, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
 	owner2, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-2", Role: "owner"}, time.Hour)
@@ -74,9 +77,9 @@ func TestTransactionHistory(t *testing.T) {
 		want        int
 	}{
 		{owner1, "/api/v1/transactions?page=2&limit=10", http.StatusOK},
-		{owner1, "/api/v1/transactions?limit=500", http.StatusBadRequest},
-		{owner1, "/api/v1/transactions?page=0", http.StatusBadRequest},
-		{owner1, "/api/v1/transactions?from=2026/11/01", http.StatusBadRequest},
+		{owner1, "/api/v1/transactions?limit=500", http.StatusUnprocessableEntity},
+		{owner1, "/api/v1/transactions?page=0", http.StatusUnprocessableEntity},
+		{owner1, "/api/v1/transactions?from=2026/11/01", http.StatusUnprocessableEntity},
 		{owner1, "/api/v1/transactions/tx-1", http.StatusOK},
 		{owner2, "/api/v1/transactions/tx-1", http.StatusNotFound},
 	} {
@@ -104,6 +107,7 @@ func TestBranchAdminScopedToOwnBranch(t *testing.T) {
 		own: map[string]string{"tx-own": m1, "tx-other": m1},
 	}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, BranchID: "br-1", Role: "branch_admin"}, time.Hour)
 
@@ -132,6 +136,7 @@ func TestBranchAdminWithoutBranchForbidden(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	secret := "test-secret"
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(&memStore{}, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "a-1", UMKMID: m1, Role: "branch_admin"}, time.Hour)
 	rec := httptest.NewRecorder()
@@ -151,6 +156,7 @@ func TestOwnerTransactionsSpanOwnedUMKMs(t *testing.T) {
 		own: map[string]string{"tx-3": m3},
 	}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	ownerA, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
 	ownerNone, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-3", Role: "owner"}, time.Hour)
@@ -186,5 +192,48 @@ func TestOwnerTransactionsSpanOwnedUMKMs(t *testing.T) {
 	}
 	if store.got.Limit != 0 {
 		t.Fatalf("store must not be called for an owner without UMKMs, got %+v", store.got)
+	}
+}
+
+// fieldsAndCode decodes the error envelope of rec.
+func fieldsAndCode(rec *httptest.ResponseRecorder) (map[string][]string, string) {
+	var e struct {
+		Code   string              `json:"code"`
+		Errors map[string][]string `json:"errors"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &e)
+	return e.Errors, e.Code
+}
+
+func TestValidationAndNotFoundCodes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	r := gin.New()
+	r.Use(apperr.Middleware())
+	NewModule(&memStore{}, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Authorization", "Bearer "+tok)
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+	for path, field := range map[string]string{
+		"/api/v1/transactions?page=0":          "page",
+		"/api/v1/transactions?limit=500":       "limit",
+		"/api/v1/transactions?from=2026/11/01": "from",
+		"/api/v1/transactions?to=nope":         "to",
+	} {
+		rec := get(path)
+		fields, code := fieldsAndCode(rec)
+		if rec.Code != http.StatusUnprocessableEntity || code != "VALIDATION_FAILED" || len(fields[field]) == 0 {
+			t.Fatalf("%s: want 422 errors.%s, got %d %s", path, field, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := get("/api/v1/transactions/missing"); rec.Code != http.StatusNotFound {
+		t.Fatalf("missing tx: want 404, got %d", rec.Code)
+	} else if _, code := fieldsAndCode(rec); code != "NOT_FOUND" {
+		t.Fatalf("missing tx: want NOT_FOUND, got %s", rec.Body.String())
 	}
 }

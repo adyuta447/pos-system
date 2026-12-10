@@ -1,13 +1,12 @@
 package authctx
 
 import (
-	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 
-	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 )
 
 const claimsKey = "auth_claims"
@@ -17,13 +16,13 @@ func RequireAuth(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		h := c.GetHeader("Authorization")
 		if !strings.HasPrefix(h, "Bearer ") {
-			apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+			_ = c.Error(apperr.Unauthenticated())
 			c.Abort()
 			return
 		}
 		claims, err := ParseToken(secret, strings.TrimPrefix(h, "Bearer "))
 		if err != nil {
-			apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+			_ = c.Error(apperr.Unauthenticated())
 			c.Abort()
 			return
 		}
@@ -37,7 +36,7 @@ func RequireRole(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		claims, ok := GetClaims(c)
 		if !ok || !slices.Contains(roles, claims.Role) {
-			apiresp.Err(c, http.StatusForbidden, "You do not have permission to perform this action")
+			_ = c.Error(apperr.Forbidden())
 			c.Abort()
 			return
 		}
@@ -59,7 +58,7 @@ func GetClaims(c *gin.Context) (Claims, bool) {
 func RequireBranchForBranchAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if claims, ok := GetClaims(c); ok && claims.Role == "branch_admin" && claims.BranchID == "" {
-			apiresp.Err(c, http.StatusForbidden, "You do not have permission to perform this action")
+			_ = c.Error(apperr.Forbidden())
 			c.Abort()
 			return
 		}

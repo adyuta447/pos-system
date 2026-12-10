@@ -3,10 +3,11 @@ package reporting
 import (
 	"context"
 	"database/sql"
-	"errors"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = apperr.NotFound()
 
 type Totals struct {
 	Revenue      int `json:"revenue"`

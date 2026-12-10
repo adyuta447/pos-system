@@ -3,14 +3,13 @@ package umkm
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -21,23 +20,12 @@ func hashPIN(pin string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func writeStoreErr(c *gin.Context, err error) {
-	switch {
-	case errors.Is(err, ErrNotFound), errors.Is(err, tenancy.ErrNotFound):
-		apiresp.Err(c, http.StatusNotFound, "Resource not found")
-	case errors.Is(err, ErrConflict):
-		apiresp.Err(c, http.StatusConflict, "Resource already exists")
-	default:
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
-	}
-}
-
 // branchUMKM resolves the UMKM of the :id branch for the caller, writing 404 when it is not accessible.
 func (m *Module) branchUMKM(c *gin.Context) (string, bool) {
 	claims, _ := authctx.GetClaims(c)
 	umkmID, err := tenancy.BranchScope(c.Request.Context(), m.lookup, claims, c.Param("id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return "", false
 	}
 	return umkmID, true
@@ -48,7 +36,7 @@ func (m *Module) listScope(c *gin.Context, requested string) ([]string, bool) {
 	claims, _ := authctx.GetClaims(c)
 	ids, err := tenancy.ListScope(c.Request.Context(), m.lookup, claims, requested)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return nil, false
 	}
 	return ids, true
@@ -67,11 +55,7 @@ func blankName(c *gin.Context, name *string) bool {
 	if name == nil || strings.TrimSpace(*name) != "" {
 		return false
 	}
-	c.JSON(http.StatusUnprocessableEntity, apiresp.Envelope{
-		Message: "Validation failed",
-		Data:    gin.H{"errors": map[string][]string{"name": {"Field is required"}}},
-		Status:  http.StatusUnprocessableEntity,
-	})
+	_ = c.Error(apperr.Validation(map[string][]string{"name": {"Field is required"}}))
 	return true
 }
 
@@ -88,12 +72,12 @@ func (m *Module) handleCreateOwner(c *gin.Context) {
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 	o, err := m.store.CreateOwner(c.Request.Context(), strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), string(hash))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Created(c, "Owner created", gin.H{"id": o.ID, "name": o.Name, "email": o.Email, "role": "owner", "is_active": o.IsActive})
@@ -102,7 +86,7 @@ func (m *Module) handleCreateOwner(c *gin.Context) {
 func (m *Module) handleListOwners(c *gin.Context) {
 	list, err := m.store.ListOwners(c.Request.Context())
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Owners retrieved", list)
@@ -111,7 +95,7 @@ func (m *Module) handleListOwners(c *gin.Context) {
 func (m *Module) handleListUMKMs(c *gin.Context) {
 	list, err := m.store.ListUMKMs(c.Request.Context())
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKMs retrieved", list)
@@ -120,7 +104,7 @@ func (m *Module) handleListUMKMs(c *gin.Context) {
 func (m *Module) handleGetUMKMByID(c *gin.Context) {
 	u, err := m.store.GetUMKM(c.Request.Context(), c.Param("id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKM retrieved", u)
@@ -129,12 +113,12 @@ func (m *Module) handleGetUMKMByID(c *gin.Context) {
 func (m *Module) handleAdminListBranches(c *gin.Context) {
 	umkmID := c.Param("id")
 	if _, err := m.store.GetUMKM(c.Request.Context(), umkmID); err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	list, err := m.store.ListBranches(c.Request.Context(), []string{umkmID})
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branches retrieved", list)
@@ -148,7 +132,7 @@ func (m *Module) handleSetUMKMStatus(c *gin.Context) {
 		return
 	}
 	if err := m.store.SetUMKMStatus(c.Request.Context(), c.Param("id"), *req.IsActive); err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKM status updated", nil)
@@ -159,12 +143,12 @@ func (m *Module) handleSetUMKMStatus(c *gin.Context) {
 func (m *Module) handleGetMyUMKM(c *gin.Context) {
 	claims, _ := authctx.GetClaims(c)
 	if claims.Role == "owner" {
-		apiresp.Err(c, http.StatusBadRequest, "use GET /umkms")
+		_ = c.Error(apperr.BadRequest("use GET /umkms"))
 		return
 	}
 	u, err := m.store.GetUMKM(c.Request.Context(), claims.UMKMID)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKM retrieved", u)
@@ -182,7 +166,7 @@ func (m *Module) handleCreateOwnUMKM(c *gin.Context) {
 	}
 	u, err := m.store.CreateUMKM(c.Request.Context(), claims.UserID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Phone), strings.TrimSpace(req.Address))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Created(c, "UMKM created", u)
@@ -195,7 +179,7 @@ func (m *Module) handleListOwnUMKMs(c *gin.Context) {
 	}
 	list, err := m.store.ListOwnerUMKMs(c.Request.Context(), ids)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKMs retrieved", list)
@@ -215,7 +199,7 @@ func (m *Module) handleUpdateOwnUMKM(c *gin.Context) {
 	}
 	u, err := m.store.UpdateUMKM(c.Request.Context(), c.Param("id"), trimPtr(req.Name), trimPtr(req.Phone), trimPtr(req.Address))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "UMKM updated", u)
@@ -238,7 +222,7 @@ func (m *Module) handleCreateBranch(c *gin.Context) {
 	}
 	b, err := m.store.CreateBranch(c.Request.Context(), req.UMKMID, strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Created(c, "Branch created", b)
@@ -251,7 +235,7 @@ func (m *Module) handleListBranches(c *gin.Context) {
 	}
 	list, err := m.store.ListBranches(c.Request.Context(), ids)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branches retrieved", list)
@@ -273,7 +257,7 @@ func (m *Module) handleUpdateBranch(c *gin.Context) {
 	}
 	b, err := m.store.UpdateBranch(c.Request.Context(), umkmID, c.Param("id"), strings.TrimSpace(req.Name), strings.TrimSpace(req.Address), strings.TrimSpace(req.Phone), req.IsActive)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branch updated", b)
@@ -286,7 +270,7 @@ func (m *Module) handleGetBranchSettings(c *gin.Context) {
 	}
 	st, err := m.store.GetBranchSettings(c.Request.Context(), umkmID, c.Param("id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branch settings retrieved", st)
@@ -310,7 +294,7 @@ func (m *Module) handleUpdateBranchSettings(c *gin.Context) {
 	}
 	updated, err := m.store.UpsertBranchSettings(c.Request.Context(), umkmID, st)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branch settings updated", updated)
@@ -331,7 +315,7 @@ func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 	id, err := m.store.CreateBranchWebUser(c.Request.Context(), CreateBranchWebUserInput{
@@ -342,7 +326,7 @@ func (m *Module) handleCreateBranchWebUser(c *gin.Context) {
 		PasswordHash: string(hash),
 	})
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Created(c, "Branch web user created", gin.H{"id": id, "role": "branch_admin"})
@@ -355,7 +339,7 @@ func (m *Module) handleListBranchWebUsers(c *gin.Context) {
 	}
 	list, err := m.store.ListBranchWebUsers(c.Request.Context(), ids)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Branch web users retrieved", list)
@@ -382,7 +366,7 @@ func (m *Module) handleCreateStaff(c *gin.Context) {
 		PINHash:  hashPIN(req.PIN),
 	})
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.Created(c, "Staff created", st)
@@ -395,7 +379,7 @@ func (m *Module) handleListStaff(c *gin.Context) {
 	}
 	list, err := m.store.ListStaff(c.Request.Context(), umkmID, c.Param("id"))
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Staff retrieved", list)
@@ -416,7 +400,7 @@ func (m *Module) handleUpdateStaff(c *gin.Context) {
 	}
 	st, err := m.store.UpdateStaff(c.Request.Context(), umkmID, c.Param("id"), c.Param("staffId"), strings.TrimSpace(req.Name), req.Role, req.IsActive)
 	if err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Staff updated", st)
@@ -434,7 +418,7 @@ func (m *Module) handleResetStaffPIN(c *gin.Context) {
 		return
 	}
 	if err := m.store.UpdateStaffPIN(c.Request.Context(), umkmID, c.Param("id"), c.Param("staffId"), hashPIN(req.PIN)); err != nil {
-		writeStoreErr(c, err)
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "PIN updated", nil)

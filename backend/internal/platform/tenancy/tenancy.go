@@ -3,12 +3,12 @@ package tenancy
 
 import (
 	"context"
-	"errors"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 )
 
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = apperr.NotFound()
 
 // Lookup resolves ownership. Only active, non-deleted UMKMs and non-deleted
 // branches are visible; anything else yields ErrNotFound.
