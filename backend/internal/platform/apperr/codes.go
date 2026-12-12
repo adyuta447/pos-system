@@ -9,6 +9,7 @@ const (
 	CodeReferenceConflict   = "REFERENCE_CONFLICT"
 	CodeConstraintViolation = "CONSTRAINT_VIOLATION"
 	CodeInvalidState        = "INVALID_STATE"
+	CodePayloadTooLarge     = "PAYLOAD_TOO_LARGE"
 	CodeRouteNotFound       = "ROUTE_NOT_FOUND"
 	CodeMethodNotAllowed    = "METHOD_NOT_ALLOWED"
 	CodeInternal            = "INTERNAL_ERROR"

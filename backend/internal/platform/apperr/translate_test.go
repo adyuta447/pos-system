@@ -86,3 +86,28 @@ func TestIsMatchesWrappedCopy(t *testing.T) {
 		t.Fatal("different code must not match")
 	}
 }
+
+func TestFieldErrors(t *testing.T) {
+	type item struct {
+		Qty int `json:"qty" binding:"min=1"`
+	}
+	type order struct {
+		DeviceID string `json:"device_id" binding:"required"`
+		Items    []item `json:"items" binding:"dive"`
+	}
+	err := binding.JSON.BindBody([]byte(`{"items":[{"qty":1},{"qty":0}]}`), &order{})
+	got := apperr.FieldErrors(err)
+	if len(got) != 2 || len(got["device_id"]) != 1 || len(got["items[1].qty"]) != 1 {
+		t.Fatalf("unexpected fields %v", got)
+	}
+	if got["device_id"][0] != "Field is required" {
+		t.Fatalf("unexpected message %v", got["device_id"])
+	}
+	if apperr.FieldErrors(errors.New("x")) != nil || apperr.FieldErrors(nil) != nil {
+		t.Fatal("non-validation errors must give nil")
+	}
+	// Translate uses the same paths.
+	if tr := apperr.Translate(err); len(tr.Fields["items[1].qty"]) != 1 {
+		t.Fatalf("Translate fields %v", tr.Fields)
+	}
+}

@@ -16,6 +16,8 @@ const (
 	dateLayout   = "2006-01-02"
 	defaultLimit = 50
 	maxLimit     = 200
+	// maxPage keeps (page-1)*limit far below the int range.
+	maxPage = 1000000
 )
 
 // handleListTransactions serves the owner's cross-branch history (synced transactions only).
@@ -30,8 +32,8 @@ func (m *Module) handleListTransactions(c *gin.Context) {
 		}
 	}
 	page, errPage := strconv.Atoi(c.DefaultQuery("page", "1"))
-	if errPage != nil || page < 1 {
-		fields["page"] = []string{"Must be at least 1"}
+	if errPage != nil || page < 1 || page > maxPage {
+		fields["page"] = []string{"Must be between 1 and 1000000"}
 	}
 	limit, errLimit := strconv.Atoi(c.DefaultQuery("limit", strconv.Itoa(defaultLimit)))
 	if errLimit != nil || limit < 1 || limit > maxLimit {

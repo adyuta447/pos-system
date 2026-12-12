@@ -15,6 +15,10 @@
     { "key": "license_id", "value": "" },
     { "key": "license_key", "value": "" },
     { "key": "expires_at", "value": "" },
+    { "key": "sync_token", "value": "" },
+    { "key": "device_id", "value": "postman-tablet-1" },
+    { "key": "from", "value": "2026-12-01" },
+    { "key": "to", "value": "2026-12-31" },
     { "key": "transaction_id", "value": "" },
     { "key": "notification_id", "value": "" }
   ],
@@ -713,6 +717,22 @@
       "item": [
         {
           "name": "Verify License (Tablet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.sync_token) {",
+                  "    pm.collectionVariables.set('sync_token', data.sync_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": { "type": "noauth" },
             "method": "POST",
@@ -738,6 +758,80 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "licenses", "public-key"]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tablet Sync",
+      "item": [
+        {
+          "name": "Sync full batch",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"settings\": {\n    \"work_days_per_week\": 6,\n    \"closed_dates\": [\n      \"2026-12-25\"\n    ]\n  },\n  \"categories\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Makanan\",\n      \"active\": true,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-01T01:00:00Z\",\n      \"deleted_at\": null\n    }\n  ],\n  \"products\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Nasi Ayam Goreng\",\n      \"sku\": \"MKN-001\",\n      \"price\": 20000,\n      \"stock\": 35,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 11056,\n      \"electricity_per_portion\": 26,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T06:10:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Es Teh Manis\",\n      \"sku\": null,\n      \"price\": 5000,\n      \"stock\": 8,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 1500,\n      \"electricity_per_portion\": 0,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T06:10:00Z\",\n      \"deleted_at\": null\n    }\n  ],\n  \"transactions\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e21\",\n      \"receipt_no\": \"INV-20261211-001\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Dine in\",\n      \"payment_method\": \"cash\",\n      \"subtotal\": 50000,\n      \"tax_name\": \"\",\n      \"tax_rate_bp\": 0,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 0,\n      \"total\": 50000,\n      \"received\": 100000,\n      \"change_amount\": 50000,\n      \"status\": \"completed\",\n      \"void_reason\": null,\n      \"voided_at\": null,\n      \"delivery_fee\": null,\n      \"delivery_fee_charged\": false,\n      \"delivery_courier\": null,\n      \"created_at\": \"2026-12-11T03:15:00Z\",\n      \"updated_at\": \"2026-12-11T03:15:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e31\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 2,\n          \"line_total\": 40000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T03:15:00Z\",\n          \"updated_at\": \"2026-12-11T03:15:00Z\"\n        },\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e32\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n          \"product_name\": \"Es Teh Manis\",\n          \"price\": 5000,\n          \"qty\": 2,\n          \"line_total\": 10000,\n          \"hpp\": 1500,\n          \"created_at\": \"2026-12-11T03:15:00Z\",\n          \"updated_at\": \"2026-12-11T03:15:00Z\"\n        }\n      ]\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e22\",\n      \"receipt_no\": \"INV-20261211-002\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Take away\",\n      \"payment_method\": \"qris_manual\",\n      \"subtotal\": 20000,\n      \"tax_name\": \"\",\n      \"tax_rate_bp\": 0,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 0,\n      \"total\": 20000,\n      \"received\": 20000,\n      \"change_amount\": 0,\n      \"status\": \"void\",\n      \"void_reason\": \"Pelanggan membatalkan pesanan\",\n      \"voided_at\": \"2026-12-11T05:50:00Z\",\n      \"delivery_fee\": null,\n      \"delivery_fee_charged\": false,\n      \"delivery_courier\": null,\n      \"created_at\": \"2026-12-11T05:40:00Z\",\n      \"updated_at\": \"2026-12-11T05:50:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e33\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 1,\n          \"line_total\": 20000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T05:40:00Z\",\n          \"updated_at\": \"2026-12-11T05:40:00Z\"\n        }\n      ]\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e23\",\n      \"receipt_no\": \"INV-20261211-003\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Delivery\",\n      \"payment_method\": \"cash\",\n      \"subtotal\": 20000,\n      \"tax_name\": \"PPN\",\n      \"tax_rate_bp\": 1100,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 2200,\n      \"total\": 32200,\n      \"received\": 32200,\n      \"change_amount\": 0,\n      \"status\": \"completed\",\n      \"void_reason\": null,\n      \"voided_at\": null,\n      \"delivery_fee\": 10000,\n      \"delivery_fee_charged\": true,\n      \"delivery_courier\": \"Gojek\",\n      \"created_at\": \"2026-12-11T06:05:00Z\",\n      \"updated_at\": \"2026-12-11T06:05:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e34\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 1,\n          \"line_total\": 20000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T06:05:00Z\",\n          \"updated_at\": \"2026-12-11T06:05:00Z\"\n        }\n      ]\n    }\n  ],\n  \"expenses\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e41\",\n      \"business_date\": \"2026-12-11\",\n      \"category\": \"Sewa\",\n      \"item\": null,\n      \"note\": \"Sewa kios bulan Desember\",\n      \"amount\": 2500000,\n      \"payment_source\": \"cash\",\n      \"cost_type\": \"fixed\",\n      \"is_pln_bill\": false,\n      \"created_at\": \"2026-12-11T10:00:00Z\",\n      \"updated_at\": \"2026-12-11T10:00:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e42\",\n      \"business_date\": \"2026-12-11\",\n      \"category\": \"Listrik\",\n      \"item\": \"Token PLN\",\n      \"note\": null,\n      \"amount\": 450000,\n      \"payment_source\": \"non_cash\",\n      \"cost_type\": \"fixed\",\n      \"is_pln_bill\": true,\n      \"created_at\": \"2026-12-11T10:05:00Z\",\n      \"updated_at\": \"2026-12-11T10:05:00Z\",\n      \"deleted_at\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "Auth: device token dari Verify License (variabel sync_token), bukan token web. Kirim pengaturan, kategori, daftar produk lengkap (stok dan HPP), transaksi beserta item (selesai, void, delivery dengan ongkir), dan pengeluaran (biaya tetap, tagihan PLN). Idempoten: boleh dikirim berulang. Respons 200 memuat accepted per entitas dan rejected per data yang gagal."
+          }
+        },
+        {
+          "name": "Sync products only",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"products\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Nasi Ayam Goreng\",\n      \"sku\": \"MKN-001\",\n      \"price\": 20000,\n      \"stock\": 30,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 11056,\n      \"electricity_per_portion\": 26,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T09:00:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Es Teh Manis\",\n      \"sku\": null,\n      \"price\": 5000,\n      \"stock\": 6,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 1500,\n      \"electricity_per_portion\": 0,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T09:00:00Z\",\n      \"deleted_at\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "Hanya key products yang dikirim, jadi kategori, transaksi, dan pengeluaran tidak berubah. products adalah daftar lengkap produk cabang: produk yang tidak ada di daftar ditandai terhapus. Kategori produk harus sudah ada di cabang (jalankan Sync full batch lebih dulu), kalau tidak data ditolak REFERENCE_CONFLICT."
+          }
+        },
+        {
+          "name": "Sync empty products list (soft-deletes all)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"products\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "PERHATIAN: products berisi array kosong berarti SEMUA produk cabang ini ditandai terhapus dan hilang dari GET /stocks. Tanpa key products tidak ada yang berubah. Kirim Sync full batch lagi untuk mengembalikan produk."
           }
         }
       ]
@@ -778,6 +872,104 @@
                 { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
+          }
+        },
+        {
+          "name": "BEP per branch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/bep?from={{from}}&to={{to}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "bep"],
+              "query": [
+                { "key": "from", "value": "{{from}}" },
+                { "key": "to", "value": "{{to}}" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "BEP (titik impas) per cabang untuk rentang tanggal from..to (YYYY-MM-DD). Owner melihat semua cabang; branch_id dan umkm_id opsional. Data berasal dari hasil sync tablet."
+          }
+        },
+        {
+          "name": "Finance per branch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/finance?from={{from}}&to={{to}}&period=monthly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "finance"],
+              "query": [
+                { "key": "from", "value": "{{from}}" },
+                { "key": "to", "value": "{{to}}" },
+                { "key": "period", "value": "monthly" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Laporan keuangan per cabang, total, dan series per period (daily atau monthly) untuk rentang from..to. branch_id dan umkm_id opsional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock (Owner)",
+      "item": [
+        {
+          "name": "List Stocks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true },
+                { "key": "search", "value": "nasi", "disabled": true },
+                { "key": "low_stock", "value": "true", "disabled": true }
+              ]
+            },
+            "description": "Stok produk hasil sync tablet (hanya baca), terpaginasi. limit 1-200. Aktifkan search (nama produk), low_stock=true, umkm_id, atau branch_id bila perlu."
+          }
+        },
+        {
+          "name": "Search Stocks by Product Name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50&search=nasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "search", "value": "nasi" },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Cari stok berdasarkan nama produk (tanpa membedakan huruf besar/kecil)."
+          }
+        },
+        {
+          "name": "List Low Stock Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50&low_stock=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "low_stock", "value": "true" },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Hanya produk dengan stock <= min_stock."
           }
         }
       ]

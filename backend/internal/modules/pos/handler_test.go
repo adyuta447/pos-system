@@ -79,6 +79,8 @@ func TestTransactionHistory(t *testing.T) {
 		{owner1, "/api/v1/transactions?page=2&limit=10", http.StatusOK},
 		{owner1, "/api/v1/transactions?limit=500", http.StatusUnprocessableEntity},
 		{owner1, "/api/v1/transactions?page=0", http.StatusUnprocessableEntity},
+		{owner1, "/api/v1/transactions?page=1000001", http.StatusUnprocessableEntity},
+		{owner1, "/api/v1/transactions?page=9223372036854775807", http.StatusUnprocessableEntity},
 		{owner1, "/api/v1/transactions?from=2026/11/01", http.StatusUnprocessableEntity},
 		{owner1, "/api/v1/transactions/tx-1", http.StatusOK},
 		{owner2, "/api/v1/transactions/tx-1", http.StatusNotFound},
@@ -93,6 +95,15 @@ func TestTransactionHistory(t *testing.T) {
 	}
 	if store.got.Offset != 10 || store.got.Limit != 10 {
 		t.Fatalf("page=2&limit=10 should map to offset 10, got %+v", store.got)
+	}
+
+	// The highest allowed page still gives a plain offset: 999999 * 200 fits an int comfortably.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/transactions?page=1000000&limit=200", nil)
+	req.Header.Set("Authorization", "Bearer "+owner1)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || store.got.Offset != 999999*200 {
+		t.Fatalf("page=1000000&limit=200: got %d, offset %d", rec.Code, store.got.Offset)
 	}
 }
 
@@ -235,5 +246,58 @@ func TestValidationAndNotFoundCodes(t *testing.T) {
 		t.Fatalf("missing tx: want 404, got %d", rec.Code)
 	} else if _, code := fieldsAndCode(rec); code != "NOT_FOUND" {
 		t.Fatalf("missing tx: want NOT_FOUND, got %s", rec.Body.String())
+	}
+}
+
+func TestTransactionDeliveryAndHPPFields(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	secret := "test-secret"
+	fee, hpp, courier := int64(8000), int64(11000), "GoSend"
+	store := &memStore{
+		txs: map[string]Transaction{"tx-1": {
+			ID: "tx-1", DeliveryFee: &fee, DeliveryFeeCharged: true, DeliveryCourier: &courier,
+			Items: []Item{{ProductName: "Kopi", Qty: 2, HPP: &hpp}, {ProductName: "Teh", Qty: 1}},
+		}, "tx-2": {ID: "tx-2"}},
+		own: map[string]string{"tx-1": m1, "tx-2": m1},
+	}
+	r := gin.New()
+	r.Use(apperr.Middleware())
+	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
+	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
+
+	get := func(path string) map[string]any {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Authorization", "Bearer "+tok)
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: %d %s", path, rec.Code, rec.Body.String())
+		}
+		var body map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+
+	tx := get("/api/v1/transactions/tx-1")["data"].(map[string]any)
+	if tx["delivery_fee"] != float64(8000) || tx["delivery_fee_charged"] != true || tx["delivery_courier"] != "GoSend" {
+		t.Fatalf("delivery fields missing: %v", tx)
+	}
+	items := tx["items"].([]any)
+	if items[0].(map[string]any)["hpp"] != float64(11000) {
+		t.Fatalf("item hpp missing: %v", items[0])
+	}
+	if v, ok := items[1].(map[string]any)["hpp"]; !ok || v != nil {
+		t.Fatalf("item without hpp must serialize null: %v", items[1])
+	}
+
+	for _, d := range get("/api/v1/transactions")["data"].([]any) {
+		m := d.(map[string]any)
+		for _, k := range []string{"delivery_fee", "delivery_fee_charged", "delivery_courier"} {
+			if _, ok := m[k]; !ok {
+				t.Fatalf("list item %v missing %q", m["id"], k)
+			}
+		}
 	}
 }

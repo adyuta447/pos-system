@@ -411,7 +411,15 @@ func (m *Module) handleVerifyLicense(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	syncToken, err := authctx.GenerateToken(m.jwtSecret, authctx.Claims{
+		Role: authctx.RoleDevice, UMKMID: rec.License.UMKMID, BranchID: rec.License.BranchID, LicenseID: rec.License.ID,
+	}, authctx.DeviceTokenTTL(exp, now()))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
 	apiresp.OK(c, "License verified", gin.H{
 		"branch_id": rec.License.BranchID, "branch_name": rec.BranchName, "umkm_name": rec.UMKMName, "expires_at": p.Expires,
+		"sync_token": syncToken,
 	})
 }

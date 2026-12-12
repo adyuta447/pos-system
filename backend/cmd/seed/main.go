@@ -24,6 +24,10 @@ const (
 
 func main() {
 	cfg := config.Load()
+	// Before anything is committed: a refused run must leave the database untouched.
+	if err := requireDevelopment(cfg); err != nil {
+		log.Fatal(err)
+	}
 	ctx := context.Background()
 
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
@@ -102,4 +106,6 @@ func main() {
 	log.Println("  Owner        : owner@warung.id / secret123 (owns umkm_id=" + seedUMKMID + ")")
 	log.Println("  Branch Admin : branch@warung.id / secret123 (branch_id=" + seedBranchID + ")")
 	log.Println("  Tablet Staff : Andi Kasir (role=cashier, pin=1234, id=" + seedStaffID + ")")
+
+	seedDummy(ctx, cfg, pool)
 }

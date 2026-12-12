@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 
 	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
@@ -659,7 +660,7 @@ func verify(t *testing.T, r *gin.Engine, key string) (int, map[string]any) {
 }
 
 func TestVerifyLicense(t *testing.T) {
-	r, store, _ := setup(t) // today is 2026-12-01 WIB
+	r, store, secret := setup(t) // today is 2026-12-01 WIB
 	key := issue(t, store, lic1, "2026-12-31")
 
 	code, env := verify(t, r, key)
@@ -672,6 +673,28 @@ func TestVerifyLicense(t *testing.T) {
 	}
 	if store.licenses[lic1].ActivatedAt == nil {
 		t.Fatal("activated_at not set")
+	}
+	syncToken, _ := data["sync_token"].(string)
+	dc, err := authctx.ParseToken(secret, syncToken)
+	if err != nil {
+		t.Fatalf("sync_token does not parse: %v (%q)", err, syncToken)
+	}
+	if dc.Role != "device" || dc.BranchID != b1 || dc.UMKMID != m1 || dc.LicenseID != lic1 {
+		t.Fatalf("unexpected sync_token claims: %+v", dc)
+	}
+
+	// DeviceTokenTTL rule: the token lives until license expires_at (2026-12-31 00:00 WIB) + 90 days, counted from the
+	// handler clock. GenerateToken stamps iat/exp with the real clock, so exp-iat is the TTL and mockNow+TTL is the
+	// expiry in the pinned timeline. Parsing with the pinned clock also proves the token is valid at that time.
+	var tc authctx.Claims
+	if _, err := jwt.ParseWithClaims(syncToken, &tc, func(*jwt.Token) (any, error) { return []byte(secret), nil },
+		jwt.WithTimeFunc(now), jwt.WithExpirationRequired()); err != nil {
+		t.Fatalf("sync_token does not validate at the pinned clock: %v", err)
+	}
+	wantExp := time.Date(2026, 12, 31, 0, 0, 0, 0, wib).AddDate(0, 0, 90)
+	gotExp := now().Add(tc.ExpiresAt.Sub(tc.IssuedAt.Time))
+	if !gotExp.Equal(wantExp) {
+		t.Fatalf("sync_token expiry = %v, want license expires_at + 90 days = %v", gotExp, wantExp)
 	}
 
 	// Payload from another signed key with this key's signature: tampered.

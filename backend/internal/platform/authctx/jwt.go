@@ -7,12 +7,24 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+// RoleDevice marks a tablet sync token issued on license verification.
+const RoleDevice = "device"
+
+// deviceGraceDays is how long a device token outlives the license expiry.
+const deviceGraceDays = 90
+
+// DeviceTokenTTL returns the lifetime of a device token: the license expiry plus a 90 day grace period, counted from now.
+func DeviceTokenTTL(expires time.Time, now time.Time) time.Duration {
+	return expires.AddDate(0, 0, deviceGraceDays).Sub(now)
+}
+
 // Claims represents the authenticated web user context embedded in JWTs.
 type Claims struct {
-	UserID   string `json:"sub"`
-	UMKMID   string `json:"umkm_id,omitempty"`
-	BranchID string `json:"branch_id,omitempty"`
-	Role     string `json:"role"`
+	UserID    string `json:"sub"`
+	UMKMID    string `json:"umkm_id,omitempty"`
+	BranchID  string `json:"branch_id,omitempty"`
+	LicenseID string `json:"license_id,omitempty"`
+	Role      string `json:"role"`
 	jwt.RegisteredClaims
 }
 

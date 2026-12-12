@@ -27,13 +27,7 @@ func Translate(err error) *Error {
 		return nil
 	}
 
-	var ve validator.ValidationErrors
-	if errors.As(err, &ve) {
-		fields := make(map[string][]string, len(ve))
-		for _, fe := range ve {
-			name := toSnakeCase(fe.Field())
-			fields[name] = append(fields[name], fieldMessage(fe))
-		}
+	if fields := FieldErrors(err); fields != nil {
 		return withCause(Validation(fields), err)
 	}
 
@@ -57,6 +51,38 @@ func Translate(err error) *Error {
 		return withCause(New(http.StatusServiceUnavailable, CodeServiceUnavailable, "Service temporarily unavailable"), err)
 	}
 	return withCause(New(http.StatusInternalServerError, CodeInternal, "Internal server error"), err)
+}
+
+// FieldErrors maps a validator error to messages per field path, or returns nil when err holds no
+// validation errors. Paths are snake_case with the root struct dropped, for example "items[0].qty".
+func FieldErrors(err error) map[string][]string {
+	var ve validator.ValidationErrors
+	if !errors.As(err, &ve) {
+		return nil
+	}
+	fields := make(map[string][]string, len(ve))
+	for _, fe := range ve {
+		path := fieldPath(fe.Namespace())
+		fields[path] = append(fields[path], fieldMessage(fe))
+	}
+	return fields
+}
+
+// fieldPath turns a validator namespace such as "Order.Items[0].Qty" into "items[0].qty".
+func fieldPath(namespace string) string {
+	_, path, found := strings.Cut(namespace, ".")
+	if !found {
+		path = namespace
+	}
+	parts := strings.Split(path, ".")
+	for i, p := range parts {
+		name, index, _ := strings.Cut(p, "[")
+		if index != "" {
+			index = "[" + index
+		}
+		parts[i] = toSnakeCase(name) + index
+	}
+	return strings.Join(parts, ".")
 }
 
 // isUnavailable reports database or network failures, as opposed to bugs.

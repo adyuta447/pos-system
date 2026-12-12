@@ -19,6 +19,7 @@ import (
 	"pos-system/backend/internal/modules/licensing"
 	"pos-system/backend/internal/modules/pos"
 	"pos-system/backend/internal/modules/reporting"
+	"pos-system/backend/internal/modules/tabletsync"
 	"pos-system/backend/internal/modules/umkm"
 	"pos-system/backend/internal/platform/apiresp"
 	"pos-system/backend/internal/platform/apperr"
@@ -77,10 +78,11 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
 		licensing.NewModule(licensing.NewPGStore(pool), lookup, cfg.JWTSecret,
 			licensing.ModuleConfig{UploadDir: cfg.UploadDir, SigningKey: key}),
-		catalog.NewModule(),
+		catalog.NewModule(catalog.NewPGStore(pool), lookup, cfg.JWTSecret),
 		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
 		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),
 		reporting.NewModule(reporting.NewPGStore(pool), lookup, cfg.JWTSecret),
+		tabletsync.NewModule(tabletsync.NewPGStore(pool), cfg.JWTSecret),
 	}
 
 	for _, m := range modules {

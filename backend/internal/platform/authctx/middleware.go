@@ -26,6 +26,36 @@ func RequireAuth(secret string) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		if claims.Role == RoleDevice {
+			_ = c.Error(apperr.Unauthenticated())
+			c.Abort()
+			return
+		}
+		c.Set(claimsKey, claims)
+		c.Next()
+	}
+}
+
+// RequireDevice validates a Bearer device token (tablet sync) and stores its Claims in the Gin context.
+func RequireDevice(secret string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h := c.GetHeader("Authorization")
+		if !strings.HasPrefix(h, "Bearer ") {
+			_ = c.Error(apperr.Unauthenticated())
+			c.Abort()
+			return
+		}
+		claims, err := ParseToken(secret, strings.TrimPrefix(h, "Bearer "))
+		if err != nil {
+			_ = c.Error(apperr.Unauthenticated())
+			c.Abort()
+			return
+		}
+		if claims.Role != RoleDevice {
+			_ = c.Error(apperr.Forbidden())
+			c.Abort()
+			return
+		}
 		c.Set(claimsKey, claims)
 		c.Next()
 	}
