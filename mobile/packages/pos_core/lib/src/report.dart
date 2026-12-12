@@ -45,13 +45,16 @@ class SalesReport {
     int sum(Iterable<TransactionView> ts) => ts.fold(0, (s, t) => s + t.total);
 
     final products = <String, ProductSales>{};
-    for (final i in valid.expand((t) => t.items)) {
-      final p = products[i.productId];
-      products[i.productId] = (
-        name: i.name,
-        qty: (p?.qty ?? 0) + i.qty,
-        amount: (p?.amount ?? 0) + i.lineTotal,
-      );
+    for (final t in valid) {
+      final net = t.netLineTotals;
+      for (final (n, i) in t.items.indexed) {
+        final p = products[i.productId];
+        products[i.productId] = (
+          name: i.name,
+          qty: (p?.qty ?? 0) + i.qty,
+          amount: (p?.amount ?? 0) + net[n],
+        );
+      }
     }
 
     final hourly = dateOnly(from) == dateOnly(to);

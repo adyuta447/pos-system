@@ -50,6 +50,8 @@ class ReceiptLayout {
       ],
       dash,
       ReceiptLine(row('Subtotal', formatRupiah(trx.subtotal))),
+      if (trx.discount > 0)
+        ReceiptLine(row('Diskon', formatRupiah(-trx.discount))),
       if (taxLabel != null)
         ReceiptLine(row(taxLabel, formatRupiah(trx.taxAmount))),
       if (trx.deliveryCharge > 0)
@@ -121,6 +123,7 @@ class ReceiptLayout {
       ],
       '',
       'Subtotal: ${formatRupiah(trx.subtotal)}',
+      if (trx.discount > 0) 'Diskon: ${formatRupiah(-trx.discount)}',
       if (taxLabel != null) '$taxLabel: ${formatRupiah(trx.taxAmount)}',
       if (trx.deliveryCharge > 0) 'Ongkir: ${formatRupiah(trx.deliveryCharge)}',
       '*Total: ${formatRupiah(trx.total)}*',

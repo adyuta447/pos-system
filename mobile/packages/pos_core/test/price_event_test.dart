@@ -28,6 +28,14 @@ void main() {
     expect(isActiveAt(rule('b'), DateTime(2030)), isTrue);
   });
 
+  test('eventStatusAt: terjadwal, aktif, selesai', () {
+    final e = rule('a', endAt: end);
+    const tick = Duration(seconds: 1);
+    expect(eventStatusAt(e, start.subtract(tick)), PriceEventStatus.scheduled);
+    expect(eventStatusAt(e, start), PriceEventStatus.active);
+    expect(eventStatusAt(e, end), PriceEventStatus.ended);
+  });
+
   test('tumpang tindih: yang terakhir disimpan menang', () {
     final lama = rule('lama', price: 8000);
     final baru = rule(

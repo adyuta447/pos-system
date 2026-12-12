@@ -11,6 +11,9 @@ class CartPanel extends StatelessWidget {
   final void Function(String productId, int qty) onQtyChanged;
   final ValueChanged<String> onRemove;
   final Widget? header;
+
+  /// Buka isian diskon; null menyembunyikan tombolnya.
+  final VoidCallback? onEditDiscount;
   final List<Widget> actions;
   const CartPanel({
     super.key,
@@ -18,6 +21,7 @@ class CartPanel extends StatelessWidget {
     required this.onQtyChanged,
     required this.onRemove,
     this.header,
+    this.onEditDiscount,
     this.actions = const [],
   });
 
@@ -75,7 +79,9 @@ class CartPanel extends StatelessWidget {
           child: Column(
             children: [
               TotalsSummary(
-                subtotal: totals.subtotal,
+                subtotal: cart.subtotal,
+                discount: cart.discountAmount,
+                onEditDiscount: cart.isEmpty ? null : onEditDiscount,
                 taxLabel: cart.taxLabel,
                 tax: totals.tax,
                 total: cart.total,

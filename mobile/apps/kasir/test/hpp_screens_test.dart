@@ -122,6 +122,7 @@ Future<void> _settle(WidgetTester t) async {
 
 Future<void> _tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
+  await t.pump();
   await t.tap(f);
   await _settle(t);
 }
@@ -354,7 +355,7 @@ void main() {
       await _tap(t, find.text('Batal'));
       await _tap(t, find.text('Buang')); // form sudah diisi: konfirmasi dulu
 
-      await _tap(t, find.text('Pengaturan').first);
+      await _tap(t, find.byType(ProfileButton));
       expect(
         find.text('BEP'),
         findsOneWidget,

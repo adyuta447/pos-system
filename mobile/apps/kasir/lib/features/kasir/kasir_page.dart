@@ -9,6 +9,7 @@ import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'cart_controller.dart';
 import 'delivery_fields.dart';
+import 'discount_dialog.dart';
 
 /// Menghubungkan [CartPanel] ke [cartProvider].
 class ConnectedCartPanel extends ConsumerWidget {
@@ -29,6 +30,10 @@ class ConnectedCartPanel extends ConsumerWidget {
       cart: cart,
       onQtyChanged: notifier.setQty,
       onRemove: notifier.remove,
+      onEditDiscount: () => showPosDialog<void>(
+        context: context,
+        builder: (_) => const DiscountDialog(),
+      ),
       header: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
         child: Column(

@@ -4738,6 +4738,18 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _discountMeta = const VerificationMeta(
+    'discount',
+  );
+  @override
+  late final GeneratedColumn<int> discount = GeneratedColumn<int>(
+    'discount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _taxNameMeta = const VerificationMeta(
     'taxName',
   );
@@ -4909,6 +4921,7 @@ class $TransactionsTable extends Transactions
     orderType,
     paymentMethod,
     subtotal,
+    discount,
     taxName,
     taxRateBp,
     taxInclusive,
@@ -5008,6 +5021,12 @@ class $TransactionsTable extends Transactions
       );
     } else if (isInserting) {
       context.missing(_subtotalMeta);
+    }
+    if (data.containsKey('discount')) {
+      context.handle(
+        _discountMeta,
+        discount.isAcceptableOrUnknown(data['discount']!, _discountMeta),
+      );
     }
     if (data.containsKey('tax_name')) {
       context.handle(
@@ -5174,6 +5193,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}subtotal'],
       )!,
+      discount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount'],
+      )!,
       taxName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tax_name'],
@@ -5252,6 +5275,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String orderType;
   final String paymentMethod;
   final int subtotal;
+
+  /// Diskon dalam rupiah dari [subtotal], sebelum pajak.
+  final int discount;
   final String taxName;
   final int taxRateBp;
   final bool taxInclusive;
@@ -5283,6 +5309,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.orderType,
     required this.paymentMethod,
     required this.subtotal,
+    required this.discount,
     required this.taxName,
     required this.taxRateBp,
     required this.taxInclusive,
@@ -5315,6 +5342,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     map['order_type'] = Variable<String>(orderType);
     map['payment_method'] = Variable<String>(paymentMethod);
     map['subtotal'] = Variable<int>(subtotal);
+    map['discount'] = Variable<int>(discount);
     map['tax_name'] = Variable<String>(taxName);
     map['tax_rate_bp'] = Variable<int>(taxRateBp);
     map['tax_inclusive'] = Variable<bool>(taxInclusive);
@@ -5356,6 +5384,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       orderType: Value(orderType),
       paymentMethod: Value(paymentMethod),
       subtotal: Value(subtotal),
+      discount: Value(discount),
       taxName: Value(taxName),
       taxRateBp: Value(taxRateBp),
       taxInclusive: Value(taxInclusive),
@@ -5397,6 +5426,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       orderType: serializer.fromJson<String>(json['orderType']),
       paymentMethod: serializer.fromJson<String>(json['paymentMethod']),
       subtotal: serializer.fromJson<int>(json['subtotal']),
+      discount: serializer.fromJson<int>(json['discount']),
       taxName: serializer.fromJson<String>(json['taxName']),
       taxRateBp: serializer.fromJson<int>(json['taxRateBp']),
       taxInclusive: serializer.fromJson<bool>(json['taxInclusive']),
@@ -5427,6 +5457,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'orderType': serializer.toJson<String>(orderType),
       'paymentMethod': serializer.toJson<String>(paymentMethod),
       'subtotal': serializer.toJson<int>(subtotal),
+      'discount': serializer.toJson<int>(discount),
       'taxName': serializer.toJson<String>(taxName),
       'taxRateBp': serializer.toJson<int>(taxRateBp),
       'taxInclusive': serializer.toJson<bool>(taxInclusive),
@@ -5455,6 +5486,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     String? orderType,
     String? paymentMethod,
     int? subtotal,
+    int? discount,
     String? taxName,
     int? taxRateBp,
     bool? taxInclusive,
@@ -5480,6 +5512,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     orderType: orderType ?? this.orderType,
     paymentMethod: paymentMethod ?? this.paymentMethod,
     subtotal: subtotal ?? this.subtotal,
+    discount: discount ?? this.discount,
     taxName: taxName ?? this.taxName,
     taxRateBp: taxRateBp ?? this.taxRateBp,
     taxInclusive: taxInclusive ?? this.taxInclusive,
@@ -5513,6 +5546,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.paymentMethod.value
           : this.paymentMethod,
       subtotal: data.subtotal.present ? data.subtotal.value : this.subtotal,
+      discount: data.discount.present ? data.discount.value : this.discount,
       taxName: data.taxName.present ? data.taxName.value : this.taxName,
       taxRateBp: data.taxRateBp.present ? data.taxRateBp.value : this.taxRateBp,
       taxInclusive: data.taxInclusive.present
@@ -5557,6 +5591,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('orderType: $orderType, ')
           ..write('paymentMethod: $paymentMethod, ')
           ..write('subtotal: $subtotal, ')
+          ..write('discount: $discount, ')
           ..write('taxName: $taxName, ')
           ..write('taxRateBp: $taxRateBp, ')
           ..write('taxInclusive: $taxInclusive, ')
@@ -5587,6 +5622,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     orderType,
     paymentMethod,
     subtotal,
+    discount,
     taxName,
     taxRateBp,
     taxInclusive,
@@ -5616,6 +5652,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.orderType == this.orderType &&
           other.paymentMethod == this.paymentMethod &&
           other.subtotal == this.subtotal &&
+          other.discount == this.discount &&
           other.taxName == this.taxName &&
           other.taxRateBp == this.taxRateBp &&
           other.taxInclusive == this.taxInclusive &&
@@ -5643,6 +5680,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String> orderType;
   final Value<String> paymentMethod;
   final Value<int> subtotal;
+  final Value<int> discount;
   final Value<String> taxName;
   final Value<int> taxRateBp;
   final Value<bool> taxInclusive;
@@ -5669,6 +5707,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.orderType = const Value.absent(),
     this.paymentMethod = const Value.absent(),
     this.subtotal = const Value.absent(),
+    this.discount = const Value.absent(),
     this.taxName = const Value.absent(),
     this.taxRateBp = const Value.absent(),
     this.taxInclusive = const Value.absent(),
@@ -5696,6 +5735,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.orderType = const Value.absent(),
     required String paymentMethod,
     required int subtotal,
+    this.discount = const Value.absent(),
     required String taxName,
     required int taxRateBp,
     required bool taxInclusive,
@@ -5734,6 +5774,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? orderType,
     Expression<String>? paymentMethod,
     Expression<int>? subtotal,
+    Expression<int>? discount,
     Expression<String>? taxName,
     Expression<int>? taxRateBp,
     Expression<bool>? taxInclusive,
@@ -5761,6 +5802,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (orderType != null) 'order_type': orderType,
       if (paymentMethod != null) 'payment_method': paymentMethod,
       if (subtotal != null) 'subtotal': subtotal,
+      if (discount != null) 'discount': discount,
       if (taxName != null) 'tax_name': taxName,
       if (taxRateBp != null) 'tax_rate_bp': taxRateBp,
       if (taxInclusive != null) 'tax_inclusive': taxInclusive,
@@ -5791,6 +5833,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<String>? orderType,
     Value<String>? paymentMethod,
     Value<int>? subtotal,
+    Value<int>? discount,
     Value<String>? taxName,
     Value<int>? taxRateBp,
     Value<bool>? taxInclusive,
@@ -5818,6 +5861,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       orderType: orderType ?? this.orderType,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       subtotal: subtotal ?? this.subtotal,
+      discount: discount ?? this.discount,
       taxName: taxName ?? this.taxName,
       taxRateBp: taxRateBp ?? this.taxRateBp,
       taxInclusive: taxInclusive ?? this.taxInclusive,
@@ -5868,6 +5912,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     }
     if (subtotal.present) {
       map['subtotal'] = Variable<int>(subtotal.value);
+    }
+    if (discount.present) {
+      map['discount'] = Variable<int>(discount.value);
     }
     if (taxName.present) {
       map['tax_name'] = Variable<String>(taxName.value);
@@ -5930,6 +5977,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('orderType: $orderType, ')
           ..write('paymentMethod: $paymentMethod, ')
           ..write('subtotal: $subtotal, ')
+          ..write('discount: $discount, ')
           ..write('taxName: $taxName, ')
           ..write('taxRateBp: $taxRateBp, ')
           ..write('taxInclusive: $taxInclusive, ')
@@ -15162,6 +15210,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String> orderType,
       required String paymentMethod,
       required int subtotal,
+      Value<int> discount,
       required String taxName,
       required int taxRateBp,
       required bool taxInclusive,
@@ -15190,6 +15239,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> orderType,
       Value<String> paymentMethod,
       Value<int> subtotal,
+      Value<int> discount,
       Value<String> taxName,
       Value<int> taxRateBp,
       Value<bool> taxInclusive,
@@ -15308,6 +15358,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get subtotal => $composableBuilder(
     column: $table.subtotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discount => $composableBuilder(
+    column: $table.discount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15491,6 +15546,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get discount => $composableBuilder(
+    column: $table.discount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get taxName => $composableBuilder(
     column: $table.taxName,
     builder: (column) => ColumnOrderings(column),
@@ -15604,6 +15664,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get subtotal =>
       $composableBuilder(column: $table.subtotal, builder: (column) => column);
+
+  GeneratedColumn<int> get discount =>
+      $composableBuilder(column: $table.discount, builder: (column) => column);
 
   GeneratedColumn<String> get taxName =>
       $composableBuilder(column: $table.taxName, builder: (column) => column);
@@ -15753,6 +15816,7 @@ class $$TransactionsTableTableManager
                 Value<String> orderType = const Value.absent(),
                 Value<String> paymentMethod = const Value.absent(),
                 Value<int> subtotal = const Value.absent(),
+                Value<int> discount = const Value.absent(),
                 Value<String> taxName = const Value.absent(),
                 Value<int> taxRateBp = const Value.absent(),
                 Value<bool> taxInclusive = const Value.absent(),
@@ -15779,6 +15843,7 @@ class $$TransactionsTableTableManager
                 orderType: orderType,
                 paymentMethod: paymentMethod,
                 subtotal: subtotal,
+                discount: discount,
                 taxName: taxName,
                 taxRateBp: taxRateBp,
                 taxInclusive: taxInclusive,
@@ -15807,6 +15872,7 @@ class $$TransactionsTableTableManager
                 Value<String> orderType = const Value.absent(),
                 required String paymentMethod,
                 required int subtotal,
+                Value<int> discount = const Value.absent(),
                 required String taxName,
                 required int taxRateBp,
                 required bool taxInclusive,
@@ -15833,6 +15899,7 @@ class $$TransactionsTableTableManager
                 orderType: orderType,
                 paymentMethod: paymentMethod,
                 subtotal: subtotal,
+                discount: discount,
                 taxName: taxName,
                 taxRateBp: taxRateBp,
                 taxInclusive: taxInclusive,

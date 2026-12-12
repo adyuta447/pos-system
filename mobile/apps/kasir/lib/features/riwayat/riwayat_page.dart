@@ -165,7 +165,9 @@ class _TransactionList extends StatelessWidget {
                 : DataTableCard(
                     columns: [
                       PosColumn('No. struk', width: dense ? null : 184),
-                      const PosColumn('Tanggal', width: 112),
+                      const PosColumn('Tanggal', width: 96),
+                      // Detail terbuka di layar sempit: jam ada di detail, Total harus terlihat.
+                      PosColumn('Jam', width: 48, optional: dense),
                       if (!dense) const PosColumn('Item', optional: true),
                       const PosColumn('Metode', width: 96),
                       const PosColumn('Total', width: 104, alignEnd: true),
@@ -178,10 +180,8 @@ class _TransactionList extends StatelessWidget {
                         onTap: () => onSelect(t.id),
                         cells: [
                           NameCell(t.receiptNo),
-                          NameCell(
-                            formatShortDate(t.createdAt),
-                            caption: formatTime(t.createdAt),
-                          ),
+                          NumText(formatShortDate(t.createdAt)),
+                          NumText(formatTime(t.createdAt)),
                           if (!dense)
                             Text(
                               '${t.itemCount} item, ${t.items.map((i) => i.name).join(', ')}',
@@ -353,6 +353,7 @@ class _Detail extends ConsumerWidget {
             children: [
               TotalsSummary(
                 subtotal: t.subtotal,
+                discount: t.discount,
                 taxLabel: t.taxLabel,
                 tax: t.taxAmount,
                 total: t.total,

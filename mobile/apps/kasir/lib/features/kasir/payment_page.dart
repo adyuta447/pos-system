@@ -220,7 +220,8 @@ class _Summary extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(20),
           child: TotalsSummary(
-            subtotal: totals.subtotal,
+            subtotal: cart.subtotal,
+            discount: cart.discountAmount,
             taxLabel: cart.taxLabel,
             tax: totals.tax,
             total: cart.total,

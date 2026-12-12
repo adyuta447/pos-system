@@ -9,5 +9,6 @@ void dropToV14(dynamic raw) {
   raw.execute('ALTER TABLE store_settings DROP COLUMN closed_dates');
   raw.execute('ALTER TABLE consumables DROP COLUMN included_in_rent');
   raw.execute('ALTER TABLE consumables DROP COLUMN monthly_quota');
+  raw.execute('ALTER TABLE transactions DROP COLUMN discount');
   raw.execute('PRAGMA user_version = 14');
 }

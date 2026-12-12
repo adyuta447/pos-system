@@ -92,7 +92,7 @@ void main() {
   ) async {
     final db = await _boot(t, seed: _twoProducts);
     expect(find.byType(PosSidebar), findsNothing);
-    expect(find.textContaining('Didukung oleh'), findsNothing);
+    expect(find.textContaining('Bayarin v'), findsNothing);
     expect(find.text('Lihat keranjang'), findsNothing);
     // Dua kolom di 360dp.
     final tiles = find.byType(ProductTile);
@@ -105,7 +105,13 @@ void main() {
     expect(find.text('1 item · Rp5.000'), findsOneWidget);
 
     await tapAndSettle(t, find.text('Lihat keranjang'));
-    await tapAndSettle(t, find.byIcon(LucideIcons.plus).last);
+    await tapAndSettle(
+      t,
+      find.descendant(
+        of: find.byType(QtyStepper),
+        matching: find.byIcon(LucideIcons.plus),
+      ),
+    );
     expect(find.text('Bayar Rp10.000'), findsOneWidget);
     await tapAndSettle(t, find.text('Delivery'));
     await t.enterText(find.widgetWithText(TextField, '0'), '3000');
@@ -192,7 +198,7 @@ void main() {
       expect(find.text(page), findsOneWidget);
     }
 
-    expect(find.textContaining('Didukung oleh Bayarin · v'), findsOneWidget);
+    expect(find.textContaining('Bayarin v'), findsOneWidget);
 
     // Tab Pengaturan, termasuk Preview struk dengan tombol Tes cetak.
     await tapAndSettle(t, find.text('Pengaturan'));
@@ -263,8 +269,8 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Pesanan baru'), findsOneWidget);
     expect(find.text('Bayarin'), findsOneWidget);
-    await tapAndSettle(t, find.text('Pengaturan'));
-    expect(find.textContaining('Didukung oleh Bayarin · v'), findsOneWidget);
+    await tapAndSettle(t, find.byType(ProfileButton));
+    expect(find.textContaining('Bayarin v'), findsOneWidget);
     expect(t.takeException(), isNull);
     await _close(t, db);
   });

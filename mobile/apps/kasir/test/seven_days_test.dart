@@ -328,9 +328,9 @@ void main() {
     await text('Pilih semua');
     await text('Potong %');
     await t.enterText(find.widgetWithText(TextField, 'Nilai'), '10');
-    await text('Terapkan ke terpilih');
+    await text('Terapkan');
     await text('Simpan');
-    expect(find.text('Aktif'), findsOneWidget);
+    expect(find.widgetWithText(PriceEventBadge, 'Aktif'), findsWidgets);
     await tap(find.byTooltip('Kembali ke Produk'));
     await go('Kasir');
     expect(find.textContaining('s/d '), findsWidgets);
@@ -413,8 +413,9 @@ void main() {
     // ===== HARI 6: harga sebelah sudah normal, kembalikan harga.
     await go('Produk');
     await text('Event Harga');
+    await text('Lawan sebelah');
     await text('Kembalikan ke harga normal');
-    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.widgetWithText(PriceEventBadge, 'Selesai'), findsWidgets);
     await tap(find.byTooltip('Kembali ke Produk'));
     await go('Kasir');
     expect(find.textContaining('s/d '), findsNothing);

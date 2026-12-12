@@ -167,6 +167,9 @@ class Transactions extends Table with SyncColumns {
   TextColumn get orderType => text().withDefault(const Constant('Dine in'))();
   TextColumn get paymentMethod => text()();
   IntColumn get subtotal => integer()();
+
+  /// Diskon dalam rupiah dari [subtotal], sebelum pajak.
+  IntColumn get discount => integer().withDefault(const Constant(0))();
   TextColumn get taxName => text()();
   IntColumn get taxRateBp => integer()();
   BoolColumn get taxInclusive => boolean()();

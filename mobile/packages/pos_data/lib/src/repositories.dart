@@ -1147,6 +1147,9 @@ class LocalTransactionRepository implements TransactionRepository {
     final paid = method == PaymentMethod.cash ? (received ?? 0) : grand;
     if (paid < grand) throw ArgumentError('Uang diterima kurang dari total');
     final delivery = cart.orderType == deliveryOrderType;
+    if ((cart.discount?.value ?? 0) < 0) {
+      throw ArgumentError('Diskon tidak boleh minus');
+    }
     if ((cart.deliveryFee ?? 0) < 0) {
       throw ArgumentError('Ongkir tidak boleh minus');
     }
@@ -1171,7 +1174,8 @@ class LocalTransactionRepository implements TransactionRepository {
               businessDate: _dateKey(now),
               orderType: Value(cart.orderType),
               paymentMethod: method.dbValue,
-              subtotal: totals.subtotal,
+              subtotal: cart.subtotal,
+              discount: Value(cart.discountAmount),
               taxName: cart.tax.name,
               taxRateBp: rateBp,
               taxInclusive: cart.tax.inclusive,
@@ -1253,7 +1257,8 @@ class LocalTransactionRepository implements TransactionRepository {
               normalPrice: i.normalPrice,
             ),
         ],
-        subtotal: totals.subtotal,
+        subtotal: cart.subtotal,
+        discount: cart.discountAmount,
         taxName: cart.tax.name,
         taxRateBp: rateBp,
         taxInclusive: cart.tax.inclusive,
@@ -1355,6 +1360,7 @@ class LocalTransactionRepository implements TransactionRepository {
                 ),
             ],
             subtotal: r.subtotal,
+            discount: r.discount,
             taxName: r.taxName,
             taxRateBp: r.taxRateBp,
             taxInclusive: r.taxInclusive,
@@ -1692,6 +1698,21 @@ class LocalBepRepository implements BepRepository {
               ..orderBy([OrderingTerm.asc(i.id)]))
             .get();
 
+    // Diskon pesanan dibagi ke itemnya, supaya penjualan dan laba BEP sama dengan uang masuk.
+    final rowsByTrx = <String, List<TypedResult>>{};
+    for (final r in soldRows) {
+      (rowsByTrx[r.readTable(t).id] ??= []).add(r);
+    }
+    final netByItem = <String, int>{};
+    for (final rows in rowsByTrx.values) {
+      final net = spreadDiscount([
+        for (final r in rows) r.readTable(i).lineTotal,
+      ], rows.first.readTable(t).discount);
+      for (final (n, r) in rows.indexed) {
+        netByItem[r.readTable(i).id] = net[n];
+      }
+    }
+
     final deliveryRows =
         await (db.select(t)
               ..where(
@@ -1752,7 +1773,7 @@ class LocalBepRepository implements BepRepository {
             date: _parseDateKey(r.readTable(t).businessDate),
             price: r.readTable(i).price,
             qty: r.readTable(i).qty,
-            lineTotal: r.readTable(i).lineTotal,
+            lineTotal: netByItem[r.readTable(i).id]!,
             hpp: r.readTable(i).hpp,
           ),
       ],

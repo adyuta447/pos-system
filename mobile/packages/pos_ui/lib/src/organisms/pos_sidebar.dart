@@ -12,12 +12,11 @@ class PosNavItem {
   const PosNavItem(this.icon, this.label);
 }
 
-/// Navigasi samping 88dp: logo, menu utama, lalu [bottomItems] dan [footer] di bawah.
+/// Navigasi samping 88dp: logo, menu utama, lalu [footer] di bawah.
 class PosSidebar extends StatelessWidget {
   const PosSidebar({
     super.key,
     required this.items,
-    this.bottomItems = const [],
     required this.selected,
     required this.onSelect,
     this.footer,
@@ -27,9 +26,8 @@ class PosSidebar extends StatelessWidget {
   /// Logo toko di kotak atas; null = ikon toko.
   final ImageProvider? logo;
   final List<PosNavItem> items;
-  final List<PosNavItem> bottomItems;
 
-  /// Index gabungan [items] lalu [bottomItems].
+  /// Index di [items]; di luar itu tidak ada menu yang aktif.
   final int selected;
   final ValueChanged<int> onSelect;
   final Widget? footer;
@@ -81,13 +79,6 @@ class PosSidebar extends StatelessWidget {
               ),
             ),
           ),
-          for (final (i, item) in bottomItems.indexed)
-            _NavButton(
-              item: item,
-              active: items.length + i == selected,
-              onTap: () => onSelect(items.length + i),
-              short: short,
-            ),
           if (footer case final f?) ...[const SizedBox(height: 8), f],
           SizedBox(height: short ? 8 : 16),
         ],

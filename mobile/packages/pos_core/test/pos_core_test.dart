@@ -125,6 +125,44 @@ void main() {
     expect(displayPhone('6281234567'), '0812-3456-7');
   });
 
+  test('diskon memotong subtotal sebelum pajak, ongkir tetap utuh', () {
+    const cart = Cart(
+      items: [
+        CartItem(productId: 'a', name: 'A', price: 20000, qty: 2, stock: 9),
+      ],
+      tax: TaxSettings(enabled: true, rateBp: 1000),
+      orderType: deliveryOrderType,
+      deliveryFee: 5000,
+    );
+    Cart cut(BatchMode mode, int value) =>
+        cart.copyWith(discount: (mode: mode, value: value));
+    final percent = cut(BatchMode.cutPercent, 25);
+    expect(percent.subtotal, 40000);
+    expect(percent.discountAmount, 10000);
+    expect(percent.totals.tax, 3000);
+    expect(percent.total, 38000); // 30.000 + 3.000 + 5.000
+    expect(cut(BatchMode.cutAmount, 4000).discountAmount, 4000);
+    // Item dikurangi setelah diskon diisi: diskon tidak pernah melebihi subtotal.
+    final over = cut(BatchMode.cutAmount, 90000);
+    expect((over.discountAmount, over.total), (40000, 5000));
+    expect(cart.discountAmount, 0);
+  });
+
+  test('spreadDiscount: jumlahnya tepat dan tidak ada baris minus', () {
+    for (final (lines, discount) in [
+      ([10000, 10000, 10000], 10000),
+      ([1, 1, 1], 2),
+      ([0, 333, 667], 999),
+      ([5000], 5000),
+    ]) {
+      final net = spreadDiscount(lines, discount);
+      final total = lines.reduce((a, b) => a + b);
+      expect(net.reduce((a, b) => a + b), total - discount);
+      expect(net.every((n) => n >= 0), isTrue, reason: '$net');
+    }
+    expect(spreadDiscount([0, 0], 0), [0, 0]);
+  });
+
   group('SalesReport', () {
     TransactionView trx(
       DateTime at,
