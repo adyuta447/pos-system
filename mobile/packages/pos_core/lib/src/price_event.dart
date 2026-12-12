@@ -29,6 +29,22 @@ typedef EventPrice = ({int price, String eventName, DateTime? endAt});
 bool isActiveAt(PriceEventRule e, DateTime now) =>
     !now.isBefore(e.startAt) && (e.endAt == null || now.isBefore(e.endAt!));
 
+enum PriceEventStatus {
+  active('Aktif'),
+  scheduled('Terjadwal'),
+  ended('Selesai');
+
+  const PriceEventStatus(this.label);
+  final String label;
+}
+
+PriceEventStatus eventStatusAt(PriceEventRule e, DateTime now) =>
+    isActiveAt(e, now)
+    ? PriceEventStatus.active
+    : now.isBefore(e.startAt)
+    ? PriceEventStatus.scheduled
+    : PriceEventStatus.ended;
+
 /// productId -> harga event yang aktif pada [now]. Yang terakhir disimpan menang
 /// (seri di detik yang sama: id v7 yang lebih baru).
 Map<String, EventPrice> eventPricesAt(
@@ -71,6 +87,9 @@ enum BatchMode {
   const BatchMode(this.label);
   final String label;
 }
+
+/// Diskon untuk seluruh pesanan; hanya [BatchMode.cutPercent] atau [BatchMode.cutAmount].
+typedef Discount = ({BatchMode mode, int value});
 
 /// Harga final dari satu aksi massal; [value] bilangan bulat (rupiah atau persen).
 /// Half up, minimum 0.

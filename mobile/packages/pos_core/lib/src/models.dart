@@ -1,6 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'bep.dart';
+import 'money.dart';
+import 'price_event.dart';
 import 'tax.dart';
 
 part 'models.freezed.dart';
@@ -166,18 +168,29 @@ abstract class Cart with _$Cart {
     /// Wajib diisi (boleh 0) untuk pesanan delivery. Null = belum diisi.
     int? deliveryFee,
     String? deliveryCourier,
+
+    /// Memotong [subtotal] sebelum pajak; ongkir tidak ikut dipotong.
+    Discount? discount,
   }) = _Cart;
 
   bool get isEmpty => items.isEmpty;
   int get itemCount => items.fold(0, (s, i) => s + i.qty);
   int get subtotal => items.fold(0, (s, i) => s + i.lineTotal);
-  TaxResult get totals => calculateTax(subtotal, tax);
+
+  /// Diskon dalam rupiah, tidak pernah melebihi [subtotal].
+  int get discountAmount => switch (discount) {
+    null => 0,
+    final d =>
+      subtotal -
+          applyBatch(normalPrice: subtotal, mode: d.mode, value: d.value),
+  };
+  TaxResult get totals => calculateTax(subtotal - discountAmount, tax);
 
   /// Ongkir yang ditagih; 0 untuk pesanan non-delivery.
   int get deliveryCharge =>
       orderType == deliveryOrderType ? (deliveryFee ?? 0) : 0;
 
-  /// Yang dibayar pelanggan: barang + pajak + ongkir.
+  /// Yang dibayar pelanggan: barang - diskon + pajak + ongkir.
   int get total => totals.total + deliveryCharge;
 
   /// Null saat pajak nonaktif: baris pajak disembunyikan.
@@ -231,6 +244,9 @@ abstract class TransactionView with _$TransactionView {
 
     /// True bila [deliveryFee] ikut dalam [total]. Order lama (ongkir hanya dicatat) false.
     @Default(false) bool deliveryFeeCharged,
+
+    /// Diskon dalam rupiah dari [subtotal], sebelum pajak.
+    @Default(0) int discount,
   }) = _TransactionView;
 
   int get deliveryCharge => deliveryFeeCharged ? (deliveryFee ?? 0) : 0;
@@ -240,6 +256,10 @@ abstract class TransactionView with _$TransactionView {
     final cut = (i.normalPrice ?? i.price) - i.price;
     return cut > 0 ? s + cut * i.qty : s;
   });
+
+  /// Nilai tiap item setelah [discount] dibagi rata menurut harganya; urutan sama dengan [items].
+  List<int> get netLineTotals =>
+      spreadDiscount([for (final i in items) i.lineTotal], discount);
 
   int get change => received - total;
   int get itemCount => items.fold(0, (s, i) => s + i.qty);

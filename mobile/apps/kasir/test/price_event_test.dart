@@ -86,60 +86,67 @@ void main() {
     await t.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('buat event dari Produk, lalu kembalikan ke harga normal', (
-    t,
-  ) async {
-    t.view.physicalSize = const Size(1173, 768);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final db = PosDatabase(NativeDatabase.memory());
-    await t.runAsync(() async {
-      await LocalSettingsRepository(db)
-          .save(const StoreSettings(setupDone: true, storeName: 'Warung'));
-      final catalog = LocalCatalogRepository(db);
-      await catalog.saveProduct(
-        ProductView(
-          id: '',
-          name: 'Es Teh',
-          price: 5000,
-          categoryId: await catalog.saveCategory(name: 'Minum'),
-          stock: 9,
-        ),
-        isNew: true,
-      );
-    });
-    await t.pumpWidget(
-      ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
-        child: const KasirApp(splashMinimum: Duration.zero),
-      ),
-    );
-    await settle(t);
-    await tapAndSettle(t, find.text('Produk').first);
-    await tapAndSettle(t, find.text('Event Harga'));
-    await tapAndSettle(t, find.text('Buat event'));
-    await t.enterText(
-      find.widgetWithText(TextFormField, 'Nama event'),
-      'Promo',
-    );
-    await settle(t);
-    // Batas waktu wajib: tidak ada pilihan tanpa akhir.
-    expect(find.text('Sampai dikembalikan'), findsNothing);
-    expect(find.text('Selesai'), findsOneWidget);
-    await tapAndSettle(t, find.text('Pilih semua'));
-    await tapAndSettle(t, find.text('Potong %'));
-    await t.enterText(find.widgetWithText(TextField, 'Nilai'), '20');
-    await tapAndSettle(t, find.text('Terapkan ke terpilih'));
-    expect(find.text('4.000'), findsOneWidget);
-    await tapAndSettle(t, find.text('Simpan'));
-    expect(find.text('Aktif'), findsOneWidget);
+  for (final size in const [Size(1173, 768), Size(360, 780)]) {
+    testWidgets(
+      'buat event lalu kembalikan ke harga normal, lebar ${size.width}',
+      (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final db = PosDatabase(NativeDatabase.memory());
+        await t.runAsync(() async {
+          await LocalSettingsRepository(db)
+              .save(const StoreSettings(setupDone: true, storeName: 'Warung'));
+          final catalog = LocalCatalogRepository(db);
+          await catalog.saveProduct(
+            ProductView(
+              id: '',
+              name: 'Es Teh',
+              price: 5000,
+              categoryId: await catalog.saveCategory(name: 'Minum'),
+              stock: 9,
+            ),
+            isNew: true,
+          );
+        });
+        await t.pumpWidget(
+          ProviderScope(
+            overrides: [databaseProvider.overrideWithValue(db)],
+            child: const KasirApp(splashMinimum: Duration.zero),
+          ),
+        );
+        await settle(t);
+        await tapAndSettle(t, find.text('Produk').first);
+        await tapAndSettle(t, find.text('Event Harga'));
+        await tapAndSettle(t, find.text('Buat event'));
+        await t.enterText(
+          find.widgetWithText(TextFormField, 'Nama event'),
+          'Promo',
+        );
+        await settle(t);
+        // Batas waktu wajib: tidak ada pilihan tanpa akhir.
+        expect(find.text('Sampai dikembalikan'), findsNothing);
+        await tapAndSettle(t, find.text('Jam selesai'));
+        await tapAndSettle(t, find.text('Batal').last);
+        await tapAndSettle(t, find.text('Pilih semua'));
+        await tapAndSettle(t, find.text('Potong %'));
+        await t.enterText(find.widgetWithText(TextField, 'Nilai'), '20');
+        await tapAndSettle(t, find.text('Terapkan'));
+        expect(find.text('4.000'), findsOneWidget);
+        await tapAndSettle(t, find.text('Simpan'));
+        // Event baru langsung terbuka di panel rincian.
+        expect(find.text('Rp4.000 dari Rp5.000'), findsOneWidget);
+        expect(find.widgetWithText(PriceEventBadge, 'Aktif'), findsWidgets);
 
-    await tapAndSettle(t, find.text('Kembalikan ke harga normal'));
-    expect(find.text('Selesai'), findsOneWidget);
-    expect(t.takeException(), isNull);
+        await tapAndSettle(t, find.text('Kembalikan ke harga normal'));
+        expect(find.widgetWithText(PriceEventBadge, 'Selesai'), findsWidgets);
+        expect(find.text('Kembalikan ke harga normal'), findsNothing);
+        expect(t.takeException(), isNull);
 
-    await t.pumpWidget(const SizedBox());
-    unawaited(db.close());
-    await t.pump(const Duration(seconds: 1));
-  });
+        await t.pumpWidget(const SizedBox());
+        unawaited(db.close());
+        await t.pump(const Duration(seconds: 1));
+      },
+    );
+  }
 }

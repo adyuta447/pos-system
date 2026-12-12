@@ -117,7 +117,19 @@ void main() {
     await _settle(t);
     await _tap(t, find.text('Riwayat'));
     expect(find.text('Rp36.000'), findsWidgets);
+    Finder inTable(String text) => find.descendant(
+      of: find.byType(DataTableCard),
+      matching: find.text(text),
+    );
+    expect(inTable('Tanggal'), findsOneWidget);
+    expect(inTable('Jam'), findsOneWidget);
     await _tap(t, find.textContaining('INV-')); // buka detail
+    // Detail terbuka di layar 1000: kolom Jam mengalah supaya Total tidak terpotong.
+    expect(inTable('Jam'), findsNothing);
+    expect(
+      t.getRect(inTable('Total')).right,
+      lessThanOrEqualTo(t.getRect(find.byType(DataTableCard)).right),
+    );
     // Kirim WhatsApp dari detail riwayat; nomor toko belum diisi di data uji.
     await _tap(t, find.text('Kirim struk ke WhatsApp'));
     expect(find.text('Nomor WhatsApp pelanggan'), findsOneWidget);
@@ -163,7 +175,6 @@ void main() {
       await _launch(t, db!, size: size);
       for (final page in [
         'Produk',
-        'Pengaturan',
         'Riwayat',
         'Biaya',
         'Laporan',
@@ -174,7 +185,7 @@ void main() {
         expect(t.takeException(), isNull, reason: page);
       }
       for (final tab in ['Toko', 'Pajak', 'Printer']) {
-        await _tap(t, find.text('Pengaturan').first);
+        await _tap(t, find.byType(ProfileButton));
         await _tap(t, find.text(tab));
         expect(t.takeException(), isNull, reason: tab);
       }

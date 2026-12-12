@@ -41,7 +41,7 @@ class PosDatabase extends _$PosDatabase {
       );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
-  static const currentSchemaVersion = 16;
+  static const currentSchemaVersion = 17;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -160,6 +160,9 @@ class PosDatabase extends _$PosDatabase {
           'CASE WHEN days_open_per_month >= 27 THEN 7 '
           'WHEN days_open_per_month <= 22 THEN 5 ELSE 6 END',
         );
+      }
+      if (from < 17) {
+        await m.addColumn(transactions, transactions.discount);
       }
     },
     beforeOpen: (_) async {

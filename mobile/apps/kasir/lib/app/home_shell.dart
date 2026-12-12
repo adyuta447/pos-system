@@ -30,12 +30,14 @@ const _destinations = [
   PosNavItem(LucideIcons.chartLine, 'BEP'),
   PosNavItem(LucideIcons.chartColumn, 'Laporan'),
   PosNavItem(LucideIcons.messageCircle, 'WhatsApp'),
-  PosNavItem(LucideIcons.settings, 'Pengaturan'),
 ];
+
+/// Cabang Pengaturan; dibuka lewat foto profil, bukan menu.
+const _settings = 8;
 
 /// Bar bawah HP; sisanya ada di halaman Lainnya.
 const _tabs = [0, 1, 3, 6];
-const _others = [2, 4, 5, 7, 8];
+const _others = [2, 4, 5, 7];
 
 /// Posisi "halaman Lainnya" di riwayat tombol kembali.
 const _morePage = -1;
@@ -69,7 +71,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   void _back() {
     // Halaman yang dibuka dari Lainnya kembali ke daftarnya dulu.
-    if (!_more && _others.contains(widget.shell.currentIndex)) {
+    if (!_more && !_tabs.contains(widget.shell.currentIndex)) {
       return _show(_morePage);
     }
     _show(_history.isEmpty ? 0 : _history.removeLast());
@@ -147,8 +149,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: Row(
           children: [
             PosSidebar(
-              items: _destinations.sublist(0, 8),
-              bottomItems: _destinations.sublist(8),
+              items: _destinations,
               selected: widget.shell.currentIndex,
               onSelect: _show,
               logo: fileImage(s.logoPath),
@@ -156,7 +157,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
                 children: [
-                  avatar,
+                  ProfileButton(
+                    avatar: avatar,
+                    selected: widget.shell.currentIndex == _settings,
+                    onTap: () => _show(_settings),
+                  ),
                   Text(
                     'Bayarin',
                     style: PosText.caption.copyWith(fontSize: 11),
@@ -196,6 +201,9 @@ class _MorePage extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: avatar,
               title: Text(name, style: PosText.itemName),
+              subtitle: Text('Pengaturan', style: PosText.caption),
+              trailing: const Icon(LucideIcons.chevronRight),
+              onTap: () => onSelect(_settings),
             ),
             const SizedBox(height: 8),
             // Kartu besar dua kolom: semua fitur terlihat sekaligus.

@@ -92,6 +92,33 @@ void main() {
     },
   );
 
+  test('diskon pesanan selalu tercetak di bawah subtotal', () {
+    final trx = ReceiptLayout.sample(store);
+    final lines = [
+      for (final l in ReceiptLayout.build(
+        trx: trx.copyWith(discount: 5000),
+        store: store,
+      ))
+        l.text,
+    ];
+    final at = lines.indexWhere((l) => l.startsWith('Subtotal'));
+    expect(lines[at + 1], allOf(startsWith('Diskon'), endsWith('-Rp5.000')));
+    expect(
+      ReceiptLayout.whatsappText(
+        trx: trx.copyWith(discount: 5000),
+        store: store,
+      ),
+      contains('Diskon: -Rp5.000'),
+    );
+    expect(
+      ReceiptLayout.build(
+        trx: trx,
+        store: store,
+      ).any((l) => l.text.startsWith('Diskon')),
+      isFalse,
+    );
+  });
+
   test('potongan harga hanya tercetak bila opsinya nyala dan ada potongan', () {
     bool has(TransactionView t, StoreSettings s) =>
         ReceiptLayout.build(trx: t, store: s).any(

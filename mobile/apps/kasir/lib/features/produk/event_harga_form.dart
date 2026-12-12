@@ -1,10 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/price_cut_fields.dart';
 import '../../app/providers.dart';
 
 class EventHargaForm extends ConsumerStatefulWidget {
@@ -102,9 +102,10 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
 
   Future<void> _pickTime({required bool start}) async {
     final current = start ? _start : _end;
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(current),
+    final t = await showPosTimePicker(
+      context,
+      title: start ? 'Jam mulai' : 'Jam selesai',
+      initial: TimeOfDay.fromDateTime(current),
     );
     if (t == null) return;
     final next = DateTime(
@@ -145,7 +146,7 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
     }
     setState(() => _saving = true);
     try {
-      await ref
+      final id = await ref
           .read(priceEventRepositoryProvider)
           .save(
             id: _e?.id,
@@ -154,35 +155,13 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
             endAt: _end,
             prices: prices,
           );
-      if (mounted) Navigator.pop(context);
+      if (mounted) Navigator.pop(context, id);
     } on Object catch (e) {
       if (mounted) setState(() => _error = 'Event gagal disimpan. $e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  Widget _when(String label, DateTime at, {required bool start}) => Row(
-    spacing: 8,
-    children: [
-      SizedBox(width: 56, child: Text(label, style: PosText.bodyMuted)),
-      Expanded(
-        child: PosButton.secondary(
-          label: formatShortDate(at),
-          icon: LucideIcons.calendar,
-          size: PosButtonSize.sm,
-          expand: true,
-          onPressed: _pickDates,
-        ),
-      ),
-      PosButton.secondary(
-        label: formatTime(at),
-        icon: LucideIcons.clock,
-        size: PosButtonSize.sm,
-        onPressed: () => _pickTime(start: start),
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +208,7 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
       ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        spacing: 20,
         children: [
           TextFormField(
             controller: _name,
@@ -242,75 +221,108 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
             validator: (v) =>
                 (v ?? '').trim().isEmpty ? 'Nama wajib diisi' : null,
           ),
-          _when('Mulai', _start, start: true),
-          _when('Selesai', _end, start: false),
-          CategoryFilterBar(
-            categories: categories,
-            products: pickable,
-            selectedId: category?.id,
-            onSelected: (id) => setState(() {
-              _categoryId = id;
-              _subcategoryId = null;
-            }),
-          ),
-          if (category != null && subs.isNotEmpty)
-            SubcategoryFilterBar(
-              categoryName: category.name,
-              subcategories: subs,
-              products: pickable
-                  .where((p) => p.categoryId == category.id)
-                  .toList(),
-              selectedId: sub?.id,
-              onSelected: (id) => setState(() => _subcategoryId = id),
-            ),
-          OptionRow(
-            label: 'Pilih semua',
-            caption: '${_prices.length} menu terpilih',
-            checked: allOn,
-            onChanged: (v) {
-              for (final p in visible) {
-                _toggle(p, v);
-              }
-            },
-          ),
-          PosSegmented(
-            labels: [for (final m in BatchMode.values) m.label],
-            selected: _batch.index,
-            onChanged: (i) => setState(() => _batch = BatchMode.values[i]),
-          ),
-          FieldRow(
-            minColumnWidth: 200,
+          DialogSection(
+            title: 'Waktu',
+            subtitle: 'Setelah selesai, harga otomatis kembali normal.',
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _value,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    _batch == BatchMode.cutPercent
-                        ? LengthLimitingTextInputFormatter(3)
-                        : ThousandsInputFormatter(),
-                    if (_batch == BatchMode.cutPercent)
-                      FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Nilai',
-                    prefixText: _batch == BatchMode.cutPercent ? null : 'Rp ',
-                    suffixText: _batch == BatchMode.cutPercent ? '%' : null,
-                  ),
-                ),
+              const SizedBox(height: 8),
+              PosPickerField(
+                label: 'Tanggal',
+                value: dateOnly(_start) == dateOnly(_end)
+                    ? formatShortDate(_start)
+                    : '${formatShortDate(_start)} – ${formatShortDate(_end)}',
+                icon: LucideIcons.calendar,
+                onTap: _pickDates,
               ),
-              Expanded(
-                child: PosButton.secondary(
-                  label: 'Terapkan ke terpilih',
+              const SizedBox(height: 16),
+              FieldRow(
+                children: [
+                  Expanded(
+                    child: PosPickerField(
+                      label: 'Jam mulai',
+                      value: formatTime(_start),
+                      icon: LucideIcons.clock,
+                      onTap: () => _pickTime(start: true),
+                    ),
+                  ),
+                  Expanded(
+                    child: PosPickerField(
+                      label: 'Jam selesai',
+                      value: formatTime(_end),
+                      icon: LucideIcons.clock,
+                      onTap: () => _pickTime(start: false),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          DialogSection(
+            title: 'Menu',
+            subtitle: 'Centang menu yang ikut event.',
+            children: [
+              CategoryFilterBar(
+                categories: categories,
+                products: pickable,
+                selectedId: category?.id,
+                onSelected: (id) => setState(() {
+                  _categoryId = id;
+                  _subcategoryId = null;
+                }),
+              ),
+              if (category != null && subs.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SubcategoryFilterBar(
+                  categoryName: category.name,
+                  subcategories: subs,
+                  products: pickable
+                      .where((p) => p.categoryId == category.id)
+                      .toList(),
+                  selectedId: sub?.id,
+                  onSelected: (id) => setState(() => _subcategoryId = id),
+                ),
+              ],
+              const SizedBox(height: 8),
+              OptionRow(
+                label: 'Pilih semua',
+                caption: '${_prices.length} menu terpilih',
+                checked: allOn,
+                onChanged: (v) {
+                  for (final p in visible) {
+                    _toggle(p, v);
+                  }
+                },
+              ),
+            ],
+          ),
+          DialogSection(
+            title: 'Ubah harga sekaligus',
+            subtitle: 'Berlaku untuk semua menu yang dicentang.',
+            children: [
+              const SizedBox(height: 8),
+              PriceCutFields(
+                label: 'Cara ubah',
+                modes: BatchMode.values,
+                mode: _batch,
+                controller: _value,
+                onModeChanged: (m) => setState(() => _batch = m),
+                onChanged: () => setState(() {}),
+                trailing: PosButton.secondary(
+                  label: 'Terapkan',
                   size: PosButtonSize.md,
-                  expand: true,
-                  onPressed: () => _applyBatch(all),
+                  onPressed:
+                      _prices.isEmpty || parseFormattedInt(_value.text) == null
+                      ? null
+                      : () => _applyBatch(all),
                 ),
               ),
             ],
           ),
-          // shortcut: semua baris dibangun sekaligus; pakai daftar lazy bila menu ratusan.
-          for (final p in visible) _row(p),
+          DialogSection(
+            title: 'Harga per menu',
+            // shortcut: semua baris dibangun sekaligus; pakai daftar lazy bila menu ratusan.
+            children: [for (final p in visible) _row(p)],
+          ),
         ],
       ),
     );

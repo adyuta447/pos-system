@@ -8,39 +8,45 @@ import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'event_harga_form.dart';
 
-String _window(PriceEventRule e) {
-  String at(DateTime d) => '${formatShortDate(d)} ${formatTime(d)}';
-  return e.endAt == null
-      ? '${at(e.startAt)}, sampai dikembalikan'
-      : '${at(e.startAt)} s/d ${at(e.endAt!)}';
-}
+String _at(DateTime d) => '${formatShortDate(d)} ${formatTime(d)}';
 
-/// Produk → Event Harga: daftar event, tambah/ubah, dan kembalikan ke harga normal.
-class EventHargaPage extends ConsumerWidget {
+String _endLabel(PriceEventRule e) => switch (e.endAt) {
+  final end? => _at(end),
+  null => 'Sampai dikembalikan',
+};
+
+/// Produk → Event Harga: daftar event dan rincian; tambah/ubah lewat dialog.
+class EventHargaPage extends ConsumerStatefulWidget {
   const EventHargaPage({super.key});
 
-  Future<void> _open(BuildContext context, [PriceEventRule? event]) =>
-      showPosDialog<void>(
-        context: context,
-        builder: (_) => EventHargaForm(event: event),
-      );
+  @override
+  ConsumerState<EventHargaPage> createState() => _EventHargaPageState();
+}
+
+class _EventHargaPageState extends ConsumerState<EventHargaPage> {
+  String? _selectedId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final events =
         ref.watch(priceEventsProvider).value ?? const <PriceEventRule>[];
-    final repo = ref.read(priceEventRepositoryProvider);
     final now = ref.read(clockProvider)();
-    final canEdit = ref
-        .watch(permissionsProvider)
-        .contains(Permission.manageProducts);
+    final selected = events.where((e) => e.id == _selectedId).firstOrNull;
+    int count(PriceEventStatus s) =>
+        events.where((e) => eventStatusAt(e, now) == s).length;
+
     return Scaffold(
-      floatingActionButton: PosBreakpoints.isPhone(context) && canEdit
-          ? PosFab(label: 'Buat event', onPressed: () => _open(context))
-          : null,
-      body: Column(
-        children: [
-          PageHeader(
+      body: PhoneFab(
+        // Rincian punya tombol sendiri di bawah; tombol melayang akan menutupinya.
+        fab: selected != null
+            ? const SizedBox.shrink()
+            : PermissionGate(
+                permission: Permission.manageProducts,
+                child: PosFab(label: 'Buat event', onPressed: _edit),
+              ),
+        child: ListDetailLayout(
+          onCloseDetail: _close,
+          header: PageHeader(
             leading: IconButton(
               tooltip: 'Kembali ke Produk',
               icon: const Icon(LucideIcons.arrowLeft),
@@ -57,87 +63,174 @@ class EventHargaPage extends ConsumerWidget {
                     label: 'Buat event',
                     shortLabel: 'Buat',
                     icon: LucideIcons.plus,
-                    onPressed: () => _open(context),
+                    onPressed: _edit,
                   ),
                 ),
             ],
           ),
-          const Divider(),
-          Expanded(
-            child: events.isEmpty
-                ? const EmptyState(
-                    title: 'Belum ada event harga',
-                    message: 'Ketuk Buat event untuk mengubah harga beberapa menu sekaligus.',
-                  )
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                    child: DataTableCard(
-                      columns: const [
-                        PosColumn('Event'),
-                        PosColumn('Menu', width: 60, alignEnd: true),
-                        PosColumn('Status', width: 90),
-                        PosColumn('Aksi', width: 280, alignEnd: true),
-                      ],
-                      rowCount: events.length,
-                      rowBuilder: (i) {
-                        final e = events[i];
-                        final active = isActiveAt(e, now);
-                        final scheduled = now.isBefore(e.startAt);
-                        return PosRow(
-                          onTap: canEdit ? () => _open(context, e) : null,
-                          cells: [
-                            NameCell(e.name, caption: _window(e)),
-                            NumText('${e.prices.length}'),
-                            PosBadge(
-                              active
-                                  ? 'Aktif'
-                                  : scheduled
-                                  ? 'Terjadwal'
-                                  : 'Selesai',
-                              tone: active
-                                  ? PosBadgeTone.success
-                                  : scheduled
-                                  ? PosBadgeTone.warning
-                                  : PosBadgeTone.neutral,
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (active && canEdit)
-                                  PosButton.secondary(
-                                    label: 'Kembalikan ke harga normal',
-                                    size: PosButtonSize.sm,
-                                    onPressed: () => repo.endNow(e.id),
-                                  ),
-                                if (canEdit)
-                                  IconButton(
-                                    tooltip: 'Hapus',
-                                    icon: Icon(
-                                      LucideIcons.trash2,
-                                      size: 18,
-                                      color: PosColors.red,
-                                    ),
-                                    onPressed: () async {
-                                      final ok = await showConfirm(
-                                        context,
-                                        title: 'Hapus ${e.name}?',
-                                        message: 'Menu di event ini kembali ke harga normal.',
-                                        confirmLabel: 'Hapus',
-                                        danger: true,
-                                      );
-                                      if (ok) await repo.delete(e.id);
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
+          list: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+            child: Column(
+              children: [
+                StatRow(
+                  cards: [
+                    for (final s in PriceEventStatus.values)
+                      StatCard(label: s.label, value: '${count(s)}'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: DataTableCard(
+                    columns: const [
+                      PosColumn('Event'),
+                      PosColumn('Menu', width: 60, alignEnd: true),
+                      PosColumn('Status', width: 96),
+                    ],
+                    rowCount: events.length,
+                    empty: const EmptyState(
+                      title: 'Belum ada event harga',
+                      message: 'Ketuk Buat event untuk mengubah harga beberapa menu sekaligus.',
                     ),
+                    rowBuilder: (i) {
+                      final e = events[i];
+                      return PosRow(
+                        selected: e.id == selected?.id,
+                        // Tap baris yang sama lagi untuk menutup rincian.
+                        onTap: () => setState(
+                          () => _selectedId = e.id == _selectedId ? null : e.id,
+                        ),
+                        cells: [
+                          NameCell(
+                            e.name,
+                            caption: '${_at(e.startAt)} – ${_endLabel(e)}',
+                          ),
+                          NumText('${e.prices.length}', strong: true),
+                          PriceEventBadge(eventStatusAt(e, now)),
+                        ],
+                      );
+                    },
                   ),
+                ),
+              ],
+            ),
           ),
-        ],
+          detail: selected == null
+              ? null
+              : _EventDetail(
+                  event: selected,
+                  status: eventStatusAt(selected, now),
+                  onClose: _close,
+                  onEdit: () => _edit(selected),
+                  onDelete: () => _delete(selected),
+                  onEnd: () => ref
+                      .read(priceEventRepositoryProvider)
+                      .endNow(selected.id),
+                ),
+        ),
       ),
+    );
+  }
+
+  void _close() => setState(() => _selectedId = null);
+
+  Future<void> _delete(PriceEventRule e) async {
+    final ok = await showConfirm(
+      context,
+      title: 'Hapus ${e.name}?',
+      message: 'Menu di event ini kembali ke harga normal.',
+      confirmLabel: 'Hapus',
+      danger: true,
+    );
+    if (!ok) return;
+    await ref.read(priceEventRepositoryProvider).delete(e.id);
+    if (mounted) _close();
+  }
+
+  Future<void> _edit([PriceEventRule? e]) async {
+    final id = await showPosDialog<String>(
+      context: context,
+      builder: (_) => EventHargaForm(event: e),
+    );
+    if (id != null && mounted) setState(() => _selectedId = id);
+  }
+}
+
+class _EventDetail extends ConsumerWidget {
+  final PriceEventRule event;
+  final PriceEventStatus status;
+  final VoidCallback onClose;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback onEnd;
+  const _EventDetail({
+    required this.event,
+    required this.status,
+    required this.onClose,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onEnd,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(productsProvider).value ?? const <ProductView>[];
+    return DetailPanel(
+      title: event.name,
+      subtitle: '${event.prices.length} menu',
+      onClose: onClose,
+      footer: PermissionGate(
+        permission: Permission.manageProducts,
+        child: Column(
+          spacing: 12,
+          children: [
+            if (status == PriceEventStatus.active)
+              PosButton.secondary(
+                label: 'Kembalikan ke harga normal',
+                size: PosButtonSize.md,
+                expand: true,
+                onPressed: onEnd,
+              ),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: PosButton.danger(
+                    label: 'Hapus',
+                    size: PosButtonSize.md,
+                    onPressed: onDelete,
+                  ),
+                ),
+                Expanded(
+                  child: PosButton.primary(
+                    label: 'Ubah',
+                    size: PosButtonSize.md,
+                    onPressed: onEdit,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      children: [
+        Row(
+          children: [
+            Text('Status', style: PosText.bodyMuted),
+            const Spacer(),
+            PriceEventBadge(status),
+          ],
+        ),
+        SummaryRow('Mulai', _at(event.startAt)),
+        SummaryRow('Berakhir', _endLabel(event)),
+        const Divider(),
+        Text('Harga event', style: PosText.heading),
+        for (final p in products)
+          if (event.prices[p.id] case final price?)
+            SummaryRow(
+              p.name,
+              '${formatRupiah(price)} dari ${formatRupiah(p.price)}',
+            ),
+      ],
     );
   }
 }

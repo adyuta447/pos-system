@@ -19,6 +19,8 @@ class CartController extends Notifier<Cart> {
     if (qty >= p.stock) return;
     if (qty == 0) {
       state = state.copyWith(
+        // Diskon pesanan sebelumnya tidak boleh terbawa ke pesanan baru.
+        discount: state.isEmpty ? null : state.discount,
         items: [
           ...state.items,
           CartItem(
@@ -64,6 +66,7 @@ class CartController extends Notifier<Cart> {
     items: const [],
     deliveryFee: null,
     deliveryCourier: null,
+    discount: null,
   );
 
   /// Dipanggil saat checkout ditolak karena stok tidak cukup.
@@ -80,6 +83,9 @@ class CartController extends Notifier<Cart> {
 
   void setDelivery(int? fee, String? courier) =>
       state = state.copyWith(deliveryFee: fee, deliveryCourier: courier);
+
+  void setDiscount(Discount? discount) =>
+      state = state.copyWith(discount: discount);
 
   /// Ongkir hanya untuk delivery: pindah tipe pesanan membuang isinya.
   void setOrderType(String type) => state = type == deliveryOrderType

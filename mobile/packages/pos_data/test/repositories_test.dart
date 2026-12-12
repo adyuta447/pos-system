@@ -171,6 +171,36 @@ void main() {
     ); // only the initial stock
   });
 
+  test('diskon tersimpan dan mengurangi penjualan di laporan', () async {
+    final a = await addProduct('A', price: 20000);
+    final b = await addProduct('B', price: 10000);
+    final cart = Cart(
+      items: [item(a, 1), item(b, 1)],
+      discount: (mode: BatchMode.cutPercent, value: 10),
+    );
+    final sale = await trx.checkout(cart, PaymentMethod.cash, received: 27000);
+    expect((sale.subtotal, sale.discount, sale.total), (30000, 3000, 27000));
+
+    final now = DateTime.now();
+    final stored = (await trx.watchByDate(now).first).single;
+    expect((stored.subtotal, stored.discount), (30000, 3000));
+    final sales = SalesReport.build([stored], from: now, to: now);
+    expect(
+      {for (final p in sales.topProducts) p.name: p.amount},
+      {'A': 18000, 'B': 9000},
+    );
+    final bep = await LocalBepRepository(db).monthReport(now);
+    expect(bep.totalSales, 27000);
+
+    await expectLater(
+      () => trx.checkout(
+        cart.copyWith(discount: (mode: BatchMode.cutAmount, value: -1)),
+        PaymentMethod.qrisManual,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('cash below the total is refused', () async {
     final a = await addProduct('A');
     expect(
@@ -406,6 +436,7 @@ void main() {
     await old.customStatement(
       'ALTER TABLE consumables DROP COLUMN monthly_quota',
     );
+    await old.customStatement('ALTER TABLE transactions DROP COLUMN discount');
     await old.customStatement('PRAGMA user_version = 7');
     await old.close();
 

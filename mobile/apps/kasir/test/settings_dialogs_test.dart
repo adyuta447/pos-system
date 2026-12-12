@@ -66,7 +66,7 @@ void main() {
       ),
     );
     await _settle(t);
-    await _tap(t, find.text('Pengaturan'));
+    await _tap(t, find.byType(ProfileButton));
 
     Finder inDialog(String text) => find.descendant(
       of: find.byType(IllustratedDialog),
