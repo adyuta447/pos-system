@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, CircleAlert } from "lucide-react";
 import { pillClass } from "@/components/atoms/PillLink";
 import { LandingField } from "@/components/molecules/LandingField";
 import { useLoginForm } from "@/hooks/useLoginForm";
+import { ArrowRight, CircleAlert } from "lucide-react";
 
 export function LoginForm() {
   const form = useLoginForm();
@@ -33,15 +33,33 @@ export function LoginForm() {
         />
 
         {form.error && (
-          <p role="alert" className="animate-pop-in flex items-center gap-2 rounded-2xl bg-lp-grey px-4 py-3 text-[14px] text-lp-text">
-            <CircleAlert className="size-4 shrink-0 text-warning-ink" strokeWidth={2} aria-hidden />
+          <p
+            role="alert"
+            className="animate-pop-in flex items-center gap-2 rounded-2xl bg-lp-grey px-4 py-3 text-[14px] text-lp-text"
+          >
+            <CircleAlert
+              className="size-4 shrink-0 text-warning-ink"
+              strokeWidth={2}
+              aria-hidden
+            />
             {form.error}
           </p>
         )}
 
-        <button type="submit" disabled={form.submitting} className={pillClass("primary", "group mt-1 w-full disabled:opacity-60")}>
+        <button
+          type="submit"
+          disabled={form.submitting}
+          className={pillClass(
+            "primary",
+            "group mt-1 w-full disabled:opacity-60",
+          )}
+        >
           {form.submitting ? "Memuat…" : "Masuk"}
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" strokeWidth={2} aria-hidden />
+          <ArrowRight
+            className="size-4 transition-transform group-hover:translate-x-1"
+            strokeWidth={2}
+            aria-hidden
+          />
         </button>
       </form>
     </section>

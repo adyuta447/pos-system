@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { LandingTag } from "@/components/atoms/LandingTag";
 import { PillLink } from "@/components/atoms/PillLink";
 import { FaqItem } from "@/components/molecules/FaqItem";
 import { FAQS } from "@/config/landing";
@@ -17,9 +16,8 @@ export function FaqSection() {
     >
       <div className="mx-auto flex max-w-[768px] flex-col items-center gap-20">
         <div className="reveal flex flex-col items-center gap-4 text-center">
-          <LandingTag>Bantuan &amp; Dukungan</LandingTag>
           <div className="flex flex-col items-center gap-6">
-            <h2 className="text-[36px] font-medium leading-[1.2] tracking-[-0.01em] text-lp-text md:text-[48px] lg:text-[64px] lg:leading-[normal]">
+            <h2 className="text-[36px] font-semibold leading-[1.2] tracking-[-0.01em] text-lp-text md:text-[48px] lg:text-[64px] lg:leading-[normal]">
               Ada Pertanyaan?
               <br />
               Kami Punya Jawabannya.
@@ -36,7 +34,7 @@ export function FaqSection() {
                   alt=""
                   width={24}
                   height={24}
-                  className="grayscale transition-transform group-hover:translate-x-1"
+                  className="transition-transform group-hover:translate-x-1"
                 />
               </a>
             </p>
@@ -59,7 +57,7 @@ export function FaqSection() {
       <div className="reveal mx-auto mt-20 flex max-w-[1312px] flex-col overflow-hidden rounded-[32px] bg-lp-primary lg:h-[437px] lg:flex-row">
         <div className="flex flex-1 flex-col justify-center gap-8 p-8 md:p-12">
           <div className="flex flex-col gap-6 text-white">
-            <h2 className="text-[32px] font-medium tracking-[-0.01em] lg:text-[40px]">
+            <h2 className="text-[32px] font-semibold tracking-[-0.01em] lg:text-[40px]">
               Mulai Catat Penjualan dengan Rapi Hari Ini
             </h2>
             <p className="text-[16px] leading-[1.5] tracking-[-0.01em] text-white/80">

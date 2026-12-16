@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const { mockRequest, mockBlob, MOCK_TOKEN } = await import(new URL("./mock.ts", import.meta.url));
+const { demoRequest, DEMO_USERS, daysFromToday, iso } = await import(new URL("./demo.ts", import.meta.url));
+
+const owner = DEMO_USERS.owner;
+const login = (email) => mockRequest("post", "/auth/login", null, { body: { email, password: "x" } });
+const admin = async () => (await login("admin@bayarin.id")).data.user;
+
+test("login mock", async () => {
+  assert.equal((await login("owner@bayarin.id")).data.access_token, MOCK_TOKEN);
+  assert.equal((await admin()).role, "superadmin");
+  await assert.rejects(login("siapa@x.id"), (e) => e.status === 401);
+});
+
+test("sesi tak dikenal ditolak", async () => {
+  await assert.rejects(mockRequest("get", "/auth/me", null), (e) => e.status === 401);
+  await assert.rejects(mockRequest("get", "/auth/me", { ...owner, id: "uuid-asli" }), (e) => e.status === 401);
+});
+
+test("cabang baru terbaca, transaksi tetap berkasir", async () => {
+  await mockRequest("post", "/branches", owner, { body: { umkm_id: "umkm-demo", name: "Cabang Baru" } });
+  const branches = (await mockRequest("get", "/branches", owner)).data;
+  assert.ok(branches.some((b) => b.name === "Cabang Baru"));
+  const txns = (await mockRequest("get", "/transactions", owner, { params: { limit: 5000 } })).data;
+  assert.ok(txns.length > 0 && txns.every((t) => t.cashier_name));
+});
+
+test("admin cabang hanya melihat cabangnya", async () => {
+  const rows = (await mockRequest("get", "/branches", DEMO_USERS.branch_admin)).data;
+  assert.deepEqual(rows.map((b) => b.id), ["cab-kemang"]);
+});
+
+test("owner baru tidak melihat data owner lain", async () => {
+  const body = { name: "Owner Baru", email: "baru@x.id", password: "rahasia123" };
+  await mockRequest("post", "/admin/owners", await admin(), { body });
+  const fresh = (await login("baru@x.id")).data.user;
+  assert.deepEqual((await mockRequest("get", "/umkms", fresh)).data, []);
+  assert.deepEqual((await mockRequest("get", "/branches", fresh)).data, []);
+  assert.deepEqual((await mockRequest("get", "/transactions", fresh)).data, []);
+});
+
+test("admin cabang baru bisa login", async () => {
+  const body = { name: "Admin Tunjungan", email: "tunjungan@x.id", password: "rahasia123" };
+  await mockRequest("post", "/branches/cab-tunjungan/web-users", owner, { body });
+  assert.equal((await login("tunjungan@x.id")).data.user.branch_id, "cab-tunjungan");
+  await assert.rejects(
+    mockRequest("post", "/branches/cab-tunjungan/web-users", owner, { body }),
+    (e) => e.status === 422,
+  );
+});
+
+test("payment hanya bisa diproses sekali", async () => {
+  const su = await admin();
+  const confirm = () =>
+    mockRequest("patch", "/admin/subscriptions/pay-cab-tunjungan/confirm", su, { body: { expires_at: iso(daysFromToday(60)) } });
+  assert.ok((await confirm()).data.license_key);
+  await assert.rejects(confirm(), (e) => e.status === 409);
+});
+
+test("ajukan, tolak payment, dan lihat bukti", async () => {
+  const form = new FormData();
+  form.append("payment_method", "qris");
+  const sent = (await mockRequest("post", "/branches/cab-dago/subscriptions", owner, { body: form })).data;
+  assert.equal(sent.status, "pending");
+  assert.equal(mockBlob(`/subscriptions/${sent.id}/proof`).type, "image/svg+xml");
+  const su = await admin();
+  await mockRequest("patch", `/admin/subscriptions/${sent.id}/reject`, su, { body: { notes: "buram" } });
+  const pending = (await mockRequest("get", "/admin/subscriptions", su, { params: { status: "pending" } })).data;
+  assert.ok(!pending.some((p) => p.id === sent.id));
+});
+
+test("endpoint tanpa data menyebut method dan path", async () => {
+  await assert.rejects(mockRequest("get", "/tidak-ada", owner), /GET \/tidak-ada/);
+});
+
+test("/demo tetap menolak tulis", async () => {
+  await assert.rejects(demoRequest("post", "/branches", owner), (e) => e.status === 403);
+});
+
+test("hasil baca adalah salinan, seperti JSON dari server", async () => {
+  const su = await admin();
+  const read = async () => (await mockRequest("get", "/admin/subscriptions", su)).data[0];
+  (await read()).notes = "diubah pemanggil";
+  assert.notEqual((await read()).notes, "diubah pemanggil");
+});
+
+test("hak akses: /admin hanya superadmin, cabang milik orang lain ditolak", async () => {
+  const body = { name: "Owner Lain", email: "lain@x.id", password: "rahasia123" };
+  await mockRequest("post", "/admin/owners", await admin(), { body });
+  const other = (await login("lain@x.id")).data.user;
+  const forbidden = (e) => e.status === 403;
+  await assert.rejects(mockRequest("get", "/admin/subscriptions", owner), forbidden);
+  await assert.rejects(mockRequest("post", "/branches/cab-kemang/web-users", other, { body }), forbidden);
+  await assert.rejects(mockRequest("post", "/branches/cab-kemang/subscriptions", other, { body: new FormData() }), forbidden);
+});
+
+test("konfirmasi payment: validasi tanggal, lisensi lama tetap, default meneruskan masa aktif", async () => {
+  const su = await admin();
+  const sent = (await mockRequest("post", "/branches/cab-kemang/subscriptions", owner, { body: new FormData() })).data;
+  const url = `/admin/subscriptions/${sent.id}`;
+  const suggested = (await mockRequest("get", `${url}/default-expiry`, su)).data.expires_at;
+  assert.equal(suggested, iso(daysFromToday(58)));
+  for (const expires_at of ["", iso(daysFromToday(-1)), iso(daysFromToday(400))]) {
+    await assert.rejects(mockRequest("patch", `${url}/confirm`, su, { body: { expires_at } }), (e) => e.status === 422);
+  }
+  await mockRequest("patch", `${url}/confirm`, su, { body: { expires_at: suggested } });
+  const { licenses } = (await mockRequest("get", "/branches/cab-kemang/licenses", owner)).data;
+  assert.equal(licenses[0].expires_at, suggested);
+  assert.ok(licenses.some((l) => l.id === "lic-kemang"));
+  await assert.rejects(mockRequest("get", "/admin/subscriptions/tidak-ada/default-expiry", su), (e) => e.status === 404);
+});

@@ -1,14 +1,17 @@
 // Backend tiruan untuk halaman /demo: data dibuat di browser supaya dashboard langsung tampil tanpa server.
 import type { ApiUser } from "@/lib/session";
-import { ApiError, type Envelope, type PageMeta } from "./client";
+import { ApiError, type Envelope, type PageMeta } from "./client.ts";
 import type { BranchAdminDto, BranchDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
 
 export const DEMO_TOKEN = "demo";
 export const DEMO_BLOCKED = "Fitur ini tidak tersedia di mode demo. Daftar untuk memakainya.";
 
-const UMKM: UmkmDto = { id: "umkm-demo", name: "Kopi Laris Nusantara", phone: "021 555 0101", address: "Jakarta", is_active: true };
+export const UMKMS: (UmkmDto & { owner_id: string })[] = [
+  { id: "umkm-demo", owner_id: "demo-owner", name: "Kopi Laris Nusantara", phone: "021 555 0101", address: "Jakarta", is_active: true },
+];
+const UMKM = UMKMS[0];
 
-const BRANCHES: BranchDto[] = [
+export const BRANCHES: BranchDto[] = [
   { id: "cab-kemang", umkm_id: UMKM.id, name: "Cabang Kemang", address: "Jakarta Selatan", phone: "021 555 0102", is_active: true },
   { id: "cab-dago", umkm_id: UMKM.id, name: "Cabang Dago", address: "Bandung", phone: "022 555 0103", is_active: true },
   { id: "cab-tunjungan", umkm_id: UMKM.id, name: "Cabang Tunjungan", address: "Surabaya", phone: "031 555 0104", is_active: true },
@@ -19,14 +22,14 @@ export const DEMO_USERS: Record<"owner" | "branch_admin", ApiUser> = {
   branch_admin: { id: "demo-kemang", umkm_id: UMKM.id, branch_id: "cab-kemang", name: "Siti Rahmawati", email: "kemang@bayarin.id", role: "branch_admin", is_active: true },
 };
 
-const ADMINS: BranchAdminDto[] = [
+export const ADMINS: BranchAdminDto[] = [
   { id: "demo-kemang", branch_id: "cab-kemang", branch_name: "Cabang Kemang", umkm_id: UMKM.id, name: "Siti Rahmawati", email: "kemang@bayarin.id", is_active: true },
   { id: "demo-dago", branch_id: "cab-dago", branch_name: "Cabang Dago", umkm_id: UMKM.id, name: "Rizky Maulana", email: "dago@bayarin.id", is_active: true },
 ];
 
-const iso = (d: Date) =>
+export const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const daysFromToday = (n: number) => {
+export const daysFromToday = (n: number) => {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() + n);
@@ -34,13 +37,13 @@ const daysFromToday = (n: number) => {
 };
 
 // Kunci contoh, bukan kunci yang bisa mengaktifkan aplikasi kasir.
-const LICENSES: LicenseDto[] = [
+export const LICENSES: LicenseDto[] = [
   { id: "lic-kemang", branch_id: "cab-kemang", license_key: "DEMO-KMG-XXXX-0001", status: "active", expires_at: iso(daysFromToday(28)) },
   { id: "lic-dago", branch_id: "cab-dago", license_key: "DEMO-DGO-XXXX-0002", status: "active", expires_at: iso(daysFromToday(12)) },
   { id: "lic-tunjungan", branch_id: "cab-tunjungan", license_key: "DEMO-TJG-XXXX-0003", status: "unused", expires_at: null },
 ];
 
-const PAYMENTS: PaymentDto[] = LICENSES.map((l, i) => ({
+export const PAYMENTS: PaymentDto[] = LICENSES.map((l, i) => ({
   id: `pay-${l.branch_id}`,
   umkm_id: UMKM.id,
   umkm_name: UMKM.name,
@@ -78,7 +81,8 @@ function allTxns(): TxnDto[] {
   const list: TxnDto[] = [];
   for (let day = 400; day >= 0; day--) {
     const date = daysFromToday(-day);
-    BRANCHES.forEach((b, bi) => {
+    // Cabang yang dibuat lewat mode mock belum punya transaksi.
+    BRANCHES.filter((b) => b.id in CASHIERS).forEach((b, bi) => {
       const count = 6 + Math.floor(rnd() * (10 + bi * 3));
       for (let n = 0; n < count; n++) {
         const subtotal = (2 + Math.floor(rnd() * 12)) * 9000;
@@ -113,13 +117,28 @@ function allTxns(): TxnDto[] {
 
 type Params = Record<string, unknown> | undefined;
 
+/** Superadmin melihat semua; admin cabang UMKM-nya; owner UMKM miliknya. */
+const ownUmkms = (user: ApiUser) =>
+  UMKMS.filter((u) => user.role === "superadmin" || (user.branch_id ? u.id === user.umkm_id : u.owner_id === user.id));
+
+export function ownBranches(user: ApiUser) {
+  const umkms = new Set(ownUmkms(user).map((u) => u.id));
+  return BRANCHES.filter((b) => umkms.has(b.umkm_id) && (!user.branch_id || b.id === user.branch_id));
+}
+
+const umkmDto = (u: (typeof UMKMS)[number]): UmkmDto => ({
+  ...u,
+  branch_count: BRANCHES.filter((b) => b.umkm_id === u.id).length,
+});
+
 /** Transaksi yang boleh dilihat pengguna demo, difilter tanggal dan cabang. */
 function scopedTxns(user: ApiUser, p: Params) {
   const from = String(p?.from ?? "0000");
   const to = String(p?.to ?? "9999");
   const branch = user.branch_id ?? (p?.branch_id as string | undefined);
+  const own = new Set(ownBranches(user).map((b) => b.id));
   return allTxns().filter(
-    (t) => t.business_date >= from && t.business_date <= to && (!branch || t.branch_id === branch),
+    (t) => t.business_date >= from && t.business_date <= to && own.has(t.branch_id) && (!branch || t.branch_id === branch),
   );
 }
 
@@ -155,28 +174,28 @@ function summary(user: ApiUser, p: Params): SummaryDto {
 
 function settings(branchId: string): SettingsDto {
   const b = BRANCHES.find((x) => x.id === branchId) ?? BRANCHES[0];
+  const umkm = UMKMS.find((u) => u.id === b.umkm_id) ?? UMKM;
   return {
     branch_id: b.id, setup_done: true, store_name: b.name, address: b.address ?? "", phone: b.phone ?? "",
-    receipt_header: UMKM.name, receipt_footer: "Terima kasih atas kunjungan Anda", receipt_prefix: "INV",
+    receipt_header: umkm.name, receipt_footer: "Terima kasih atas kunjungan Anda", receipt_prefix: "INV",
     daily_reset: true, tax_enabled: true, tax_name: "PB1", tax_rate_bp: 1000, tax_inclusive: false,
   };
 }
 
-const ok = <T>(data: T, meta?: PageMeta): Envelope<T> => ({ message: "OK", data, status: 200, meta });
+export const ok = <T>(data: T, meta?: PageMeta): Envelope<T> => ({ message: "OK", data, status: 200, meta });
 
 /** Jawab request API untuk sesi demo. Penulisan data ditolak dengan 403 supaya UI menampilkan pesannya. */
 export async function demoRequest<T>(method: string, url: string, user: ApiUser, params?: Params): Promise<Envelope<T>> {
   if (method !== "get") throw new ApiError(DEMO_BLOCKED, 403);
   const path = url.split("?")[0];
-  const ownBranches = user.branch_id ? BRANCHES.filter((b) => b.id === user.branch_id) : BRANCHES;
   let m: RegExpMatchArray | null;
 
   let data: unknown;
   if (path === "/auth/me") data = user;
-  else if (path === "/umkm") data = UMKM;
-  else if (path === "/umkms") data = [{ ...UMKM, branch_count: BRANCHES.length }];
-  else if (path === "/branches") data = ownBranches;
-  else if (path === "/web-users") data = ADMINS;
+  else if (path === "/umkm") data = umkmDto(ownUmkms(user)[0] ?? UMKM);
+  else if (path === "/umkms") data = ownUmkms(user).map(umkmDto);
+  else if (path === "/branches") data = ownBranches(user);
+  else if (path === "/web-users") data = ADMINS.filter((a) => ownUmkms(user).some((u) => u.id === a.umkm_id));
   else if ((m = path.match(/^\/branches\/([^/]+)\/settings$/))) data = settings(m[1]);
   else if ((m = path.match(/^\/branches\/([^/]+)\/licenses$/))) data = { licenses: LICENSES.filter((l) => l.branch_id === m![1]) };
   else if ((m = path.match(/^\/branches\/([^/]+)\/subscriptions$/))) data = PAYMENTS.filter((p) => p.branch_id === m![1]);

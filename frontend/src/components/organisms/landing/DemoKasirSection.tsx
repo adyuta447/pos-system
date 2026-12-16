@@ -15,7 +15,7 @@ export function DemoKasirSection() {
 
   return (
     <section className="flex flex-col items-center gap-10 bg-gradient-to-b from-transparent to-tray px-4 py-16 md:px-16 md:py-20">
-      <SectionTitle tag="Demo Aplikasi Kasir" title="Kasir di iPad, langsung dari browser">
+      <SectionTitle title="Kasir di iPad, langsung dari browser">
         Lihat menu, riwayat transaksi, dan pengeluaran dari data contoh sebulan. Pembayaran, perubahan produk,
         dan laporan BEP terkunci di mode demo.
       </SectionTitle>

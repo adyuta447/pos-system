@@ -2,7 +2,7 @@
 
 import { BrowserFrame } from "@/components/atoms/BrowserFrame";
 import { PillLink } from "@/components/atoms/PillLink";
-import { PillTabs } from "@/components/molecules/PillTabs";
+import PillTabs from "@/components/molecules/PillTabs";
 import { SectionTitle } from "@/components/molecules/SectionTitle";
 import { useDemoRole, type DemoRole } from "@/hooks/useDemoRole";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -20,7 +20,7 @@ export function DemoDashboardSection() {
 
   return (
     <section className="flex flex-col items-center gap-10 px-4 py-16 md:px-16 md:py-20">
-      <SectionTitle tag="Demo Dashboard" title="Coba dashboard tanpa daftar">
+      <SectionTitle title="Coba dashboard tanpa daftar">
         Pilih peran, lalu jelajahi penjualan, stok, dan laporan dengan data contoh. Data contoh dibuat langsung di
         browser Anda, tanpa menunggu server.
       </SectionTitle>
