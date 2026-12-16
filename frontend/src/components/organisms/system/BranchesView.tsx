@@ -4,15 +4,12 @@ import { DemoLock } from "@/components/atoms/DemoLock";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
-import type { UserRole } from "@/config/nav";
 import type { BranchItem } from "@/data/mock";
 import { useBranchesView } from "@/hooks/useBranchesView";
 import { cn } from "@/lib/cn";
 
 interface BranchesViewProps {
   branches: BranchItem[];
-  role: UserRole;
-  onToggleLicense: (branchId: string) => void;
   /** Nama UMKM yang tetap tampil walau belum punya cabang. */
   umkmNames?: string[];
   /** Owner saja: membuat UMKM dan cabang baru. */
@@ -24,8 +21,8 @@ interface BranchesViewProps {
 }
 
 /** Satu baris per UMKM; klik baris untuk membuka daftar cabangnya. */
-export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAddUmkm, onAddBranch, onPay, onHistory }: BranchesViewProps) {
-  const canManage = role === "superadmin" || Boolean(onPay || onHistory);
+export function BranchesView({ branches, umkmNames, onAddUmkm, onAddBranch, onPay, onHistory }: BranchesViewProps) {
+  const canManage = Boolean(onPay || onHistory);
   const { groups, isOpen, toggle, copied, copyKey } = useBranchesView(branches, umkmNames);
   const columns = [
     { label: "UMKM / CABANG" },
@@ -39,7 +36,7 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
 
   return (
     <Panel
-      title={role === "superadmin" ? "DAFTAR UMKM" : "MANAJEMEN CABANG DAN LISENSI LANGGANAN"}
+      title="MANAJEMEN CABANG DAN LISENSI LANGGANAN"
       bodyClassName="overflow-hidden"
       actions={
         <>
@@ -136,11 +133,6 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
                     {canManage && (
                       <td className="px-4 text-right">
                         <span className="flex justify-end gap-2">
-                          {role === "superadmin" && b.status === "Aktif" && (
-                            <Button size="sm" variant="outline" onClick={() => onToggleLicense(b.id)}>
-                              Nonaktifkan <DemoLock />
-                            </Button>
-                          )}
                           {onPay && (
                             <Button size="sm" variant="dark" onClick={() => onPay(b)}>
                               Bayar Langganan <DemoLock />

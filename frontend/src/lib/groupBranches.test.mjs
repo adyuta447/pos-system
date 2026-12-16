@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { groupBranchesByUmkm } = await import(new URL("./groupBranches.ts", import.meta.url));
+const { groupBranchesByUmkm, umkmRows } = await import(new URL("./groupBranches.ts", import.meta.url));
 
 const b = (id, umkmName, status) => ({ id, umkmName, status, name: id, city: "", adminName: "", licenseKey: "", validUntil: "", monthlyFee: 0 });
 
@@ -22,5 +22,16 @@ test("UMKM tanpa cabang tetap jadi grup kosong", () => {
   assert.deepEqual(groups.map((g) => [g.umkmName, g.branches.length, g.activeCount]), [
     ["Kopi", 1, 1],
     ["Toko Baru", 0, 0],
+  ]);
+});
+
+test("baris UMKM superadmin dibedakan lewat id, bukan nama", () => {
+  const owner = { name: "Budi", email: "budi@x.id" };
+  const umkms = [{ id: "u1", name: "Toko Berkah", phone: "021", owner }, { id: "u2", name: "Toko Berkah" }, { id: "u3", name: "Kosong" }];
+  const branches = [{ umkmId: "u1", status: "Aktif" }, { umkmId: "u2", status: "Nonaktif" }, { umkmId: "u2", status: "Aktif" }];
+  assert.deepEqual(umkmRows(umkms, branches), [
+    { id: "u1", name: "Toko Berkah", phone: "021", owner, branchCount: 1, activeCount: 1 },
+    { id: "u2", name: "Toko Berkah", phone: "", owner: null, branchCount: 2, activeCount: 1 },
+    { id: "u3", name: "Kosong", phone: "", owner: null, branchCount: 0, activeCount: 0 },
   ]);
 });

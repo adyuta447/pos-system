@@ -111,3 +111,33 @@ test("konfirmasi payment: validasi tanggal, lisensi lama tetap, default menerusk
   assert.ok(licenses.some((l) => l.id === "lic-kemang"));
   await assert.rejects(mockRequest("get", "/admin/subscriptions/tidak-ada/default-expiry", su), (e) => e.status === 404);
 });
+
+test("detail UMKM superadmin", async () => {
+  const su = await admin();
+  const umkm = (await mockRequest("get", "/admin/umkms/umkm-besar", su)).data;
+  assert.equal(umkm.name, "Sembako Berkah Group");
+  assert.equal(umkm.owner_id, "demo-owner-2");
+  assert.equal(umkm.branch_count, 25);
+  await assert.rejects(mockRequest("get", "/admin/umkms/tidak-ada", su), (e) => e.status === 404);
+});
+
+test("lisensi dan pembayaran admin difilter umkm_id", async () => {
+  const su = await admin();
+  const lic = (await mockRequest("get", "/admin/licenses", su, { params: { umkm_id: "umkm-besar" } })).data;
+  assert.equal(lic.length, 25);
+  assert.ok(lic.every((l) => l.branch_id.startsWith("cab-besar-")));
+  assert.ok(lic.every((l) => l.duration_days > 0 && l.created_at && l.subscription_transaction_id));
+  const pay = (await mockRequest("get", "/admin/subscriptions", su, { params: { umkm_id: "umkm-besar" } })).data;
+  assert.equal(pay.length, 30);
+  assert.ok(pay.every((p) => p.umkm_id === "umkm-besar"));
+});
+
+test("owner demo tidak melihat UMKM besar", async () => {
+  const umkms = (await demoRequest("get", "/umkms", DEMO_USERS.owner)).data;
+  assert.ok(umkms.every((u) => u.id !== "umkm-besar"));
+});
+
+test("owner UMKM besar terdaftar", async () => {
+  const owners = (await mockRequest("get", "/admin/owners", await admin())).data;
+  assert.equal(owners.find((o) => o.id === "demo-owner-2").umkm_count, 1);
+});

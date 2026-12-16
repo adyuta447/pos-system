@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/organisms/layout/AppShell";
 import { DemoNoticeDialog } from "@/components/organisms/layout/DemoNoticeDialog";
 import { PageHeader } from "@/components/organisms/layout/PageHeader";
-import { canAccess, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
+import { canAccess, canAccessPath, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
 import { useDashboard } from "@/hooks/useDashboard";
 import { DashboardProvider } from "@/hooks/useDashboardContext";
 import { fetchMe } from "@/lib/api/auth";
@@ -70,7 +70,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
   const router = useRouter();
   const pageId = pageIdFromPath(pathname);
   const d = useDashboard(pageId ?? "overview", session.user);
-  const allowed = pageId !== null && canAccess(d.role, pageId);
+  const allowed = canAccessPath(d.role, pathname);
 
   // shortcut: role guard runs on the client only, move it server-side once roles come from a login session.
   useEffect(() => {

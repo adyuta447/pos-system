@@ -179,9 +179,17 @@ export function pathFor(id: PageId): string {
   return id === "overview" ? "/dashboard" : `/${id}`;
 }
 
+const trimSlash = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname);
+
+/** Id UMKM dari halaman detail "/branches/<id>", selain itu null. */
+export function umkmIdFromPath(pathname: string): string | null {
+  return trimSlash(pathname).match(/^\/branches\/([^/]+)$/)?.[1] ?? null;
+}
+
 /** Kebalikan pathFor; path yang tidak dikenal menghasilkan null. */
 export function pageIdFromPath(pathname: string): PageId | null {
-  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  if (umkmIdFromPath(pathname)) return "branches";
+  const path = trimSlash(pathname);
   return NAV_ITEMS.find((item) => pathFor(item.id) === path)?.id ?? null;
 }
 
@@ -191,6 +199,13 @@ export function canAccess(role: UserRole, id: PageId): boolean {
     (item) =>
       item.id === id && item.available !== false && item.roles.includes(role),
   );
+}
+
+/** canAccess untuk sebuah URL; detail UMKM khusus superadmin. */
+export function canAccessPath(role: UserRole, pathname: string): boolean {
+  const id = pageIdFromPath(pathname);
+  if (id === null || (umkmIdFromPath(pathname) && role !== "superadmin")) return false;
+  return canAccess(role, id);
 }
 
 /** Halaman awal peran: menu pertama (urutan NAV) yang boleh dibuka. */

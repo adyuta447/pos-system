@@ -36,11 +36,27 @@ export const daysFromToday = (n: number) => {
   return d;
 };
 
+/** Lisensi demo 30 hari; `expiresIn` null berarti belum diaktifkan. */
+function license(id: string, branchId: string, key: string, status: string, expiresIn: number | null): LicenseDto {
+  const activatedIn = expiresIn === null ? null : expiresIn - 30;
+  return {
+    id,
+    branch_id: branchId,
+    license_key: key,
+    status,
+    expires_at: expiresIn === null ? null : iso(daysFromToday(expiresIn)),
+    duration_days: 30,
+    activated_at: activatedIn === null ? null : daysFromToday(activatedIn).toISOString(),
+    created_at: daysFromToday((activatedIn ?? -1) - 1).toISOString(),
+    subscription_transaction_id: `pay-${branchId}`,
+  };
+}
+
 // Kunci contoh, bukan kunci yang bisa mengaktifkan aplikasi kasir.
 export const LICENSES: LicenseDto[] = [
-  { id: "lic-kemang", branch_id: "cab-kemang", license_key: "DEMO-KMG-XXXX-0001", status: "active", expires_at: iso(daysFromToday(28)) },
-  { id: "lic-dago", branch_id: "cab-dago", license_key: "DEMO-DGO-XXXX-0002", status: "active", expires_at: iso(daysFromToday(12)) },
-  { id: "lic-tunjungan", branch_id: "cab-tunjungan", license_key: "DEMO-TJG-XXXX-0003", status: "unused", expires_at: null },
+  license("lic-kemang", "cab-kemang", "DEMO-KMG-XXXX-0001", "active", 28),
+  license("lic-dago", "cab-dago", "DEMO-DGO-XXXX-0002", "active", 12),
+  license("lic-tunjungan", "cab-tunjungan", "DEMO-TJG-XXXX-0003", "unused", null),
 ];
 
 export const PAYMENTS: PaymentDto[] = LICENSES.map((l, i) => ({
@@ -59,6 +75,48 @@ export const PAYMENTS: PaymentDto[] = LICENSES.map((l, i) => ({
   expires_at: l.expires_at ?? undefined,
   license_status: l.status,
 }));
+
+// UMKM dengan banyak cabang supaya pagination halaman detail superadmin terlihat.
+const BIG_UMKM = { id: "umkm-besar", owner_id: "demo-owner-2", name: "Sembako Berkah Group", phone: "024 555 0200", address: "Semarang", is_active: true };
+UMKMS.push(BIG_UMKM);
+
+const CITIES = ["Semarang", "Solo", "Yogyakarta", "Magelang", "Salatiga", "Kudus", "Pati", "Tegal", "Pekalongan", "Purwokerto", "Cilacap", "Klaten", "Boyolali", "Sragen", "Wonogiri", "Rembang", "Blora", "Jepara", "Demak", "Kendal", "Batang", "Pemalang", "Brebes", "Kebumen", "Purworejo"];
+
+const bigPayment = (id: string, branch: BranchDto, ago: number, status: PaymentDto["status"], i: number): PaymentDto => ({
+  id,
+  umkm_id: BIG_UMKM.id,
+  umkm_name: BIG_UMKM.name,
+  branch_id: branch.id,
+  branch_name: branch.name,
+  amount: 30000,
+  payment_method: i % 2 ? "qris" : "transfer",
+  status,
+  notes: status === "rejected" ? "Bukti transfer tidak terbaca" : "",
+  has_proof: true,
+  created_at: daysFromToday(-ago).toISOString(),
+});
+
+CITIES.forEach((city, i) => {
+  const n = i + 1;
+  const num = String(n).padStart(2, "0");
+  const branch: BranchDto = { id: `cab-besar-${num}`, umkm_id: BIG_UMKM.id, name: `Cabang ${city}`, address: city, phone: `024 555 02${num}`, is_active: true };
+  BRANCHES.push(branch);
+  const unused = n % 8 === 0;
+  const expiresIn = unused ? null : (n % 6) * 8 - 10;
+  const status = unused ? "unused" : n === 11 ? "revoked" : expiresIn! < 0 ? "expired" : "active";
+  const lic = license(`lic-${branch.id}`, branch.id, `DEMO-SBK${num}-7F3A-9C2E-${String(1000 + n * 37)}`, status, expiresIn);
+  LICENSES.push(lic);
+  PAYMENTS.push({
+    ...bigPayment(`pay-${branch.id}`, branch, n * 3, "confirmed", n),
+    license_key: lic.license_key,
+    expires_at: lic.expires_at ?? undefined,
+    license_status: lic.status,
+  });
+});
+// Lima pembayaran tanpa lisensi: menunggu dan ditolak.
+for (let i = 0; i < 5; i++) {
+  PAYMENTS.push(bigPayment(`pay-besar-lain-${i + 1}`, BRANCHES.find((b) => b.id === `cab-besar-0${i + 1}`)!, i + 1, i < 3 ? "pending" : "rejected", i));
+}
 
 /** PRNG kecil berbenih supaya data demo sama di setiap kunjungan. */
 function mulberry32(seed: number) {
