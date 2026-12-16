@@ -4,12 +4,14 @@ import { useState } from "react";
 import { ActionMenu } from "@/components/molecules/ActionMenu";
 import { DataTable } from "@/components/molecules/DataTable";
 import { LoadState } from "@/components/molecules/LoadState";
+import { PaginationBar } from "@/components/molecules/PaginationBar";
 import { Panel } from "@/components/molecules/Panel";
 import { PaymentFilters } from "@/components/molecules/PaymentFilters";
 import { useApi } from "@/hooks/useApi";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { toPayment, type Payment } from "@/lib/api/mappers";
 import { listAdminPayments } from "@/lib/api/resources";
+import { PAGE_SIZES, paginate } from "@/lib/paginate";
 import { ALL_DATES, filterPayments, type PaymentFilter } from "@/lib/paymentFilter";
 import { ConfirmPaymentDialog } from "./ConfirmPaymentDialog";
 import { PaymentProofDialog } from "./PaymentProofDialog";
@@ -36,7 +38,11 @@ export function PaymentsView() {
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map(toPayment),
   );
-  const rows = filterPayments(data ?? [], filter);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
+  const matched = filterPayments(data ?? [], filter);
+  const current = paginate(matched, page, pageSize);
+  const rows = current.items;
 
   function done() {
     setDialog(null);
@@ -44,7 +50,15 @@ export function PaymentsView() {
   }
 
   return (
-    <Panel title="PEMBAYARAN LANGGANAN" actions={<PaymentFilters filter={filter} onChange={setFilter} />} bodyClassName="overflow-hidden">
+    <Panel title="PEMBAYARAN LANGGANAN" actions={
+      <PaymentFilters
+        filter={filter}
+        onChange={(next) => {
+          setFilter(next);
+          setPage(1);
+        }}
+      />
+    }>
       <LoadState loading={loading} error={error} onRetry={reload}>
         <DataTable columns={COLUMNS} minWidth="min-w-[760px]">
           {rows.length === 0 && (
@@ -86,6 +100,18 @@ export function PaymentsView() {
             </tr>
           ))}
         </DataTable>
+        <PaginationBar
+          page={current.page}
+          totalPages={current.totalPages}
+          total={matched.length}
+          pageSize={pageSize}
+          noun="pembayaran"
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </LoadState>
       {dialog?.kind === "proof" && <PaymentProofDialog paymentId={dialog.payment.id} onClose={() => setDialog(null)} />}
       {dialog?.kind === "confirm" && (

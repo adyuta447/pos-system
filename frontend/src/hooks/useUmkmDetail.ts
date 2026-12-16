@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApi } from "@/hooks/useApi";
 import { ApiError } from "@/lib/api/client";
 import { toBranchItem, toPayment, withLicense } from "@/lib/api/mappers";
+import { PAGE_SIZES } from "@/lib/paginate";
 import { ALL_DATES, type PaymentFilter } from "@/lib/paymentFilter";
 import { getUmkm, listAdminPayments, listAllLicenses, listOwners, listUmkmBranches, revokeLicense } from "@/lib/api/resources";
 
@@ -36,10 +37,16 @@ export function useUmkmDetail(umkmId: string, onChanged: () => void) {
   const q = useApi(`umkm-detail:${umkmId}`, () => load(umkmId));
   const [tab, setTab] = useState<string>(UMKM_TABS[0]);
   const [page, setPage] = useState(1);
+  const [pageSize, setSize] = useState<number>(PAGE_SIZES[0]);
   const [filter, setFilter] = useState<PaymentFilter>({ status: "Semua", date: ALL_DATES });
 
   function selectTab(next: string) {
     setTab(next);
+    setPage(1);
+  }
+
+  function setPageSize(size: number) {
+    setSize(size);
     setPage(1);
   }
 
@@ -77,6 +84,8 @@ export function useUmkmDetail(umkmId: string, onChanged: () => void) {
     selectTab,
     page,
     setPage,
+    pageSize,
+    setPageSize,
   };
 }
 

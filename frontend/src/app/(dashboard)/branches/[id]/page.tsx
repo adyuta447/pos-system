@@ -32,6 +32,8 @@ export default function UmkmDetailPage({ params }: { params: Promise<{ id: strin
             onTabChange={d.selectTab}
             page={d.page}
             onPageChange={d.setPage}
+            pageSize={d.pageSize}
+            onPageSizeChange={d.setPageSize}
             onRevoke={guard(d.revoke)}
             filter={d.filter}
             onFilterChange={d.changeFilter}

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton } from "@/components/atoms/IconButton";
 import { cn } from "@/lib/cn";
+import { pageList } from "@/lib/paginate";
 
 interface PaginationProps {
   page: number;
@@ -22,9 +23,15 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         <ChevronLeft className="size-3.5" />
       </IconButton>
 
-      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((n) => (
+      {pageList(page, totalPages).map((n, i) =>
+        n === "…" ? (
+          <span key={`gap-${i}`} aria-hidden="true" className="grid size-7 place-items-center text-[12px] text-ink-3">
+            …
+          </span>
+        ) : (
         <button
           key={n}
+          aria-current={n === page ? "page" : undefined}
           type="button"
           onClick={() => onPageChange(n)}
           className={cn(
@@ -34,7 +41,8 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         >
           {n}
         </button>
-      ))}
+        ),
+      )}
 
       <IconButton
         className={SMALL}

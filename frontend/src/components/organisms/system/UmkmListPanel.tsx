@@ -1,11 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { DataTable } from "@/components/molecules/DataTable";
+import { PaginationBar } from "@/components/molecules/PaginationBar";
 import { Panel } from "@/components/molecules/Panel";
 import type { UmkmRow } from "@/lib/groupBranches";
+import { PAGE_SIZES, paginate } from "@/lib/paginate";
 
 const COLUMNS = [
   { label: "NO" },
@@ -19,8 +22,11 @@ const COLUMNS = [
 /** Daftar UMKM superadmin; tiap baris membuka halaman detailnya. */
 export function UmkmListPanel({ rows }: { rows: UmkmRow[] }) {
   const router = useRouter();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
+  const current = paginate(rows, page, pageSize);
   return (
-    <Panel title="DAFTAR UMKM" bodyClassName="overflow-hidden">
+    <Panel title="DAFTAR UMKM">
       <DataTable columns={COLUMNS} minWidth="min-w-[840px]">
         {rows.length === 0 && (
           <tr>
@@ -29,14 +35,14 @@ export function UmkmListPanel({ rows }: { rows: UmkmRow[] }) {
             </td>
           </tr>
         )}
-        {rows.map((u, i) => (
+        {current.items.map((u, i) => (
           // Klik baris untuk mouse; keyboard dan pembaca layar memakai tautan nama UMKM.
           <tr
             key={u.id}
             onClick={() => router.push(`/branches/${u.id}`)}
             className="h-[48px] cursor-pointer border-b border-line-subtle hover:bg-hover"
           >
-            <td className="w-14 px-4 font-mono text-[12px] text-ink-3">{i + 1}</td>
+            <td className="w-14 px-4 font-mono text-[12px] text-ink-3">{(current.page - 1) * pageSize + i + 1}</td>
             <td className="px-4">
               <Link
                 href={`/branches/${u.id}`}
@@ -57,6 +63,18 @@ export function UmkmListPanel({ rows }: { rows: UmkmRow[] }) {
           </tr>
         ))}
       </DataTable>
+      <PaginationBar
+        page={current.page}
+        totalPages={current.totalPages}
+        total={rows.length}
+        pageSize={pageSize}
+        noun="UMKM"
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+      />
     </Panel>
   );
 }

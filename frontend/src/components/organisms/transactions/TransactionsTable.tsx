@@ -16,6 +16,7 @@ import { TransactionsHeadRow } from "./TransactionsHeadRow";
 export interface TxnPaging {
   page: number;
   pageSize: number;
+  onPageSizeChange: (size: number) => void;
   totalPages: number;
   total: number;
   onPageChange: (page: number) => void;

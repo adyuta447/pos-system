@@ -35,7 +35,6 @@ export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTr
   // Halaman datang dari API; pencarian dan urutan berlaku pada transaksi di halaman yang dimuat.
   const showBlurredPreview = fadeBottom && !expanded && filtered.length > PREVIEW_LIMIT;
   const visibleRows = showBlurredPreview ? filtered.slice(0, PREVIEW_LIMIT) : filtered;
-  const start = (paging.page - 1) * paging.pageSize;
   const allSelected = visibleRows.length > 0 && visibleRows.every((t) => selectedIds.includes(t.id));
 
   function toggleSort(key: TxnSortKey) {
@@ -66,8 +65,8 @@ export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTr
     page: paging.page,
     totalPages: paging.totalPages,
     setPage: paging.onPageChange,
-    startItem: transactions.length === 0 ? 0 : start + 1,
-    endItem: start + transactions.length,
+    pageSize: paging.pageSize,
+    setPageSize: paging.onPageSizeChange,
     expand: () => setExpandedAndReset(true),
     collapse: () => setExpandedAndReset(false),
     allSelected,

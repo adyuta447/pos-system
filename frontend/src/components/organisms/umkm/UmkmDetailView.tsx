@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Ban } from "lucide-react";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
-import { Pagination } from "@/components/molecules/Pagination";
+import { PaginationBar } from "@/components/molecules/PaginationBar";
 import { Segmented } from "@/components/molecules/Segmented";
 import { ConfirmPaymentDialog } from "@/components/organisms/system/ConfirmPaymentDialog";
 import { PaymentProofDialog } from "@/components/organisms/system/PaymentProofDialog";
@@ -23,6 +23,8 @@ interface UmkmDetailViewProps {
   onTabChange: (tab: string) => void;
   page: number;
   onPageChange: (page: number) => void;
+  pageSize: number;
+  onPageSizeChange: (size: number) => void;
   onRevoke: (licenseId: string) => void;
   filter: PaymentFilter;
   onFilterChange: (filter: PaymentFilter) => void;
@@ -31,13 +33,15 @@ interface UmkmDetailViewProps {
   guard: <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => void;
 }
 
-export function UmkmDetailView({ data, tab, onTabChange, page, onPageChange, onRevoke, filter, onFilterChange, onPaymentConfirmed, guard }: UmkmDetailViewProps) {
+export function UmkmDetailView({ data, tab, onTabChange, page, onPageChange, pageSize, onPageSizeChange, onRevoke, filter, onFilterChange, onPaymentConfirmed, guard }: UmkmDetailViewProps) {
   const [openBranchId, setOpenBranchId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState<{ kind: "proof" | "confirm"; payment: Payment } | null>(null);
-  const branches = paginate(data.branches, page);
-  const payments = paginate(filterPayments(data.payments, filter), page);
-  const current = tab === UMKM_TABS[0] ? branches : payments;
+  const matched = filterPayments(data.payments, filter);
+  const branches = paginate(data.branches, page, pageSize);
+  const payments = paginate(matched, page, pageSize);
+  const onBranches = tab === UMKM_TABS[0];
+  const current = onBranches ? branches : payments;
 
   const openBranch = data.branches.find((b) => b.id === openBranchId);
   const license = data.licenses.find((l) => l.id === openBranch?.licenseId);
@@ -68,11 +72,15 @@ export function UmkmDetailView({ data, tab, onTabChange, page, onPageChange, onR
               onConfirm={guard((payment: Payment) => setPaymentDialog({ kind: "confirm", payment }))}
             />
         )}
-        {current.totalPages > 1 && (
-          <div className="flex justify-end px-4 py-3">
-            <Pagination page={current.page} totalPages={current.totalPages} onPageChange={onPageChange} />
-          </div>
-        )}
+        <PaginationBar
+          page={current.page}
+          totalPages={current.totalPages}
+          total={onBranches ? data.branches.length : matched.length}
+          pageSize={pageSize}
+          noun={onBranches ? "cabang" : "pembayaran"}
+          onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
+        />
         </div>
       </section>
 

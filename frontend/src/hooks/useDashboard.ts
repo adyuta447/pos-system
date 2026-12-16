@@ -13,7 +13,7 @@ import { useBranchStore } from "./store/useBranchStore";
 import { useCashStore } from "./store/useCashStore";
 import { useProductStore } from "./store/useProductStore";
 import { useSummaryStore } from "./store/useSummaryStore";
-import { TXN_PAGE_SIZE, useTxnStore } from "./store/useTxnStore";
+import { useTxnStore } from "./store/useTxnStore";
 import type { TxnPaging } from "@/components/organisms/transactions/TransactionsTable";
 
 const NO_LOGS: AuditLogItem[] = [];
@@ -46,7 +46,8 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
 
   const txnPaging: TxnPaging = {
     page: txnStore.page,
-    pageSize: TXN_PAGE_SIZE,
+    pageSize: txnStore.pageSize,
+    onPageSizeChange: txnStore.setPageSize,
     totalPages: txnStore.totalPages,
     total: txnStore.total,
     onPageChange: txnStore.setPage,
