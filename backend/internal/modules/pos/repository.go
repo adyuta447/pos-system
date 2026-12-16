@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = apperr.NotFound()
 
 type Transaction struct {
 	ID            string     `json:"id"`
@@ -33,6 +35,10 @@ type Transaction struct {
 	VoidedAt      *time.Time `json:"voided_at,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
 	Items         []Item     `json:"items,omitempty"`
+
+	DeliveryFee        *int64  `json:"delivery_fee"`
+	DeliveryFeeCharged bool    `json:"delivery_fee_charged"`
+	DeliveryCourier    *string `json:"delivery_courier"`
 }
 
 type Item struct {
@@ -42,6 +48,7 @@ type Item struct {
 	Price       int    `json:"price"`
 	Qty         int    `json:"qty"`
 	LineTotal   int    `json:"line_total"`
+	HPP         *int64 `json:"hpp"`
 }
 
 // ListFilter narrows the owner's transaction history; empty fields are ignored.
@@ -75,7 +82,8 @@ const txSelect = `
 	SELECT t.id, t.branch_id, b.name, COALESCE(t.cashier_id::text, ''), COALESCE(s.name, ''), t.receipt_no,
 	       to_char(t.business_date, 'YYYY-MM-DD'), t.order_type, t.payment_method, t.subtotal, t.tax_name,
 	       t.tax_rate_bp, t.tax_inclusive, t.tax_amount, t.total, t.received, t.change_amount, t.status,
-	       COALESCE(t.void_reason, ''), t.voided_at, t.created_at
+	       COALESCE(t.void_reason, ''), t.voided_at, t.created_at,
+	       t.delivery_fee, t.delivery_fee_charged, t.delivery_courier
 	FROM transactions t
 	JOIN branches b ON b.id = t.branch_id
 	LEFT JOIN branch_staff s ON s.id = t.cashier_id`
@@ -85,7 +93,8 @@ func scanTransaction(row interface{ Scan(...any) error }) (Transaction, error) {
 	err := row.Scan(&t.ID, &t.BranchID, &t.BranchName, &t.CashierID, &t.CashierName, &t.ReceiptNo,
 		&t.BusinessDate, &t.OrderType, &t.PaymentMethod, &t.Subtotal, &t.TaxName,
 		&t.TaxRateBP, &t.TaxInclusive, &t.TaxAmount, &t.Total, &t.Received, &t.ChangeAmount, &t.Status,
-		&t.VoidReason, &t.VoidedAt, &t.CreatedAt)
+		&t.VoidReason, &t.VoidedAt, &t.CreatedAt,
+		&t.DeliveryFee, &t.DeliveryFeeCharged, &t.DeliveryCourier)
 	return t, err
 }
 
@@ -141,7 +150,7 @@ func (s *pgStore) GetTransaction(ctx context.Context, umkmIDs []string, id strin
 	}
 
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, product_id, product_name, price, qty, line_total
+		SELECT id, product_id, product_name, price, qty, line_total, hpp
 		FROM transaction_items
 		WHERE transaction_id = $1 AND deleted_at IS NULL
 		ORDER BY created_at ASC`, id)
@@ -153,7 +162,7 @@ func (s *pgStore) GetTransaction(ctx context.Context, umkmIDs []string, id strin
 	t.Items = []Item{}
 	for rows.Next() {
 		var it Item
-		if err := rows.Scan(&it.ID, &it.ProductID, &it.ProductName, &it.Price, &it.Qty, &it.LineTotal); err != nil {
+		if err := rows.Scan(&it.ID, &it.ProductID, &it.ProductName, &it.Price, &it.Qty, &it.LineTotal, &it.HPP); err != nil {
 			return Transaction{}, err
 		}
 		t.Items = append(t.Items, it)

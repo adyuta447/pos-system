@@ -4,14 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"strings"
 
 	"github.com/google/uuid"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
 var (
-	ErrNotFound = errors.New("not found")
-	ErrConflict = errors.New("conflict")
+	ErrNotFound = apperr.NotFound()
+	ErrConflict = apperr.Conflict("Resource already exists")
 )
 
 type UMKM struct {
@@ -138,10 +139,6 @@ func newID() (string, error) {
 	return id.String(), nil
 }
 
-func isUniqueViolation(err error) bool {
-	return err != nil && (strings.Contains(err.Error(), "23505") || strings.Contains(strings.ToLower(err.Error()), "duplicate key"))
-}
-
 func (s *pgStore) CreateOwner(ctx context.Context, name, email, passwordHash string) (Owner, error) {
 	id, err := newID()
 	if err != nil {
@@ -151,9 +148,6 @@ func (s *pgStore) CreateOwner(ctx context.Context, name, email, passwordHash str
 		`INSERT INTO web_users (id, name, email, password_hash, role) VALUES ($1, $2, $3, $4, 'owner')`,
 		id, name, email, passwordHash,
 	)
-	if isUniqueViolation(err) {
-		return Owner{}, ErrConflict
-	}
 	if err != nil {
 		return Owner{}, err
 	}
@@ -430,9 +424,6 @@ func (s *pgStore) CreateBranchWebUser(ctx context.Context, in CreateBranchWebUse
 		 VALUES ($1, $2, $3, $4, $5, 'branch_admin')`,
 		id, in.BranchID, in.Name, in.Email, in.PasswordHash,
 	)
-	if isUniqueViolation(err) {
-		return "", ErrConflict
-	}
 	return id, err
 }
 
@@ -471,9 +462,6 @@ func (s *pgStore) CreateStaff(ctx context.Context, in CreateStaffInput) (Staff, 
 		 VALUES ($1, $2, $3, $4, $5, $6)`,
 		id, in.UMKMID, in.BranchID, in.Name, in.PINHash, in.Role,
 	)
-	if isUniqueViolation(err) {
-		return Staff{}, ErrConflict
-	}
 	if err != nil {
 		return Staff{}, err
 	}
@@ -527,9 +515,6 @@ func (s *pgStore) UpdateStaffPIN(ctx context.Context, umkmID, branchID, staffID,
 		 WHERE id = $2 AND branch_id = $3 AND umkm_id = $4 AND deleted_at IS NULL`,
 		pinHash, staffID, branchID, umkmID,
 	)
-	if isUniqueViolation(err) {
-		return ErrConflict
-	}
 	if err != nil {
 		return err
 	}

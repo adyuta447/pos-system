@@ -2,6 +2,7 @@ package attendance
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 	"pos-system/backend/internal/platform/tenancy"
 )
@@ -37,6 +39,7 @@ func TestListAttendances(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	owner, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-1", Role: "owner"}, time.Hour)
 	branchAdmin, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "ba-1", UMKMID: m1, BranchID: "b-1", Role: "branch_admin"}, time.Hour)
@@ -47,8 +50,8 @@ func TestListAttendances(t *testing.T) {
 	}{
 		{owner, "from=2026-11-01&to=2026-11-30&staff_id=s-1", http.StatusOK},
 		{owner, "from=2026-11-01&to=2026-11-30&umkm_id=" + m3, http.StatusNotFound},
-		{owner, "from=2026-11-01", http.StatusBadRequest},
-		{owner, "from=2026-11-30&to=2026-11-01", http.StatusBadRequest},
+		{owner, "from=2026-11-01", http.StatusUnprocessableEntity},
+		{owner, "from=2026-11-30&to=2026-11-01", http.StatusUnprocessableEntity},
 		{branchAdmin, "from=2026-11-01&to=2026-11-30", http.StatusForbidden},
 	} {
 		rec := httptest.NewRecorder()
@@ -57,6 +60,10 @@ func TestListAttendances(t *testing.T) {
 		r.ServeHTTP(rec, req)
 		if rec.Code != tc.want {
 			t.Fatalf("%s: expected %d, got %d", tc.query, tc.want, rec.Code)
+		}
+		fields, code := fieldsAndCode(rec)
+		if rec.Code == http.StatusUnprocessableEntity && (code != "VALIDATION_FAILED" || len(fields["to"]) == 0) {
+			t.Fatalf("%s: want errors.to, got %s", tc.query, rec.Body.String())
 		}
 	}
 	if len(store.got.UMKMIDs) != 2 || store.got.UMKMIDs[0] != m1 || store.got.UMKMIDs[1] != m2 || store.got.StaffID != "s-1" {
@@ -69,6 +76,7 @@ func TestListAttendancesOwnerWithoutUMKM(t *testing.T) {
 	secret := "test-secret"
 	store := &memStore{}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, lookup, secret).RegisterRoutes(r.Group("/api/v1"))
 	tok, _ := authctx.GenerateToken(secret, authctx.Claims{UserID: "o-3", Role: "owner"}, time.Hour)
 	rec := httptest.NewRecorder()
@@ -78,4 +86,14 @@ func TestListAttendancesOwnerWithoutUMKM(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"data":[]`) || store.got.From != "" {
 		t.Fatalf("expected 200 with [] and no store call, got %d: %s, %+v", rec.Code, rec.Body.String(), store.got)
 	}
+}
+
+// fieldsAndCode decodes the error envelope of rec.
+func fieldsAndCode(rec *httptest.ResponseRecorder) (map[string][]string, string) {
+	var e struct {
+		Code   string              `json:"code"`
+		Errors map[string][]string `json:"errors"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &e)
+	return e.Errors, e.Code
 }

@@ -19,8 +19,10 @@ import (
 	"pos-system/backend/internal/modules/licensing"
 	"pos-system/backend/internal/modules/pos"
 	"pos-system/backend/internal/modules/reporting"
+	"pos-system/backend/internal/modules/tabletsync"
 	"pos-system/backend/internal/modules/umkm"
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/config"
 	"pos-system/backend/internal/platform/licensekey"
 	"pos-system/backend/internal/platform/tenancy"
@@ -51,11 +53,14 @@ func signingKey(cfg config.Config) (ed25519.PrivateKey, error) {
 // NewRouter wires all domain modules and Gin middleware into an http.Handler.
 func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), cors.New(cors.Config{
+	r.HandleMethodNotAllowed = true
+	r.Use(gin.Logger(), apperr.Recovery(), cors.New(cors.Config{
 		AllowOrigins: cfg.CORSAllowedOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders: []string{"Authorization", "Content-Type"},
-	}), requireUUIDs)
+	}), apperr.Middleware(), requireUUIDs)
+	r.NoRoute(func(c *gin.Context) { _ = c.Error(apperr.RouteNotFound()) })
+	r.NoMethod(func(c *gin.Context) { _ = c.Error(apperr.MethodNotAllowed()) })
 
 	r.GET("/health", func(c *gin.Context) {
 		apiresp.OK(c, "Service healthy", gin.H{"status": "ok"})
@@ -73,10 +78,11 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 		umkm.NewModule(umkm.NewPGStore(pool), lookup, cfg.JWTSecret),
 		licensing.NewModule(licensing.NewPGStore(pool), lookup, cfg.JWTSecret,
 			licensing.ModuleConfig{UploadDir: cfg.UploadDir, SigningKey: key}),
-		catalog.NewModule(),
+		catalog.NewModule(catalog.NewPGStore(pool), lookup, cfg.JWTSecret),
 		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
 		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),
 		reporting.NewModule(reporting.NewPGStore(pool), lookup, cfg.JWTSecret),
+		tabletsync.NewModule(tabletsync.NewPGStore(pool), cfg.JWTSecret),
 	}
 
 	for _, m := range modules {
@@ -94,14 +100,16 @@ func requireUUIDs(c *gin.Context) {
 	}
 	for _, p := range c.Params {
 		if isID(p.Key) && uuid.Validate(p.Value) != nil {
-			c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "resource not found"})
+			_ = c.Error(apperr.NotFound())
+			c.Abort()
 			return
 		}
 	}
 	for key, vals := range c.Request.URL.Query() {
 		for _, v := range vals {
 			if isID(key) && v != "" && uuid.Validate(v) != nil {
-				c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "resource not found"})
+				_ = c.Error(apperr.NotFound())
+				c.Abort()
 				return
 			}
 		}

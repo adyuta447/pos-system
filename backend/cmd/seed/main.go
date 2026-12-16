@@ -34,6 +34,10 @@ var wib = time.FixedZone("WIB", 7*60*60)
 
 func main() {
 	cfg := config.Load()
+	// Before anything is committed: a refused run must leave the database untouched.
+	if err := requireDevelopment(cfg); err != nil {
+		log.Fatal(err)
+	}
 	ctx := context.Background()
 
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
@@ -174,7 +178,6 @@ func main() {
 	log.Println("  Branch Admin : branch@warung.id / secret123 (branch_id=" + seedBranchID + ", Cabang Sudirman)")
 	log.Println("  Branch Admin : branch2@warung.id / secret123 (branch_id=" + seedBranch2ID + ", Cabang Thamrin, no license)")
 	log.Println("  Tablet Staff : Andi Kasir (role=cashier, pin=1234, id=" + seedStaffID + ")")
-	if licenseKey != "" {
-		log.Println("  License      : " + licenseKey + " (Cabang Sudirman, expires " + expiresAt.Format("2006-01-02") + " WIB)")
-	}
+
+	seedDummy(ctx, cfg, pool)
 }

@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
 var (
-	ErrNotFound     = errors.New("not found")
-	ErrInvalidState = errors.New("invalid state")
+	ErrNotFound     = apperr.NotFound()
+	ErrInvalidState = apperr.InvalidState("Resource is not in a valid state for this action")
 )
 
 type Subscription struct {

@@ -23,4 +23,6 @@ func NewModule(store Store, lookup tenancy.Lookup, jwtSecret string) *Module {
 func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	reports := rg.Group("/reports", authctx.RequireAuth(m.jwtSecret), authctx.RequireRole("owner", "branch_admin"), authctx.RequireBranchForBranchAdmin())
 	reports.GET("/summary", m.handleSummary)
+	reports.GET("/bep", m.handleBEP)
+	reports.GET("/finance", m.handleFinance)
 }
