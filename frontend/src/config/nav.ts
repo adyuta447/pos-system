@@ -169,9 +169,9 @@ export function pageTitle(id: PageId, role: UserRole): string {
   );
 }
 
-/** Superadmin tidak punya data penjualan, jadi filter tanggal tidak berpengaruh di halaman pengelolaan ini. */
-export function hasDateFilter(id: PageId, role: UserRole): boolean {
-  return role !== "superadmin" || (id !== "users" && id !== "branches");
+/** Superadmin tidak punya data penjualan, jadi filter tanggal header tidak berpengaruh di halamannya. */
+export function hasDateFilter(_id: PageId, role: UserRole): boolean {
+  return role !== "superadmin";
 }
 
 /** URL halaman: Ringkasan di "/dashboard", menu lain di "/<id>". "/" milik landing page. */

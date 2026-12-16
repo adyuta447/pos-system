@@ -199,8 +199,21 @@ async function handle<T>(
   }
 }
 
-export function mockBlob(url: string): Blob {
+/** Gambar bukti contoh: taruh file di frontend/public/mock/ dengan salah satu nama ini. */
+const PROOF_FILES = ["jpg", "jpeg", "png", "webp"].map((ext) => `/mock/bukti-pembayaran.${ext}`);
+
+/** Bukti pembayaran mock: file di public/mock bila ada, selain itu gambar pengganti. */
+export async function mockBlob(url: string, fetchFile: typeof fetch = (u) => fetch(u)): Promise<Blob> {
   if (!/^\/subscriptions\/[^/]+\/proof$/.test(url)) throw new ApiError(`Belum ada data mock untuk GET ${url}`, 404);
+  for (const file of PROOF_FILES) {
+    try {
+      const res = await fetchFile(file);
+      const blob = res.ok ? await res.blob() : null;
+      if (blob?.type.startsWith("image/")) return blob;
+    } catch {
+      // Di luar browser (test) path relatif tidak bisa di-fetch: pakai gambar pengganti.
+    }
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="100%" height="100%" fill="#eee"/><text x="50%" y="50%" text-anchor="middle" font-family="sans-serif">Bukti transfer (mock)</text></svg>`;
   return new Blob([svg], { type: "image/svg+xml" });
 }

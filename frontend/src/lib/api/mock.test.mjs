@@ -64,7 +64,7 @@ test("ajukan, tolak payment, dan lihat bukti", async () => {
   form.append("payment_method", "qris");
   const sent = (await mockRequest("post", "/branches/cab-dago/subscriptions", owner, { body: form })).data;
   assert.equal(sent.status, "pending");
-  assert.equal(mockBlob(`/subscriptions/${sent.id}/proof`).type, "image/svg+xml");
+  assert.equal((await mockBlob(`/subscriptions/${sent.id}/proof`)).type, "image/svg+xml");
   const su = await admin();
   await mockRequest("patch", `/admin/subscriptions/${sent.id}/reject`, su, { body: { notes: "buram" } });
   const pending = (await mockRequest("get", "/admin/subscriptions", su, { params: { status: "pending" } })).data;
@@ -140,4 +140,15 @@ test("owner demo tidak melihat UMKM besar", async () => {
 test("owner UMKM besar terdaftar", async () => {
   const owners = (await mockRequest("get", "/admin/owners", await admin())).data;
   assert.equal(owners.find((o) => o.id === "demo-owner-2").umkm_count, 1);
+});
+
+test("bukti memakai gambar di public/mock bila ada", async () => {
+  const asked = [];
+  const fakeFetch = async (url) => {
+    asked.push(url);
+    return url.endsWith(".png") ? new Response(new Blob(["x"], { type: "image/png" })) : new Response("", { status: 404 });
+  };
+  const blob = await mockBlob("/subscriptions/pay-cab-kemang/proof", fakeFetch);
+  assert.equal(blob.type, "image/png");
+  assert.deepEqual(asked, ["/mock/bukti-pembayaran.jpg", "/mock/bukti-pembayaran.jpeg", "/mock/bukti-pembayaran.png"]);
 });

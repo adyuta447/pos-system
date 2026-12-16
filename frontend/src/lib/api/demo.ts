@@ -69,7 +69,7 @@ export const PAYMENTS: PaymentDto[] = LICENSES.map((l, i) => ({
   payment_method: i % 2 ? "qris" : "transfer",
   status: l.status === "unused" ? "pending" : "confirmed",
   notes: "",
-  has_proof: false,
+  has_proof: true,
   created_at: daysFromToday(-(i + 2)).toISOString(),
   license_key: l.status === "unused" ? undefined : l.license_key,
   expires_at: l.expires_at ?? undefined,

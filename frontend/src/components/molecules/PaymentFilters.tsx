@@ -8,7 +8,7 @@ import { PAYMENT_STATUS_OPTIONS, type PaymentFilter } from "@/lib/paymentFilter"
 
 const STATUS = PAYMENT_STATUS_OPTIONS.map((s) => ({ value: s, label: s === "Semua" ? "Semua status" : s }));
 
-export function UmkmPaymentFilters({ filter, onChange }: { filter: PaymentFilter; onChange: (filter: PaymentFilter) => void }) {
+export function PaymentFilters({ filter, onChange }: { filter: PaymentFilter; onChange: (filter: PaymentFilter) => void }) {
   const { ref, active, toggle, close } = usePopover<"date">({ closeOnEscape: true });
 
   return (

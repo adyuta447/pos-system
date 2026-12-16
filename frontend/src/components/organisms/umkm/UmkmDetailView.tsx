@@ -14,7 +14,7 @@ import { filterPayments, type PaymentFilter } from "@/lib/paymentFilter";
 import { LicenseDetailDialog } from "./LicenseDetailDialog";
 import { UmkmBranchesTable } from "./UmkmBranchesTable";
 import { UmkmInfoPanels } from "./UmkmInfoPanels";
-import { UmkmPaymentFilters } from "./UmkmPaymentFilters";
+import { PaymentFilters } from "@/components/molecules/PaymentFilters";
 import { UmkmPaymentsTable } from "./UmkmPaymentsTable";
 
 interface UmkmDetailViewProps {
@@ -55,7 +55,7 @@ export function UmkmDetailView({ data, tab, onTabChange, page, onPageChange, onR
       <section className="tray flex flex-col">
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-2 py-1.5">
           <Segmented options={UMKM_TABS} value={tab} onChange={onTabChange} />
-          {tab === UMKM_TABS[1] && <UmkmPaymentFilters filter={filter} onChange={onFilterChange} />}
+          {tab === UMKM_TABS[1] && <PaymentFilters filter={filter} onChange={onFilterChange} />}
         </div>
         <div className="inner-card">
         {tab === UMKM_TABS[0] ? (

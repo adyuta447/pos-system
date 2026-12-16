@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { NAV, navFor, pageTitle, pathFor, pageIdFromPath, canAccess, homeFor, umkmIdFromPath, canAccessPath } = await import(new URL("./nav.ts", import.meta.url));
+const { NAV, navFor, pageTitle, pathFor, pageIdFromPath, canAccess, homeFor, umkmIdFromPath, canAccessPath, hasDateFilter } = await import(new URL("./nav.ts", import.meta.url));
 
 test("pathFor maps overview to /dashboard and others to /<id>", () => {
   assert.equal(pathFor("overview"), "/dashboard");
@@ -73,4 +73,9 @@ test("detail UMKM dipetakan ke halaman branches, hanya superadmin", () => {
   assert.equal(canAccessPath("superadmin", "/branches/umkm-besar"), true);
   assert.equal(canAccessPath("owner", "/branches/umkm-besar"), false);
   assert.equal(canAccessPath("owner", "/branches"), true);
+});
+
+test("superadmin tidak punya filter tanggal di halaman mana pun", () => {
+  for (const id of ["users", "branches", "payments", "settings"]) assert.equal(hasDateFilter(id, "superadmin"), false);
+  assert.equal(hasDateFilter("overview", "owner"), true);
 });
