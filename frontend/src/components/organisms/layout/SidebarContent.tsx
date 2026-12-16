@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Wordmark } from "@/components/atoms/Wordmark";
 import { UserCard } from "@/components/molecules/UserCard";
-import { WorkspaceSwitcher } from "@/components/molecules/WorkspaceSwitcher";
 import { pathFor, type PageId, type UserRole } from "@/config/nav";
 import type { BranchItem } from "@/data/mock";
 import { useSidebarNav } from "@/hooks/useSidebarNav";
@@ -17,12 +17,14 @@ interface SidebarContentProps {
   onCloseMobile?: () => void;
 }
 
-export function SidebarContent({ activePage, role, onCloseMobile, ...ws }: SidebarContentProps) {
+export function SidebarContent({ activePage, role, onCloseMobile }: SidebarContentProps) {
   const groups = useSidebarNav({ role });
 
   return (
     <>
-      <WorkspaceSwitcher role={role} {...ws} />
+      <div className="px-2 pt-1 pb-2">
+        <Wordmark />
+      </div>
       <nav aria-label="Navigasi Utama" className="no-scrollbar mt-4 flex-1 overflow-y-auto pr-0.5">
         {groups.map((group, idx) => (
           <div key={group.title} className={cn(idx > 0 && "mt-3 border-t border-line pt-3")}>
