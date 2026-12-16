@@ -237,7 +237,7 @@ Mengacu pada [API-CONTRACT-REF.md](./API-CONTRACT-REF.md):
 
 #### `GET /api/v1/umkms`
 - **Auth:** Bearer (`owner`)
-- **200 OK:** Array of `UMKM` aktif milik owner (beserta `owner_id` dan `branch_count`) di dalam `data`; `[]` bila owner belum punya UMKM.
+- **200 OK:** Array of `UMKM` aktif milik owner (beserta `owner_id`, `branch_count`, dan `branches`) di dalam `data`; `[]` bila owner belum punya UMKM. `branches` berisi cabang UMKM tersebut (`id`, `umkm_id`, `name`, `address`, `phone`, `is_active`), tanpa cabang yang sudah dihapus; `[]` bila belum ada cabang.
 
 #### `PATCH /api/v1/umkms/:id`
 - **Auth:** Bearer (`owner`)

@@ -223,205 +223,252 @@
       "name": "UMKMs, Branches & Settings (Owner / Branch Admin)",
       "item": [
         {
-          "name": "Create UMKM (Owner)",
-          "event": [
+          "name": "Owner",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const data = pm.response.json().data;",
-                  "  if (data && data.id) {",
-                  "    pm.collectionVariables.set('umkm_id', data.id);",
-                  "  }",
-                  "}"
-                ]
+              "name": "UMKM",
+              "item": [
+                {
+                  "name": "Create UMKM (Owner)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code === 201) {",
+                          "  const data = pm.response.json().data;",
+                          "  if (data && data.id) {",
+                          "    pm.collectionVariables.set('umkm_id', data.id);",
+                          "  }",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms"]
+                    }
+                  }
+                },
+                {
+                  "name": "List My UMKMs (Owner)",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms"]
+                    }
+                  }
+                },
+                {
+                  "name": "Update UMKM (Owner)",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Warung Maju Jaya 2\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 12, Jakarta\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms/{{umkm_id}}",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms", "{{umkm_id}}"]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Branch",
+              "item": [
+                {
+                  "name": "Create Branch",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code === 201) {",
+                          "  const res = pm.response.json();",
+                          "  if (res.data && res.data.id) {",
+                          "    pm.collectionVariables.set('branch_id', res.data.id);",
+                          "  }",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"umkm_id\": \"{{umkm_id}}\",\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches"]
+                    }
+                  }
+                },
+                {
+                  "name": "List Branches",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches"],
+                      "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
+                    }
+                  }
+                },
+                {
+                  "name": "Update Branch",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Cabang Sudirman Baru\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"is_active\": true\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}"]
+                    }
+                  }
+                },
+                {
+                  "name": "Get Branch Settings",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                    }
+                  }
+                },
+                {
+                  "name": "Update Branch Settings",
+                  "request": {
+                    "method": "PUT",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                    }
+                  }
+                },
+                {
+                  "name": "Create Branch Admin (Owner)",
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warung.id\",\n  \"password\": \"secret123\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
+                    }
+                  }
+                },
+                {
+                  "name": "List Branch Admins (Owner)",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "web-users"],
+                      "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
+                    }
+                  }
+                },
+                {
+                  "name": "Create Branch Admin Web User",
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warungmaju.id\",\n  \"password\": \"secret123\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Branch Admin",
+          "item": [
+            {
+              "name": "Get My UMKM (Branch Admin)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/umkm",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "umkm"]
+                }
+              }
+            },
+            {
+              "name": "Get Branch Settings",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                }
+              }
+            },
+            {
+              "name": "Update Branch Settings",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                }
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms"]
-            }
-          }
-        },
-        {
-          "name": "List My UMKMs (Owner)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms"]
-            }
-          }
-        },
-        {
-          "name": "Update UMKM (Owner)",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Warung Maju Jaya 2\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 12, Jakarta\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms/{{umkm_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms", "{{umkm_id}}"]
-            }
-          }
-        },
-        {
-          "name": "Get My UMKM (Branch Admin)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkm",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkm"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const res = pm.response.json();",
-                  "  if (res.data && res.data.id) {",
-                  "    pm.collectionVariables.set('branch_id', res.data.id);",
-                  "  }",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"umkm_id\": \"{{umkm_id}}\",\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch Admin (Owner)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warung.id\",\n  \"password\": \"secret123\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
-            }
-          }
-        },
-        {
-          "name": "List Branch Admins (Owner)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "web-users"],
-              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
-            }
-          }
-        },
-        {
-          "name": "List Branches",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches"],
-              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
-            }
-          }
-        },
-        {
-          "name": "Update Branch",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Cabang Sudirman Baru\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"is_active\": true\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}"]
-            }
-          }
-        },
-        {
-          "name": "Get Branch Settings",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
-            }
-          }
-        },
-        {
-          "name": "Update Branch Settings",
-          "request": {
-            "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch Admin Web User",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warungmaju.id\",\n  \"password\": \"secret123\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
-            }
-          }
+          ]
         }
       ]
     },
