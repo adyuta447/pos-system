@@ -104,6 +104,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
               onPeriodChange={d.setPeriod}
               date={d.selectedDate}
               onDateChange={d.setSelectedDate}
+              showDateFilter={d.showDateFilter}
               onExportCsv={d.exportCsv}
             />
             <div key={pathname} className="animate-page-in">

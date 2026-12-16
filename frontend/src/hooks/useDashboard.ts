@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HeaderPeriod } from "@/components/molecules/DailyDatePill";
-import { PAGE_TITLES, type PageId } from "@/config/nav";
+import { hasDateFilter, pageTitle, type PageId } from "@/config/nav";
 import type { AuditLogItem } from "@/data/mock";
 import { periodRange } from "@/lib/api/period";
 import { reportFromSummary } from "@/lib/api/mappers";
@@ -81,10 +81,12 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
   }
 
   const headerTitle =
-    activePage === "overview" ? `Selamat datang, ${user.name.split(" ")[0]}` : PAGE_TITLES[activePage];
+    activePage === "overview" ? `Selamat datang, ${user.name.split(" ")[0]}` : pageTitle(activePage, role);
   const branchName = branchStore.branches[0]?.name ?? "cabang Anda";
-  const headerSubtitle =
-    role === "branch_admin"
+  const showDateFilter = hasDateFilter(activePage, role);
+  const headerSubtitle = !showDateFilter
+    ? undefined
+    : role === "branch_admin"
       ? `Laporan penjualan dan operasional ${branchName}`
       : scope === "all"
         ? `Menampilkan data seluruh cabang (${period}, ${selectedDate})`
@@ -92,7 +94,7 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
 
   return {
     role, user, selectedBranchId, setSelectedBranchId,
-    period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, exportCsv,
+    period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, showDateFilter, exportCsv,
     view, txnPaging, branchId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
   };
 }

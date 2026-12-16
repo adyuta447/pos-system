@@ -39,7 +39,7 @@ export function BranchesView({ branches, umkmNames, role, onToggleLicense, onAdd
 
   return (
     <Panel
-      title="MANAJEMEN CABANG DAN LISENSI LANGGANAN"
+      title={role === "superadmin" ? "DAFTAR UMKM" : "MANAJEMEN CABANG DAN LISENSI LANGGANAN"}
       bodyClassName="overflow-hidden"
       actions={
         <>

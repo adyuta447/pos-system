@@ -92,7 +92,7 @@ export const NAV: NavGroup[] = [
     items: [
       {
         id: "users",
-        label: "Manajemen Admin",
+        label: "Pengguna",
         icon: ShieldCheck,
         roles: ["superadmin", "owner"],
       },
@@ -133,13 +133,46 @@ export const PAGE_TITLES: Record<PageId, string> = {
   reports: "Laporan Pemasukan dan Pengeluaran",
   products: "Produk dan Stok",
   branches: "Manajemen Cabang dan Lisensi",
-  users: "Manajemen Akun Admin",
+  users: "Manajemen Pengguna",
   payments: "Pembayaran Langganan",
   logs: "Log Aktivitas Sistem",
   settings: "Pengaturan Sistem",
 };
 
 const NAV_ITEMS = NAV.flatMap((g) => g.items);
+
+/** Nama halaman yang berbeda untuk superadmin, yang mengelola UMKM dan bukan cabang sendiri. */
+const SUPERADMIN_NAMES: Partial<
+  Record<PageId, { label: string; title: string }>
+> = {
+  branches: { label: "UMKM", title: "Manajemen UMKM" },
+};
+
+/** Grup navigasi beserta item yang boleh dilihat peran; grup kosong dibuang. */
+export function navFor(role: UserRole): NavGroup[] {
+  return NAV.map((group) => ({
+    ...group,
+    items: group.items
+      .filter((item) => canAccess(role, item.id))
+      .map((item) => ({
+        ...item,
+        label:
+          (role === "superadmin" && SUPERADMIN_NAMES[item.id]?.label) ||
+          item.label,
+      })),
+  })).filter((group) => group.items.length > 0);
+}
+
+export function pageTitle(id: PageId, role: UserRole): string {
+  return (
+    (role === "superadmin" && SUPERADMIN_NAMES[id]?.title) || PAGE_TITLES[id]
+  );
+}
+
+/** Superadmin tidak punya data penjualan, jadi filter tanggal tidak berpengaruh di halaman pengelolaan ini. */
+export function hasDateFilter(id: PageId, role: UserRole): boolean {
+  return role !== "superadmin" || (id !== "users" && id !== "branches");
+}
 
 /** URL halaman: Ringkasan di "/dashboard", menu lain di "/<id>". "/" milik landing page. */
 export function pathFor(id: PageId): string {
@@ -154,7 +187,10 @@ export function pageIdFromPath(pathname: string): PageId | null {
 
 /** Hak akses halaman mengikuti daftar roles di NAV. */
 export function canAccess(role: UserRole, id: PageId): boolean {
-  return NAV_ITEMS.some((item) => item.id === id && item.available !== false && item.roles.includes(role));
+  return NAV_ITEMS.some(
+    (item) =>
+      item.id === id && item.available !== false && item.roles.includes(role),
+  );
 }
 
 /** Halaman awal peran: menu pertama (urutan NAV) yang boleh dibuka. */
@@ -172,5 +208,10 @@ export const ROLE_TITLES: Record<UserRole, string> = {
 
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  return words.length ? words.slice(0, 2).map((w) => w[0].toUpperCase()).join("") : "?";
+  return words.length
+    ? words
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join("")
+    : "?";
 }

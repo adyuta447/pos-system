@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { NAV, pathFor, pageIdFromPath, canAccess, homeFor } = await import(new URL("./nav.ts", import.meta.url));
+const { NAV, navFor, pageTitle, pathFor, pageIdFromPath, canAccess, homeFor } = await import(new URL("./nav.ts", import.meta.url));
 
 test("pathFor maps overview to /dashboard and others to /<id>", () => {
   assert.equal(pathFor("overview"), "/dashboard");
@@ -56,4 +56,11 @@ test("halaman payments hanya untuk superadmin", () => {
   assert.equal(canAccess("branch_admin", "payments"), false);
   assert.equal(pathFor("payments"), "/payments");
   assert.equal(homeFor("superadmin"), "users");
+});
+
+test("menu branches bernama UMKM hanya untuk superadmin", () => {
+  assert.deepEqual(navFor("superadmin").flatMap((g) => g.items).find((i) => i.id === "branches").label, "UMKM");
+  assert.equal(navFor("owner").flatMap((g) => g.items).find((i) => i.id === "branches").label, "Cabang & Lisensi");
+  assert.equal(pageTitle("branches", "superadmin"), "Manajemen UMKM");
+  assert.equal(pageTitle("branches", "owner"), "Manajemen Cabang dan Lisensi");
 });
