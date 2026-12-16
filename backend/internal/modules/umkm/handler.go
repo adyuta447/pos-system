@@ -182,7 +182,34 @@ func (m *Module) handleListOwnUMKMs(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	apiresp.OK(c, "UMKMs retrieved", list)
+	branches, err := m.store.ListBranches(c.Request.Context(), ids)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	apiresp.OK(c, "UMKMs retrieved", withBranches(list, branches))
+}
+
+// ownerUMKM is a UMKM with its branches, as listed to its owner.
+type ownerUMKM struct {
+	UMKM
+	Branches []Branch `json:"branches"`
+}
+
+func withBranches(umkms []UMKM, branches []Branch) []ownerUMKM {
+	byUMKM := map[string][]Branch{}
+	for _, b := range branches {
+		byUMKM[b.UMKMID] = append(byUMKM[b.UMKMID], b)
+	}
+	out := make([]ownerUMKM, 0, len(umkms))
+	for _, u := range umkms {
+		list := byUMKM[u.ID]
+		if list == nil {
+			list = []Branch{}
+		}
+		out = append(out, ownerUMKM{UMKM: u, Branches: list})
+	}
+	return out
 }
 
 func (m *Module) handleUpdateOwnUMKM(c *gin.Context) {

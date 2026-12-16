@@ -551,6 +551,37 @@ func TestSuperadminListUMKMBranches(t *testing.T) {
 	}
 }
 
+func TestOwnerUMKMListIncludesBranches(t *testing.T) {
+	r, store, secret := setupUMKMTest(t)
+	store.umkms[m1] = UMKM{ID: m1, OwnerID: "o-A", Name: "A", IsActive: true}
+	store.umkms[m2] = UMKM{ID: m2, OwnerID: "o-A", Name: "B", IsActive: true}
+	store.branches["b-1"] = Branch{ID: "b-1", UMKMID: m1, Name: "Sudirman"}
+	store.branches["b-3"] = Branch{ID: "b-3", UMKMID: m3, Name: "Other owner"}
+
+	rec := do(t, r, tok(t, secret, authctx.Claims{UserID: "o-A", Role: "owner"}), http.MethodGet, "/api/v1/umkms", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var list []struct {
+		ID       string    `json:"id"`
+		Branches *[]Branch `json:"branches"`
+	}
+	decodeData(t, rec, &list)
+	got := map[string][]string{}
+	for _, u := range list {
+		if u.Branches == nil {
+			t.Fatalf("%s: branches must be an array, got null or missing", u.ID)
+		}
+		got[u.ID] = []string{}
+		for _, b := range *u.Branches {
+			got[u.ID] = append(got[u.ID], b.ID)
+		}
+	}
+	if len(got) != 2 || !slices.Equal(got[m1], []string{"b-1"}) || len(got[m2]) != 0 {
+		t.Fatalf("unexpected branches per UMKM: %v", got)
+	}
+}
+
 func TestOwnerUMKMBlankName(t *testing.T) {
 	r, store, secret := setupUMKMTest(t)
 	store.umkms[m1] = UMKM{ID: m1, OwnerID: "o-A", Name: "A", IsActive: true}
