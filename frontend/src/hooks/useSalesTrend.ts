@@ -13,14 +13,16 @@ export const YEAR_SELECT_OPTIONS = YEARS.map((y) => ({ value: y, label: `Tahun $
 export const YEAR_RANGE_SELECT_OPTIONS = YEAR_RANGES.map((r) => ({ value: r, label: r }));
 
 /** Tren penjualan dari /reports/summary. Kategori produk belum ada di API: selain "Semua" tampil kosong. */
-export function useSalesTrend({ branchId }: { branchId?: string }) {
+export function useSalesTrend({ branchId, umkmId }: { branchId?: string; umkmId?: string }) {
   const [range, setRange] = useState<SalesRange>("Bulanan");
   const [year, setYear] = useState<string>(YEARS[0]);
   const [yearRange, setYearRange] = useState<string>(YEAR_RANGES[0]);
   const [category, setCategory] = useState<SalesCategory>("Semua");
 
   const q = useMemo(() => trendQuery(range, year, yearRange), [range, year, yearRange]);
-  const res = useApi(`trend:${q.from}|${q.to}|${q.period}|${branchId ?? ""}`, () => getSummary({ ...q, branch_id: branchId }));
+  const res = useApi(`trend:${q.from}|${q.to}|${q.period}|${umkmId ?? ""}|${branchId ?? ""}`, () =>
+    getSummary({ ...q, branch_id: branchId, umkm_id: umkmId }),
+  );
   const data = res.data && category === "Semua" ? toLinePoints(range, res.data.series, q) : [];
   const seriesTotal = category === "Semua" ? (res.data?.totals.revenue ?? null) : null;
 

@@ -23,13 +23,13 @@ export function PageHeader({ title, subtitle, showDateFilter = true, onExportCsv
         {subtitle && <p className="mt-0.5 text-[12.5px] text-ink-3">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {action}
         {showDateFilter && <DailyDatePill {...dateProps} />}
         {onExportCsv && (
           <Button variant="dark" onClick={onExportCsv}>
             <FileDown className="size-3.5" /> Ekspor CSV
           </Button>
         )}
-        {action}
       </div>
     </div>
   );

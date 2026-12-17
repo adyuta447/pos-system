@@ -1,6 +1,7 @@
 import { getSession, getToken, signIn, signOut } from "@/lib/session";
 import { ApiError, createApiClient, type Envelope } from "./client";
 import { DEMO_BLOCKED, DEMO_TOKEN, demoRequest } from "./demo";
+import { MOCK_API_ENABLED } from "./mode";
 import { MOCK_TOKEN, mockBlob, mockRequest } from "./mock";
 import { createTokenRefresher } from "./session-refresh";
 
@@ -35,7 +36,7 @@ function demoUser() {
 }
 
 // Hanya development, supaya build produksi tidak pernah memakai data palsu.
-const MOCK = process.env.NEXT_PUBLIC_API_MOCK === "true" && process.env.NODE_ENV === "development";
+const MOCK = MOCK_API_ENABLED;
 
 /** Sesi API sungguhan yang tersisa dianggap belum login oleh mock. */
 function mockUser() {

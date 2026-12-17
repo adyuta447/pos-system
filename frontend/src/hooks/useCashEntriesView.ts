@@ -11,7 +11,6 @@ const sum = (list: CashEntry[]) => list.reduce((s, e) => s + e.amount, 0);
 
 export function useCashEntriesView({ kind, entries }: UseCashEntriesViewProps) {
   const copy = CASH_COPY[kind];
-  const [pendingDelete, setPendingDelete] = useState<CashEntry | null>(null);
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
@@ -54,7 +53,5 @@ export function useCashEntriesView({ kind, entries }: UseCashEntriesViewProps) {
     total,
     totalCash,
     totalNonCash: total - totalCash,
-    pendingDelete,
-    setPendingDelete,
   };
 }

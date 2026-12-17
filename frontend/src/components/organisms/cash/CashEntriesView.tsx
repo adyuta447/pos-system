@@ -1,29 +1,21 @@
 "use client";
 
-import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { KpiCard } from "@/components/molecules/KpiCard";
 import type { CashKind } from "@/config/cash";
-import type { UserRole } from "@/config/nav";
-import type { BranchItem, CashEntry } from "@/types";
-import { formatRupiah } from "@/lib/currency";
+import { formatRupiah, type CashEntry } from "@/data/mock";
 import { useCashEntriesView } from "@/hooks/useCashEntriesView";
 import { CashEntriesTable } from "./CashEntriesTable";
 import { CashEntryFilters } from "./CashEntryFilters";
-import { CashEntryForm } from "./CashEntryForm";
 
 interface CashEntriesViewProps {
   kind: CashKind;
   entries: CashEntry[];
-  branches: BranchItem[];
-  role: UserRole;
-  onAdd: (item: Omit<CashEntry, "id" | "date">) => void;
-  onDelete: (id: string) => void;
 }
 
-/** Halaman Pemasukan dan Pengeluaran: form catat + daftar dengan filter. */
-export function CashEntriesView({ kind, entries, branches, role, onAdd, onDelete }: CashEntriesViewProps) {
+/** Halaman Pemasukan dan Pengeluaran: ringkasan dan daftar laporan dengan filter. */
+export function CashEntriesView({ kind, entries }: CashEntriesViewProps) {
   const view = useCashEntriesView({ kind, entries });
-  const { copy, pendingDelete } = view;
+  const { copy } = view;
   const label = copy.noun.toUpperCase();
 
   return (
@@ -52,30 +44,10 @@ export function CashEntriesView({ kind, entries, branches, role, onAdd, onDelete
         />
       </section>
 
-      <div className="grid gap-3.5 xl:grid-cols-[1fr_2fr]">
-        <CashEntryForm kind={kind} branches={branches} role={role} onAdd={onAdd} />
-        <div className="grid min-w-0 content-start gap-3">
-          <CashEntryFilters view={view} />
-          <CashEntriesTable view={view} branches={branches} />
-        </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <CashEntryFilters view={view} />
+        <CashEntriesTable view={view} />
       </div>
-
-      {pendingDelete && (
-        <ConfirmDialog
-          title={`Hapus ${copy.noun.toLowerCase()}?`}
-          message={
-            <>
-              <span className="font-medium text-ink">
-                {pendingDelete.category} {formatRupiah(pendingDelete.amount)}
-              </span>{" "}
-              di {pendingDelete.branchName} ({pendingDelete.date}) akan dihapus permanen dan tidak dihitung lagi di
-              laporan.
-            </>
-          }
-          onConfirm={() => onDelete(pendingDelete.id)}
-          onCancel={() => view.setPendingDelete(null)}
-        />
-      )}
     </div>
   );
 }

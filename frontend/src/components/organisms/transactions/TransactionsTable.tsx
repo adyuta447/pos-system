@@ -1,8 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/atoms/Button";
 import { Panel } from "@/components/molecules/Panel";
 import { LoadState } from "@/components/molecules/LoadState";
 import { SearchInput } from "@/components/molecules/SearchInput";
@@ -31,8 +28,6 @@ interface TransactionsTableProps {
   paging: TxnPaging;
   title?: string;
   fadeBottom?: boolean;
-  branchFilter?: ReactNode;
-  onAddExpense?: () => void;
   onUpdateStatus?: (id: string, status: PosTxnStatus) => void;
 }
 
@@ -41,8 +36,6 @@ export function TransactionsTable({
   paging,
   title = "TRANSAKSI TERBARU",
   fadeBottom = true,
-  branchFilter,
-  onAddExpense,
   onUpdateStatus,
 }: TransactionsTableProps) {
   const table = useTransactionsTable({ transactions, fadeBottom, paging });
@@ -53,21 +46,13 @@ export function TransactionsTable({
         title={title}
         infoText="Klik header kolom untuk mengurutkan, atau tekan tombol aksi untuk melihat detail struk dan status."
         actions={
-          <>
-            {branchFilter}
-            <SearchInput
-              variant="white"
-              placeholder="Cari transaksi..."
-              value={table.query}
-              onChange={table.changeQuery}
-              className="w-[225px] max-sm:hidden"
-            />
-            {onAddExpense && (
-              <Button size="sm" onClick={onAddExpense}>
-                <Plus className="size-3.5" /> Catat Pengeluaran
-              </Button>
-            )}
-          </>
+          <SearchInput
+            variant="white"
+            placeholder="Cari transaksi..."
+            value={table.query}
+            onChange={table.changeQuery}
+            className="w-[225px] max-sm:hidden"
+          />
         }
         bodyClassName="overflow-visible"
       >
