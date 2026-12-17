@@ -33,13 +33,17 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
   }, [role, selectedBranchId, branchStore.loading]);
 
   const scope = role === "branch_admin" ? (user.branch_id ?? "") : selectedBranchId;
-  // Admin cabang dibatasi backend ke cabangnya; owner memilih satu cabang atau semua.
+  const umkmId =
+    role === "owner" && scope.startsWith(UMKM_SCOPE)
+      ? branchStore.umkms.find((u) => u.name === scope.slice(UMKM_SCOPE.length))?.id
+      : undefined;
+  // Admin cabang dibatasi backend ke cabangnya; owner memilih satu cabang, satu UMKM, atau semua.
   const branchId = role === "owner" && scope !== "all" && !scope.startsWith(UMKM_SCOPE) ? scope : undefined;
   const canSeeSales = role !== "superadmin";
   const range = useMemo(() => periodRange(period, selectedDate), [period, selectedDate]);
 
-  const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId });
-  const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId });
+  const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId, umkmId });
+  const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const cash = useCashStore();
   const productStore = useProductStore();
   const adminStore = useAdminStore({ user });
@@ -90,13 +94,13 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
     : role === "branch_admin"
       ? `Laporan penjualan dan operasional ${branchName}`
       : scope === "all"
-        ? `Menampilkan data seluruh cabang (${period}, ${selectedDate})`
-        : `Menampilkan data ${scopeLabel(branchStore.branches, scope)} (${period}, ${selectedDate})`;
+        ? `Menampilkan data seluruh cabang (${selectedDate})`
+        : `Menampilkan data ${scopeLabel(branchStore.branches, scope)} (${selectedDate})`;
 
   return {
     role, user, selectedBranchId, setSelectedBranchId,
     period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, showDateFilter, exportCsv,
-    view, txnPaging, branchId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
+    view, txnPaging, branchId, umkmId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
   };
 }
 

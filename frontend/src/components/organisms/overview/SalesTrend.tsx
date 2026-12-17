@@ -16,10 +16,11 @@ import {
 
 interface SalesTrendProps {
   branchId?: string;
+  umkmId?: string;
 }
 
-export function SalesTrend({ branchId }: SalesTrendProps) {
-  const trend = useSalesTrend({ branchId });
+export function SalesTrend({ branchId, umkmId }: SalesTrendProps) {
+  const trend = useSalesTrend({ branchId, umkmId });
 
   return (
     <Panel

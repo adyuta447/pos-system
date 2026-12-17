@@ -7,7 +7,7 @@ export const UNAVAILABLE = "Fitur ini belum tersedia";
 // shortcut: alert bawaan browser, ganti dengan toast bila proyek sudah punya komponennya.
 export const notifyUnavailable = () => window.alert(UNAVAILABLE);
 
-export type TxnQuery = ApiRange & { page: number; limit: number; branch_id?: string };
+export type TxnQuery = ApiRange & { page: number; limit: number; branch_id?: string; umkm_id?: string };
 
 /** Khusus admin cabang; owner memakai listMyUmkms. */
 export const getMyUmkm = async () => (await get<UmkmDto>("/umkm")).data;
@@ -33,12 +33,12 @@ export const listBranchLicenses = async (branchId: string) =>
 export const revokeLicense = (licenseId: string) => send<null>("patch", `/admin/licenses/${licenseId}/revoke`);
 
 export async function listTransactions(q: TxnQuery): Promise<{ items: TxnDto[]; meta: PageMeta }> {
-  const { page, limit, branch_id, from, to } = q;
-  const res = await get<TxnDto[]>("/transactions", { page, limit, branch_id, from, to });
+  const { page, limit, branch_id, umkm_id, from, to } = q;
+  const res = await get<TxnDto[]>("/transactions", { page, limit, branch_id, umkm_id, from, to });
   return { items: res.data, meta: res.meta ?? { current_page: 1, per_page: q.limit, total: res.data.length, last_page: 1 } };
 }
 
-export async function getSummary(q: ApiRange & { branch_id?: string }): Promise<SummaryDto> {
+export async function getSummary(q: ApiRange & { branch_id?: string; umkm_id?: string }): Promise<SummaryDto> {
   return (await get<SummaryDto>("/reports/summary", q)).data;
 }
 

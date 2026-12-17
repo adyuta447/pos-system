@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { OwnerBranchFilter } from "@/components/molecules/OwnerBranchFilter";
 import { AppShell } from "@/components/organisms/layout/AppShell";
 import { DemoNoticeDialog } from "@/components/organisms/layout/DemoNoticeDialog";
 import { PageHeader } from "@/components/organisms/layout/PageHeader";
@@ -108,6 +109,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
               onDateChange={d.setSelectedDate}
               showDateFilter={d.showDateFilter}
               onExportCsv={d.exportCsv}
+              action={d.role === "owner" && d.showDateFilter ? <OwnerBranchFilter /> : undefined}
             />
             <div key={pathname} className="animate-page-in">
               {children}

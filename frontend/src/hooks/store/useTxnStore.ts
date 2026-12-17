@@ -10,17 +10,18 @@ interface UseTxnStoreProps {
   /** null bila peran tidak boleh melihat transaksi. */
   range: ApiRange | null;
   branchId?: string;
+  umkmId?: string;
 }
 
 /** Transaksi per halaman dari API; filter cabang/tanggal dan halaman dikirim sebagai query. */
-export function useTxnStore({ range, branchId }: UseTxnStoreProps) {
+export function useTxnStore({ range, branchId, umkmId }: UseTxnStoreProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setSize] = useState<number>(PAGE_SIZES[0]);
   function setPageSize(size: number) {
     setSize(size);
     setPage(1);
   }
-  const filterKey = range ? `${range.from}|${range.to}|${branchId ?? ""}` : null;
+  const filterKey = range ? `${range.from}|${range.to}|${umkmId ?? ""}|${branchId ?? ""}` : null;
   // Filter berganti → kembali ke halaman 1 (state disimpan bersama filternya).
   const [pageFor, setPageFor] = useState(filterKey);
   if (pageFor !== filterKey) {
@@ -28,7 +29,7 @@ export function useTxnStore({ range, branchId }: UseTxnStoreProps) {
     setPage(1);
   }
   const q = useApi(filterKey && `txns:${filterKey}|${page}|${pageSize}`, () =>
-    listTransactions({ ...range!, branch_id: branchId, page, limit: pageSize }),
+    listTransactions({ ...range!, branch_id: branchId, umkm_id: umkmId, page, limit: pageSize }),
   );
 
   return {
