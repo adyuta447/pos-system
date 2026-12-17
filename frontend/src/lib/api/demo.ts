@@ -1,7 +1,7 @@
 // Backend tiruan untuk halaman /demo: data dibuat di browser supaya dashboard langsung tampil tanpa server.
 import type { ApiUser } from "@/lib/session";
 import { ApiError, type Envelope, type PageMeta } from "./client.ts";
-import type { BranchAdminDto, BranchDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, TxnItemDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, ExpenseDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, TxnItemDto, UmkmDto } from "./mappers";
 
 export const DEMO_TOKEN = "demo";
 export const DEMO_BLOCKED = "Fitur ini tidak tersedia di mode demo. Daftar untuk memakainya.";
@@ -327,6 +327,40 @@ export async function demoRequest<T>(method: string, url: string, user: ApiUser,
       items: itemsFor(t),
     };
     data = detail;
+  } else if (path === "/expenses") {
+    const own = new Set(ownBranches(user).map((b) => b.id));
+    const umkmId = params?.umkm_id ? String(params.umkm_id) : undefined;
+    const branchId = user.role === "branch_admin" ? user.branch_id ?? undefined : params?.branch_id ? String(params.branch_id) : undefined;
+    const from = params?.from ? String(params.from) : undefined;
+    const to = params?.to ? String(params.to) : undefined;
+    const category = params?.category ? String(params.category) : undefined;
+    const paymentSource = params?.payment_source ? String(params.payment_source) : undefined;
+    const costType = params?.cost_type ? String(params.cost_type) : undefined;
+
+    const today = iso(daysFromToday(0));
+    const yesterday = iso(daysFromToday(-1));
+    const seed: ExpenseDto[] = [
+      { id: "exp-1", umkm_id: UMKM.id, branch_id: "cab-kemang", branch_name: "Cabang Kemang", business_date: today, category: "Bahan baku", item: "Biji Kopi Arabika", note: "Restock pagi", qty: 2, amount: 240000, payment_source: "cash", cost_type: "variable", is_pln_bill: false, created_at: `${today}T08:30:00Z`, updated_at: `${today}T08:30:00Z` },
+      { id: "exp-2", umkm_id: UMKM.id, branch_id: "cab-kemang", branch_name: "Cabang Kemang", business_date: today, category: "Kemasan", item: "Cup & Lid", note: null, qty: 1, amount: 95000, payment_source: "non_cash", cost_type: "variable", is_pln_bill: false, created_at: `${today}T09:15:00Z`, updated_at: `${today}T09:15:00Z` },
+      { id: "exp-3", umkm_id: UMKM.id, branch_id: "cab-dago", branch_name: "Cabang Dago", business_date: today, category: "Operasional", item: null, note: "Token listrik", qty: 1, amount: 150000, payment_source: "non_cash", cost_type: "fixed", is_pln_bill: true, created_at: `${today}T10:00:00Z`, updated_at: `${today}T10:00:00Z` },
+      { id: "exp-4", umkm_id: UMKM.id, branch_id: "cab-tunjungan", branch_name: "Cabang Tunjungan", business_date: yesterday, category: "Logistik", item: "Es Batu", note: "Kirim siang", qty: 3, amount: 60000, payment_source: "cash", cost_type: "variable", is_pln_bill: false, created_at: `${yesterday}T11:00:00Z`, updated_at: `${yesterday}T11:00:00Z` },
+    ];
+
+    const rows = seed.filter((e) =>
+      own.has(e.branch_id) &&
+      (!umkmId || e.umkm_id === umkmId) &&
+      (!branchId || e.branch_id === branchId) &&
+      (!from || e.business_date >= from) &&
+      (!to || e.business_date <= to) &&
+      (!category || e.category === category) &&
+      (!paymentSource || e.payment_source === paymentSource) &&
+      (!costType || e.cost_type === costType),
+    );
+    const limit = Number(params?.limit ?? 50);
+    const page = Number(params?.page ?? 1);
+    return ok(rows.slice((page - 1) * limit, page * limit) as T, {
+      current_page: page, per_page: limit, total: rows.length, last_page: Math.max(1, Math.ceil(rows.length / limit)),
+    });
   } else if (path === "/transactions") {
     const rows = scopedTxns(user, params);
     const limit = Number(params?.limit ?? 20);

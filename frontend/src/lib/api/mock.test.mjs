@@ -198,3 +198,16 @@ test("detail transaksi di luar scope dan id asing mengembalikan 404", async () =
   await assert.rejects(mockRequest("get", `/transactions/${other.id}`, DEMO_USERS.branch_admin), (e) => e.status === 404);
   await assert.rejects(demoRequest("get", "/transactions/tidak-ada", owner), (e) => e.status === 404);
 });
+
+test("GET /expenses memfilter berdasarkan cabang, tanggal, dan mengembalikan meta pagination", async () => {
+  const today = iso(daysFromToday(0));
+  const res = await mockRequest("get", "/expenses", owner, {
+    params: { from: today, to: today, branch_id: "cab-kemang", page: 1, limit: 50 },
+  });
+  assert.ok(Array.isArray(res.data));
+  assert.ok(res.data.length > 0);
+  assert.ok(res.data.every((e) => e.branch_id === "cab-kemang" && e.business_date === today));
+  assert.equal(res.meta.current_page, 1);
+  assert.equal(res.meta.per_page, 50);
+  assert.equal(res.meta.total, res.data.length);
+});
