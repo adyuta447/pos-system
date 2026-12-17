@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { navFor, type PageId, type UserRole } from "@/config/nav";
 import type { PosTxn } from "@/data/mock";
+import { useMockDataMode } from "@/hooks/useMockDataMode";
 
 interface UseCommandPaletteProps {
   role: UserRole;
@@ -13,7 +14,8 @@ export function useCommandPalette({ role, transactions, onNavigate, onClose }: U
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
 
-  const navItems = useMemo(() => navFor(role).flatMap((g) => g.items), [role]);
+  const mockData = useMockDataMode();
+  const navItems = useMemo(() => navFor(role, mockData).flatMap((g) => g.items), [role, mockData]);
   const q = query.trim().toLowerCase();
   const filteredNav = q ? navItems.filter((n) => n.label.toLowerCase().includes(q)) : navItems;
   const filteredTxns = q

@@ -35,6 +35,8 @@ export type NavItem = {
   roles: UserRole[];
   /** false selama backend belum punya endpoint halaman ini; disembunyikan dari semua peran. */
   available?: false;
+  /** Hanya tampil saat data contoh (sesi demo atau mock API development) aktif. */
+  mockOnly?: true;
 };
 
 export type NavGroup = {
@@ -70,7 +72,7 @@ export const NAV: NavGroup[] = [
         label: "Pengeluaran",
         icon: Wallet,
         roles: ["owner", "branch_admin"],
-        available: false,
+        mockOnly: true,
       },
       {
         id: "reports",
@@ -149,11 +151,11 @@ const SUPERADMIN_NAMES: Partial<
 };
 
 /** Grup navigasi beserta item yang boleh dilihat peran; grup kosong dibuang. */
-export function navFor(role: UserRole): NavGroup[] {
+export function navFor(role: UserRole, mockData = false): NavGroup[] {
   return NAV.map((group) => ({
     ...group,
     items: group.items
-      .filter((item) => canAccess(role, item.id))
+      .filter((item) => canAccess(role, item.id, mockData))
       .map((item) => ({
         ...item,
         label:
@@ -193,24 +195,27 @@ export function pageIdFromPath(pathname: string): PageId | null {
   return NAV_ITEMS.find((item) => pathFor(item.id) === path)?.id ?? null;
 }
 
-/** Hak akses halaman mengikuti daftar roles di NAV. */
-export function canAccess(role: UserRole, id: PageId): boolean {
+/** Hak akses halaman mengikuti daftar roles di NAV; halaman mockOnly butuh data contoh aktif. */
+export function canAccess(role: UserRole, id: PageId, mockData = false): boolean {
   return NAV_ITEMS.some(
     (item) =>
-      item.id === id && item.available !== false && item.roles.includes(role),
+      item.id === id &&
+      item.available !== false &&
+      (!item.mockOnly || mockData) &&
+      item.roles.includes(role),
   );
 }
 
 /** canAccess untuk sebuah URL; detail UMKM khusus superadmin. */
-export function canAccessPath(role: UserRole, pathname: string): boolean {
+export function canAccessPath(role: UserRole, pathname: string, mockData = false): boolean {
   const id = pageIdFromPath(pathname);
   if (id === null || (umkmIdFromPath(pathname) && role !== "superadmin")) return false;
-  return canAccess(role, id);
+  return canAccess(role, id, mockData);
 }
 
 /** Halaman awal peran: menu pertama (urutan NAV) yang boleh dibuka. */
-export function homeFor(role: UserRole): PageId {
-  const item = NAV_ITEMS.find((i) => canAccess(role, i.id));
+export function homeFor(role: UserRole, mockData = false): PageId {
+  const item = NAV_ITEMS.find((i) => canAccess(role, i.id, mockData));
   if (!item) throw new Error(`no page for role ${role}`);
   return item.id;
 }

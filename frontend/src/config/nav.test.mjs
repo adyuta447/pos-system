@@ -42,6 +42,17 @@ test("halaman tanpa API tidak bisa dibuka siapa pun", () => {
   assert.equal(canAccess("owner", "users"), true);
 });
 
+test("halaman expenses hanya terbuka saat data mock aktif", () => {
+  assert.equal(canAccess("owner", "expenses"), false);
+  assert.equal(canAccess("owner", "expenses", true), true);
+  assert.equal(canAccess("branch_admin", "expenses", true), true);
+  assert.equal(canAccess("superadmin", "expenses", true), false);
+  assert.equal(canAccessPath("owner", "/expenses"), false);
+  assert.equal(canAccessPath("owner", "/expenses", true), true);
+  assert.ok(navFor("owner", true).flatMap((g) => g.items).some((i) => i.id === "expenses"));
+  assert.equal(navFor("owner").flatMap((g) => g.items).some((i) => i.id === "expenses"), false);
+});
+
 test("initialsOf mengambil dua huruf awal nama", async () => {
   const { initialsOf } = await import(new URL("./nav.ts", import.meta.url));
   assert.equal(initialsOf("Budi Owner"), "BO");

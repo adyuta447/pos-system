@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { navFor, type UserRole } from "@/config/nav";
+import { useMockDataMode } from "@/hooks/useMockDataMode";
 
 interface UseSidebarNavProps {
   role: UserRole;
@@ -7,5 +8,6 @@ interface UseSidebarNavProps {
 
 /** Grup navigasi beserta item yang boleh dilihat peran aktif; grup kosong dibuang. */
 export function useSidebarNav({ role }: UseSidebarNavProps) {
-  return useMemo(() => navFor(role), [role]);
+  const mockData = useMockDataMode();
+  return useMemo(() => navFor(role, mockData), [role, mockData]);
 }

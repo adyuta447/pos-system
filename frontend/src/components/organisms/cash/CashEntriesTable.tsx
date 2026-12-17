@@ -1,5 +1,3 @@
-import { Trash2 } from "lucide-react";
-import { IconButton } from "@/components/atoms/IconButton";
 import { StackedText } from "@/components/atoms/StackedText";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
@@ -17,7 +15,6 @@ const COLUMNS = [
   { label: "CATATAN" },
   { label: "SUMBER KAS" },
   { label: "NOMINAL", align: "right" as const },
-  { label: "AKSI", align: "right" as const },
 ];
 
 export function CashEntriesTable({ view }: CashEntriesTableProps) {
@@ -41,20 +38,11 @@ export function CashEntriesTable({ view }: CashEntriesTableProps) {
             <td className="px-4 text-right font-mono font-medium whitespace-nowrap text-ink">
               {formatRupiah(entry.amount)}
             </td>
-            <td className="px-4 text-right">
-              <IconButton
-                onClick={() => view.setPendingDelete(entry)}
-                aria-label={`Hapus ${entry.category} ${formatRupiah(entry.amount)}`}
-                className="ml-auto !size-7 !rounded-xs2 text-ink-3 hover:text-ink"
-              >
-                <Trash2 className="size-3.5" />
-              </IconButton>
-            </td>
           </tr>
         ))}
         {view.visible.length === 0 && (
           <tr>
-            <td colSpan={7} className="px-4 py-10 text-center text-[13px] text-ink-3">
+            <td colSpan={6} className="px-4 py-10 text-center text-[13px] text-ink-3">
               {view.isFiltered
                 ? `Tidak ada ${noun} yang cocok dengan filter.`
                 : `Belum ada ${noun} pada rentang tanggal ini.`}
