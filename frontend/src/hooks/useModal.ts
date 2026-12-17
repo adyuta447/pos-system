@@ -1,11 +1,9 @@
 import { useEffect, useId, useRef } from "react";
+import { FOCUSABLE, initialFocus } from "@/lib/focus";
 
 interface UseModalProps {
   onClose: () => void;
 }
-
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** Fokus awal, kunci scroll body, Escape untuk tutup, dan fokus tetap di dalam dialog. */
 export function useModal({ onClose }: UseModalProps) {
@@ -19,7 +17,7 @@ export function useModal({ onClose }: UseModalProps) {
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    panel?.querySelector<HTMLElement>("input, select, textarea, button[aria-haspopup]")?.focus();
+    if (panel) initialFocus(panel)?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 

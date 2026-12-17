@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { canAccess, NAV, type UserRole } from "@/config/nav";
+import { navFor, type UserRole } from "@/config/nav";
 
 interface UseSidebarNavProps {
   role: UserRole;
@@ -7,11 +7,5 @@ interface UseSidebarNavProps {
 
 /** Grup navigasi beserta item yang boleh dilihat peran aktif; grup kosong dibuang. */
 export function useSidebarNav({ role }: UseSidebarNavProps) {
-  return useMemo(
-    () =>
-      NAV.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.id)) })).filter(
-        (group) => group.items.length > 0,
-      ),
-    [role],
-  );
+  return useMemo(() => navFor(role), [role]);
 }

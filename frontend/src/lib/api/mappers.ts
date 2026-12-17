@@ -22,7 +22,7 @@ export type TxnDto = {
 
 export type BranchDto = { id: string; umkm_id: string; name: string; address: string | null; phone: string | null; is_active: boolean };
 
-export type UmkmDto = { id: string; name: string; phone: string; address: string; is_active: boolean; branch_count?: number };
+export type UmkmDto = { id: string; owner_id?: string; name: string; phone: string; address: string; is_active: boolean; branch_count?: number };
 
 export type SummaryDto = {
   from: string;
@@ -80,6 +80,7 @@ export function toBranchItem(dto: BranchDto, umkmName: string): BranchItem {
     id: dto.id,
     name: dto.name,
     umkmName,
+    umkmId: dto.umkm_id,
     city: dto.address ?? "",
     adminName: "",
     status: dto.is_active ? "Aktif" : "Nonaktif",
@@ -104,6 +105,11 @@ export type LicenseDto = {
   license_key: string;
   status: "unused" | "active" | "expired" | "revoked" | string;
   expires_at: string | null;
+  duration_days?: number;
+  activated_at?: string | null;
+  created_at?: string;
+  /** Pembayaran langganan yang menerbitkan lisensi ini. */
+  subscription_transaction_id?: string;
 };
 
 /** Status cabang di UI mengikuti lisensi: aktif → Aktif, hanya unused → Menunggu Aktivasi, lainnya Nonaktif. */

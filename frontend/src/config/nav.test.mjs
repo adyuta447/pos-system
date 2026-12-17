@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { NAV, pathFor, pageIdFromPath, canAccess, homeFor } = await import(new URL("./nav.ts", import.meta.url));
+const { NAV, navFor, pageTitle, pathFor, pageIdFromPath, canAccess, homeFor, umkmIdFromPath, canAccessPath, hasDateFilter } = await import(new URL("./nav.ts", import.meta.url));
 
 test("pathFor maps overview to /dashboard and others to /<id>", () => {
   assert.equal(pathFor("overview"), "/dashboard");
@@ -56,4 +56,26 @@ test("halaman payments hanya untuk superadmin", () => {
   assert.equal(canAccess("branch_admin", "payments"), false);
   assert.equal(pathFor("payments"), "/payments");
   assert.equal(homeFor("superadmin"), "users");
+});
+
+test("menu branches bernama UMKM hanya untuk superadmin", () => {
+  assert.deepEqual(navFor("superadmin").flatMap((g) => g.items).find((i) => i.id === "branches").label, "UMKM");
+  assert.equal(navFor("owner").flatMap((g) => g.items).find((i) => i.id === "branches").label, "Cabang & Lisensi");
+  assert.equal(pageTitle("branches", "superadmin"), "Manajemen UMKM");
+  assert.equal(pageTitle("branches", "owner"), "Manajemen Cabang dan Lisensi");
+});
+
+test("detail UMKM dipetakan ke halaman branches, hanya superadmin", () => {
+  assert.equal(pageIdFromPath("/branches/umkm-besar"), "branches");
+  assert.equal(umkmIdFromPath("/branches/umkm-besar"), "umkm-besar");
+  assert.equal(umkmIdFromPath("/branches"), null);
+  assert.equal(pageIdFromPath("/branches/a/b"), null);
+  assert.equal(canAccessPath("superadmin", "/branches/umkm-besar"), true);
+  assert.equal(canAccessPath("owner", "/branches/umkm-besar"), false);
+  assert.equal(canAccessPath("owner", "/branches"), true);
+});
+
+test("superadmin tidak punya filter tanggal di halaman mana pun", () => {
+  for (const id of ["users", "branches", "payments", "settings"]) assert.equal(hasDateFilter(id, "superadmin"), false);
+  assert.equal(hasDateFilter("overview", "owner"), true);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Panel } from "@/components/molecules/Panel";
@@ -16,6 +17,7 @@ import { TransactionsHeadRow } from "./TransactionsHeadRow";
 export interface TxnPaging {
   page: number;
   pageSize: number;
+  onPageSizeChange: (size: number) => void;
   totalPages: number;
   total: number;
   onPageChange: (page: number) => void;
@@ -29,6 +31,7 @@ interface TransactionsTableProps {
   paging: TxnPaging;
   title?: string;
   fadeBottom?: boolean;
+  branchFilter?: ReactNode;
   onAddExpense?: () => void;
   onUpdateStatus?: (id: string, status: PosTxnStatus) => void;
 }
@@ -38,6 +41,7 @@ export function TransactionsTable({
   paging,
   title = "TRANSAKSI TERBARU",
   fadeBottom = true,
+  branchFilter,
   onAddExpense,
   onUpdateStatus,
 }: TransactionsTableProps) {
@@ -50,6 +54,7 @@ export function TransactionsTable({
         infoText="Klik header kolom untuk mengurutkan, atau tekan tombol aksi untuk melihat detail struk dan status."
         actions={
           <>
+            {branchFilter}
             <SearchInput
               variant="white"
               placeholder="Cari transaksi..."
@@ -64,15 +69,13 @@ export function TransactionsTable({
             )}
           </>
         }
-        bodyClassName="overflow-hidden"
+        bodyClassName="overflow-visible"
       >
-        <div className="no-scrollbar overflow-x-auto">
-          <div className="min-w-[920px]">
+        <div className="no-scrollbar overflow-x-auto rounded-t-[inherit]">
+          <div className="min-w-[820px]">
             <TransactionsHeadRow
               sortKey={table.sortKey}
               onSort={table.toggleSort}
-              allSelected={table.allSelected}
-              onToggleAll={table.toggleAll}
             />
             <div
               className={
@@ -85,12 +88,11 @@ export function TransactionsTable({
                   Tidak ada transaksi yang sesuai dengan pencarian.
                 </div>
               ) : (
-                table.visibleRows.map((t) => (
+                table.visibleRows.map((t, idx) => (
                   <TransactionRow
                     key={t.id}
                     txn={t}
-                    selected={table.isSelected(t.id)}
-                    onToggle={() => table.toggleOne(t.id)}
+                    rowNumber={(table.page - 1) * table.pageSize + idx + 1}
                     onOpen={() => table.openDetail(t)}
                   />
                 ))

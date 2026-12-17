@@ -6,6 +6,8 @@ export type BranchItem = {
   id: string;
   name: string;
   umkmName: string;
+  /** Id UMKM di backend; hanya ada pada data dari API. */
+  umkmId?: string;
   city: string;
   adminName: string;
   status: BranchStatus;

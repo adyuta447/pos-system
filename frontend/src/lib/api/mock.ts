@@ -16,6 +16,7 @@ const USERS: ApiUser[] = [
   DEMO_USERS.owner,
   DEMO_USERS.branch_admin,
   user("demo-dago", "Rizky Maulana", "dago@bayarin.id", "branch_admin", BRANCHES.find((b) => b.id === "cab-dago")),
+  user("demo-owner-2", "Budi Santoso", "budi@bayarin.id", "owner"),
   user("demo-superadmin", "Superadmin", "admin@bayarin.id", "superadmin"),
 ];
 
@@ -109,6 +110,9 @@ function write(path: string, actor: ApiUser, body: unknown): unknown {
     const license: LicenseDto = {
       id: newId("lic"), branch_id: payment.branch_id, license_key: newId("DEMO-KEY").toUpperCase(),
       status: "active", expires_at: expires,
+      duration_days: Math.round((Date.parse(expires) - Date.parse(iso(daysFromToday(0)))) / 86_400_000),
+      activated_at: new Date().toISOString(), created_at: new Date().toISOString(),
+      subscription_transaction_id: payment.id,
     };
     // Terbaru di depan: UI memakai lisensi aktif pertama.
     LICENSES.unshift(license);
@@ -131,8 +135,20 @@ function adminRead(path: string, params?: Record<string, unknown>): unknown {
   if (path === "/admin/owners") return owners();
   if (path === "/admin/umkms") return UMKMS;
   if ((m = path.match(/^\/admin\/umkms\/([^/]+)\/branches$/))) return BRANCHES.filter((b) => b.umkm_id === m![1]);
-  if (path === "/admin/licenses") return [...LICENSES];
-  if (path === "/admin/subscriptions") return PAYMENTS.filter((p) => !params?.status || p.status === params.status);
+  if ((m = path.match(/^\/admin\/umkms\/([^/]+)$/))) {
+    const umkm = UMKMS.find((u) => u.id === m![1]);
+    if (!umkm) throw new ApiError("UMKM tidak ditemukan.", 404);
+    return { ...umkm, branch_count: BRANCHES.filter((b) => b.umkm_id === umkm.id).length };
+  }
+  if (path === "/admin/licenses") {
+    const umkmOf = new Map(BRANCHES.map((b) => [b.id, b.umkm_id]));
+    return LICENSES.filter(
+      (l) => (!params?.umkm_id || umkmOf.get(l.branch_id) === params.umkm_id) && (!params?.branch_id || l.branch_id === params.branch_id),
+    );
+  }
+  if (path === "/admin/subscriptions") {
+    return PAYMENTS.filter((p) => (!params?.status || p.status === params.status) && (!params?.umkm_id || p.umkm_id === params.umkm_id));
+  }
   if ((m = path.match(/^\/admin\/subscriptions\/([^/]+)\/default-expiry$/))) {
     const { branch_id } = findPayment(m[1]);
     // Perpanjangan dihitung dari yang paling akhir: hari ini atau masa aktif berjalan.
@@ -183,8 +199,21 @@ async function handle<T>(
   }
 }
 
-export function mockBlob(url: string): Blob {
+/** Gambar bukti contoh: taruh file di frontend/public/mock/ dengan salah satu nama ini. */
+const PROOF_FILES = ["jpg", "jpeg", "png", "webp"].map((ext) => `/mock/bukti-pembayaran.${ext}`);
+
+/** Bukti pembayaran mock: file di public/mock bila ada, selain itu gambar pengganti. */
+export async function mockBlob(url: string, fetchFile: typeof fetch = (u) => fetch(u)): Promise<Blob> {
   if (!/^\/subscriptions\/[^/]+\/proof$/.test(url)) throw new ApiError(`Belum ada data mock untuk GET ${url}`, 404);
+  for (const file of PROOF_FILES) {
+    try {
+      const res = await fetchFile(file);
+      const blob = res.ok ? await res.blob() : null;
+      if (blob?.type.startsWith("image/")) return blob;
+    } catch {
+      // Di luar browser (test) path relatif tidak bisa di-fetch: pakai gambar pengganti.
+    }
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="100%" height="100%" fill="#eee"/><text x="50%" y="50%" text-anchor="middle" font-family="sans-serif">Bukti transfer (mock)</text></svg>`;
   return new Blob([svg], { type: "image/svg+xml" });
 }

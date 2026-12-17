@@ -10,11 +10,12 @@ interface PageHeaderProps {
   onPeriodChange: (p: HeaderPeriod) => void;
   date: string;
   onDateChange: (d: string) => void;
+  showDateFilter?: boolean;
   onExportCsv?: () => void;
   action?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, onExportCsv, action, ...dateProps }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, showDateFilter = true, onExportCsv, action, ...dateProps }: PageHeaderProps) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -22,7 +23,7 @@ export function PageHeader({ title, subtitle, onExportCsv, action, ...dateProps 
         {subtitle && <p className="mt-0.5 text-[12.5px] text-ink-3">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <DailyDatePill {...dateProps} />
+        {showDateFilter && <DailyDatePill {...dateProps} />}
         {onExportCsv && (
           <Button variant="dark" onClick={onExportCsv}>
             <FileDown className="size-3.5" /> Ekspor CSV

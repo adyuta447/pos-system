@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   title: string;
   message: ReactNode;
   confirmLabel?: string;
+  /** Default: tempat sampah. */
+  icon?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -18,6 +20,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = "Hapus",
+  icon = <Trash2 className="size-3.5" strokeWidth={1.75} />,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -25,7 +28,7 @@ export function ConfirmDialog({
     <Modal title={title} onClose={onCancel}>
       <div className="text-[13px] leading-relaxed text-ink-2">{message}</div>
       <div className="mt-4 flex gap-2">
-        <Button type="button" variant="outline" className="flex-1" onClick={onCancel} autoFocus>
+        <Button type="button" variant="outline" className="flex-1" onClick={onCancel} data-autofocus>
           Batal
         </Button>
         <Button
@@ -37,7 +40,7 @@ export function ConfirmDialog({
             onCancel();
           }}
         >
-          <Trash2 className="size-3.5" strokeWidth={1.75} /> {confirmLabel}
+          {icon} {confirmLabel}
         </Button>
       </div>
     </Modal>
