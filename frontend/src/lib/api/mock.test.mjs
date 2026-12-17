@@ -152,3 +152,49 @@ test("bukti memakai gambar di public/mock bila ada", async () => {
   assert.equal(blob.type, "image/png");
   assert.deepEqual(asked, ["/mock/bukti-pembayaran.jpg", "/mock/bukti-pembayaran.jpeg", "/mock/bukti-pembayaran.png"]);
 });
+
+test("detail transaksi demo memuat item dan data delivery", async () => {
+  const rows = (await mockRequest("get", "/transactions", owner, { params: { limit: 5000 } })).data;
+  const online = rows.find((t) => t.order_type === "online");
+  const detail = (await mockRequest("get", `/transactions/${online.id}`, owner)).data;
+  assert.equal(detail.id, online.id);
+  assert.equal(detail.receipt_no, online.receipt_no);
+  assert.ok(detail.items.length > 0);
+  assert.equal(detail.items.reduce((s, it) => s + it.line_total, 0), detail.subtotal);
+  for (const it of detail.items) {
+    assert.equal(it.line_total, it.price * it.qty);
+    assert.ok(it.product_name);
+    assert.ok(it.hpp === null || (typeof it.hpp === "number" && it.hpp >= 0));
+  }
+  assert.equal(typeof detail.delivery_fee, "number");
+  assert.equal(typeof detail.delivery_fee_charged, "boolean");
+  assert.ok(detail.delivery_courier);
+
+  const offline = rows.find((t) => t.order_type !== "online");
+  const offlineDetail = (await mockRequest("get", `/transactions/${offline.id}`, owner)).data;
+  assert.equal(offlineDetail.delivery_fee, null);
+  assert.equal(offlineDetail.delivery_fee_charged, false);
+  assert.equal(offlineDetail.delivery_courier, null);
+});
+
+test("item detail demo mencakup HPP null dan HPP terisi secara deterministik", async () => {
+  const rows = (await mockRequest("get", "/transactions", owner, { params: { limit: 5000 } })).data;
+  const hpps = [];
+  for (const t of rows.slice(0, 60)) {
+    const detail = (await mockRequest("get", `/transactions/${t.id}`, owner)).data;
+    for (const it of detail.items) hpps.push(it.hpp);
+  }
+  assert.ok(hpps.includes(null));
+  assert.ok(hpps.some((h) => typeof h === "number" && h > 0));
+  const first = (await mockRequest("get", `/transactions/${rows[0].id}`, owner)).data;
+  const again = (await mockRequest("get", `/transactions/${rows[0].id}`, owner)).data;
+  assert.deepEqual(again, first);
+});
+
+test("detail transaksi di luar scope dan id asing mengembalikan 404", async () => {
+  const su = await admin();
+  const all = (await mockRequest("get", "/transactions", su, { params: { limit: 5000 } })).data;
+  const other = all.find((t) => t.branch_id !== "cab-kemang");
+  await assert.rejects(mockRequest("get", `/transactions/${other.id}`, DEMO_USERS.branch_admin), (e) => e.status === 404);
+  await assert.rejects(demoRequest("get", "/transactions/tidak-ada", owner), (e) => e.status === 404);
+});

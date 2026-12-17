@@ -1,4 +1,4 @@
-import type { AdminAccount, BranchItem, PosTxn, PosTxnStatus } from "../../types/pos";
+import type { AdminAccount, BranchItem, PosTxn, PosTxnDetail, PosTxnStatus } from "../../types/pos";
 import { formatDisplayDate } from "../date.ts";
 
 export type TxnDto = {
@@ -18,6 +18,26 @@ export type TxnDto = {
   change_amount: number | null;
   status: string;
   created_at: string;
+  delivery_fee?: number | null;
+  delivery_fee_charged?: boolean;
+  delivery_courier?: string | null;
+};
+
+export type TxnItemDto = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  price: number;
+  qty: number;
+  line_total: number;
+  hpp: number | null;
+};
+
+export type TxnDetailDto = TxnDto & {
+  items?: TxnItemDto[];
+  delivery_fee: number | null;
+  delivery_fee_charged: boolean;
+  delivery_courier: string | null;
 };
 
 export type BranchDto = { id: string; umkm_id: string; name: string; address: string | null; phone: string | null; is_active: boolean };
@@ -72,6 +92,23 @@ export function toPosTxn(dto: TxnDto): PosTxn {
     total: dto.total,
     createdAt: `${String(created.getHours()).padStart(2, "0")}:${String(created.getMinutes()).padStart(2, "0")}`,
     date: formatDisplayDate(new Date(y, m - 1, d)),
+  };
+}
+
+export function toPosTxnDetail(dto: TxnDetailDto): PosTxnDetail {
+  return {
+    ...toPosTxn(dto),
+    items: (dto.items ?? []).map((it) => ({
+      id: it.id,
+      productName: it.product_name,
+      qty: it.qty,
+      price: it.price,
+      lineTotal: it.line_total,
+      hpp: it.hpp ?? null,
+    })),
+    deliveryFee: dto.delivery_fee ?? null,
+    deliveryFeeCharged: dto.delivery_fee_charged ?? false,
+    deliveryCourier: dto.delivery_courier ?? null,
   };
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { toPosTxn, toBranchItem, txnStatusParam, txnMethodParam } = await import(new URL("./mappers.ts", import.meta.url));
+const { toPosTxn, toPosTxnDetail, toBranchItem, txnStatusParam, txnMethodParam } = await import(new URL("./mappers.ts", import.meta.url));
 
 const dto = {
   id: "t-1", branch_id: "b-1", branch_name: "Cabang Sudirman", cashier_id: "c-1", cashier_name: "Sari",
@@ -171,4 +171,38 @@ test("toPayment: rejected meneruskan notes", () => {
   assert.equal(p.status, "Ditolak");
   assert.equal(p.notes, "Bukti buram");
   assert.equal(p.branchName, "");
+});
+
+const detailDto = {
+  ...dto,
+  items: [
+    { id: "ti-1", product_id: "p-1", product_name: "Kopi Susu", price: 9000, qty: 2, line_total: 18000, hpp: 5000 },
+    { id: "ti-2", product_id: "p-2", product_name: "Roti Bakar", price: 7000, qty: 1, line_total: 7000, hpp: null },
+  ],
+  delivery_fee: 8000,
+  delivery_fee_charged: true,
+  delivery_courier: "GoSend",
+};
+
+test("toPosTxnDetail memetakan item dan data delivery", () => {
+  const d = toPosTxnDetail(detailDto);
+  assert.equal(d.receiptNo, "INV-20261128-0001");
+  assert.equal(d.total, 25000);
+  assert.deepEqual(d.items, [
+    { id: "ti-1", productName: "Kopi Susu", qty: 2, price: 9000, lineTotal: 18000, hpp: 5000 },
+    { id: "ti-2", productName: "Roti Bakar", qty: 1, price: 7000, lineTotal: 7000, hpp: null },
+  ]);
+  assert.equal(d.deliveryFee, 8000);
+  assert.equal(d.deliveryFeeCharged, true);
+  assert.equal(d.deliveryCourier, "GoSend");
+});
+
+test("toPosTxnDetail: delivery null dan items kosong/tidak ada", () => {
+  const d = toPosTxnDetail({ ...dto, items: [], delivery_fee: null, delivery_fee_charged: false, delivery_courier: null });
+  assert.deepEqual(d.items, []);
+  assert.equal(d.deliveryFee, null);
+  assert.equal(d.deliveryFeeCharged, false);
+  assert.equal(d.deliveryCourier, null);
+  const noItems = toPosTxnDetail({ ...dto, delivery_fee: null, delivery_fee_charged: false, delivery_courier: null });
+  assert.deepEqual(noItems.items, []);
 });

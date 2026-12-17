@@ -1,7 +1,7 @@
 // Backend tiruan untuk halaman /demo: data dibuat di browser supaya dashboard langsung tampil tanpa server.
 import type { ApiUser } from "@/lib/session";
 import { ApiError, type Envelope, type PageMeta } from "./client.ts";
-import type { BranchAdminDto, BranchDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, TxnItemDto, UmkmDto } from "./mappers";
 
 export const DEMO_TOKEN = "demo";
 export const DEMO_BLOCKED = "Fitur ini tidak tersedia di mode demo. Daftar untuk memakainya.";
@@ -130,6 +130,56 @@ function mulberry32(seed: number) {
 
 const CASHIERS: Record<string, string> = { "cab-kemang": "Siti", "cab-dago": "Rizky", "cab-tunjungan": "Dewi" };
 
+function seedOf(text: string): number {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+const COURIERS = ["GoSend", "GrabExpress", "ShopeeFood"];
+const ITEM_PRODUCTS = [
+  "Kopi Susu Gula Aren",
+  "Americano Dingin",
+  "Matcha Latte",
+  "Croissant Mentega",
+  "Roti Bakar Coklat",
+  "Paket Kopi 1 Liter",
+];
+
+/** Ongkir dan kurir hanya untuk pesanan online; transaksi offline tidak punya data ongkir. */
+function deliveryFor(id: string, orderType: string): Pick<TxnDetailDto, "delivery_fee" | "delivery_fee_charged" | "delivery_courier"> {
+  if (orderType !== "online") return { delivery_fee: null, delivery_fee_charged: false, delivery_courier: null };
+  const seed = seedOf(id);
+  return {
+    delivery_fee: [8000, 10000, 12000][seed % 3],
+    delivery_fee_charged: seed % 2 === 0,
+    delivery_courier: COURIERS[(seed >>> 3) % COURIERS.length],
+  };
+}
+
+/** Item deterministik dari subtotal: total baris selalu sama dengan subtotal dan sebagian HPP null. */
+function itemsFor(t: TxnDto): TxnItemDto[] {
+  const units = Math.max(1, Math.round(t.subtotal / 9000));
+  const seed = seedOf(t.id);
+  const count = Math.min(3, units, 1 + (seed % 3));
+  const parts = Array.from({ length: count }, () => 1);
+  for (let i = 0; units - count - i > 0; i++) parts[(seed + i) % count] += 1;
+  return parts.map((u, idx) => {
+    const lineTotal = u * 9000;
+    const qty = u % 2 === 0 ? 2 : 1;
+    const price = lineTotal / qty;
+    return {
+      id: `item-${t.id}-${idx + 1}`,
+      product_id: `prod-${((seed + idx) % ITEM_PRODUCTS.length) + 1}`,
+      product_name: ITEM_PRODUCTS[(seed + idx * 2) % ITEM_PRODUCTS.length],
+      price,
+      qty,
+      line_total: lineTotal,
+      hpp: (seed + idx) % 5 === 0 ? null : Math.round(price * 0.55),
+    };
+  });
+}
+
 let txnCache: TxnDto[] | null = null;
 
 /** Transaksi 400 hari terakhir sampai hari ini, terbaru dulu. */
@@ -148,23 +198,29 @@ function allTxns(): TxnDto[] {
         const cash = rnd() < 0.55;
         const created = new Date(date);
         created.setHours(8 + Math.floor((n / count) * 13), Math.floor(rnd() * 60));
+        const id = `trx-${b.id}-${day}-${n}`;
+        const orderType = rnd() < 0.25 ? "online" : "dine_in";
+        const delivery = deliveryFor(id, orderType);
+        const total = subtotal + tax + (delivery.delivery_fee_charged ? (delivery.delivery_fee ?? 0) : 0);
+        const received = cash ? Math.ceil(total / 50000) * 50000 : null;
         list.push({
-          id: `trx-${b.id}-${day}-${n}`,
+          id,
           branch_id: b.id,
           branch_name: b.name,
           cashier_id: `kasir-${b.id}`,
           cashier_name: CASHIERS[b.id],
           receipt_no: `INV-${iso(date).slice(2).replaceAll("-", "")}-${String(bi + 1)}${String(n + 1).padStart(3, "0")}`,
           business_date: iso(date),
-          order_type: rnd() < 0.25 ? "online" : "dine_in",
+          order_type: orderType,
           payment_method: cash ? "cash" : "qris",
           subtotal,
           tax_amount: tax,
-          total: subtotal + tax,
-          received: cash ? Math.ceil((subtotal + tax) / 50000) * 50000 : null,
-          change_amount: cash ? Math.ceil((subtotal + tax) / 50000) * 50000 - (subtotal + tax) : null,
+          total,
+          received,
+          change_amount: received === null ? null : received - total,
           status: rnd() < 0.03 ? "voided" : "completed",
           created_at: created.toISOString(),
+          ...delivery,
         });
       }
     });
@@ -258,7 +314,20 @@ export async function demoRequest<T>(method: string, url: string, user: ApiUser,
   else if ((m = path.match(/^\/branches\/([^/]+)\/licenses$/))) data = { licenses: LICENSES.filter((l) => l.branch_id === m![1]) };
   else if ((m = path.match(/^\/branches\/([^/]+)\/subscriptions$/))) data = PAYMENTS.filter((p) => p.branch_id === m![1]);
   else if (path === "/reports/summary") data = summary(user, params);
-  else if (path === "/transactions") {
+  else if ((m = path.match(/^\/transactions\/([^/]+)$/))) {
+    const id = decodeURIComponent(m[1]);
+    const own = new Set(ownBranches(user).map((b) => b.id));
+    const t = allTxns().find((x) => x.id === id && own.has(x.branch_id));
+    if (!t) throw new ApiError("Transaksi tidak ditemukan.", 404);
+    const detail: TxnDetailDto = {
+      ...t,
+      delivery_fee: t.delivery_fee ?? null,
+      delivery_fee_charged: t.delivery_fee_charged ?? false,
+      delivery_courier: t.delivery_courier ?? null,
+      items: itemsFor(t),
+    };
+    data = detail;
+  } else if (path === "/transactions") {
     const rows = scopedTxns(user, params);
     const limit = Number(params?.limit ?? 20);
     const page = Number(params?.page ?? 1);

@@ -36,6 +36,22 @@ export type PosTxn = {
   date: string;
 };
 
+export type PosTxnItem = {
+  id: string;
+  productName: string;
+  qty: number;
+  price: number;
+  lineTotal: number;
+  hpp: number | null;
+};
+
+export type PosTxnDetail = PosTxn & {
+  items: PosTxnItem[];
+  deliveryFee: number | null;
+  deliveryFeeCharged: boolean;
+  deliveryCourier: string | null;
+};
+
 export type ExpenseSource = "Tunai (Laci)" | "Non-tunai";
 
 /** Catatan kas manual: dipakai untuk pengeluaran dan pemasukan di luar kasir. */

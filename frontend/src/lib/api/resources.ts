@@ -1,5 +1,5 @@
 import { get, getBlob, send, upload, type PageMeta } from "./index";
-import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -37,6 +37,9 @@ export async function listTransactions(q: TxnQuery): Promise<{ items: TxnDto[]; 
   const res = await get<TxnDto[]>("/transactions", { page, limit, branch_id, from, to });
   return { items: res.data, meta: res.meta ?? { current_page: 1, per_page: q.limit, total: res.data.length, last_page: 1 } };
 }
+
+export const getTransaction = async (id: string) =>
+  (await get<TxnDetailDto>(`/transactions/${encodeURIComponent(id)}`)).data;
 
 export async function getSummary(q: ApiRange & { branch_id?: string }): Promise<SummaryDto> {
   return (await get<SummaryDto>("/reports/summary", q)).data;

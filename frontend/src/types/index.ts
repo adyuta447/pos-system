@@ -8,6 +8,8 @@ export type {
   ExpenseSource,
   IncomeItem,
   PosTxn,
+  PosTxnDetail,
+  PosTxnItem,
   PosTxnStatus,
   ProductItem,
 } from "./pos";
