@@ -1,0 +1,130 @@
+/* Konsep "Struk" (DESIGN.md): kertas thermal, cap LUNAS, printer, barcode. Dipakai di landing, footer, dan 404. */
+@layer components {
+  /* Kertas thermal: sedikit gading, tinta abu tua (bukan hitam pekat), tepi bergerigi bekas pisau sobek printer. */
+  .lp-paper {
+    background: linear-gradient(90deg, #f7f6f1, #fdfcf8 12%, #fdfcf8 88%, #f7f6f1);
+    --tooth: 0.9em;
+    mask:
+      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
+  }
+  .lp-shadow {
+    filter: drop-shadow(0 18px 28px rgba(12, 58, 39, 0.14)) drop-shadow(0 1px 2px rgba(17, 17, 16, 0.08));
+  }
+  .lp-struk {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1em;
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: #2e2d2a;
+    /* Titik-titik printer thermal sedikit melebar. */
+    text-shadow: 0 0 0.4px rgba(46, 45, 42, 0.6);
+  }
+  /* Badan printer kasir: celah kertas di atas, lampu status kecil. */
+  .lp-printer {
+    position: relative;
+    height: 3.4em;
+    border-radius: 0.9em;
+    background: linear-gradient(#3a3a38, #1b1b1a);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 26px rgba(17, 17, 16, 0.22);
+  }
+  .lp-printer::before {
+    content: "";
+    position: absolute;
+    left: 1.2em;
+    right: 1.2em;
+    top: 0.55em;
+    height: 0.35em;
+    border-radius: 99px;
+    background: #0b0b0a;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .lp-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--presence);
+    box-shadow: 0 0 6px var(--presence);
+  }
+  /* Jendela kertas hanya memotong sisi bawah (celah printer): kertas keluar ke atas seperti printer thermal. */
+  .lp-feed {
+    clip-path: inset(-200vh -100vw 0 -100vw);
+  }
+  [data-struk-feed],
+  [data-struk-hang],
+  [data-struk] {
+    will-change: transform;
+  }
+  /* Sorotan baris INV-261127-0018 di hero-dashboard.webp. */
+  .lp-hit {
+    position: absolute;
+    left: 18.2%;
+    width: 80.2%;
+    top: 90.2%;
+    height: 4.3%;
+    border: 2px solid var(--success-ink);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--success) 10%, transparent);
+  }
+  .lp-barcode {
+    height: 56px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 2px,
+      transparent 2px 4px,
+      var(--ink) 4px 5px,
+      transparent 5px 8px,
+      var(--ink) 8px 11px,
+      transparent 11px 12px,
+      var(--ink) 12px 13px,
+      transparent 13px 17px
+    );
+  }
+}
+
+/* Struk hero tersembunyi sebelum JS mengambil alih, supaya tidak berkedip dari keadaan tercetak penuh. */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion [data-struk-feed] {
+    visibility: hidden;
+  }
+}
+
+/* Teks yang dianimasikan GSAP (intro hero, SplitText) disembunyikan sebelum JS, supaya tidak berkedip. */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion [data-intro],
+  html.motion [data-split] {
+    visibility: hidden;
+  }
+}
+
+/* Masker SplitText memotong di batas kotak baris; beri ruang supaya ekor huruf (p, g, y) tidak terpotong. */
+.split-word,
+.split-line {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+/* Navbar: teks tautan bergulir naik satu baris saat hover (salinan dari ::after, tidak dibaca pembaca layar). */
+.nav-roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.5em;
+  line-height: 1.5em;
+  vertical-align: top;
+}
+.nav-roll > span {
+  display: block;
+  transition: translate 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nav-roll > span::after {
+  content: attr(data-label) / "";
+  position: absolute;
+  left: 0;
+  top: 100%;
+}
+a:hover .nav-roll > span,
+a:focus-visible .nav-roll > span {
+  translate: 0 -100%;
+}
