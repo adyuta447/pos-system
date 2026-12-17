@@ -44,7 +44,7 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
 
   const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId, umkmId });
-  const cash = useCashStore();
+  const cash = useCashStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const productStore = useProductStore();
   const adminStore = useAdminStore({ user });
 

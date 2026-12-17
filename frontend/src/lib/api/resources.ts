@@ -39,6 +39,8 @@ export async function listTransactions(q: TxnQuery): Promise<{ items: TxnDto[]; 
   return { items: res.data, meta: res.meta ?? { current_page: 1, per_page: q.limit, total: res.data.length, last_page: 1 } };
 }
 
+export const getTransaction = async (id: string) => (await get<TxnDetailDto>(`/transactions/${id}`)).data;
+
 export async function listExpenses(q: ExpenseQuery): Promise<{ items: ExpenseDto[]; meta: PageMeta }> {
   const { page, limit, branch_id, umkm_id, from, to } = q;
   const res = await get<ExpenseDto[]>("/expenses", { page, limit, branch_id, umkm_id, from, to });
