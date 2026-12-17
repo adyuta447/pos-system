@@ -661,6 +661,12 @@ Stok adalah hasil sync dari tablet (nilai terakhir yang dikirim tablet); web han
 
 ---
 
+### `GET /api/v1/expenses` (Read-Only)
+- **Auth:** Bearer token `owner` atau `branch_admin` (`branch_admin` otomatis terkunci ke `branch_id` miliknya).
+- **Query params (opsional):** `umkm_id`, `branch_id`, `from`, `to` (`YYYY-MM-DD`), `category`, `cost_type` (`variable`|`fixed`), `payment_source` (`cash`|`non_cash`), `page` (default `1`), `limit` (default `50`, max `200`).
+- **200 OK (`Paginated`):** daftar pengeluaran hasil sync tablet (`deleted_at IS NULL`, urut `business_date DESC, created_at DESC`), tiap item memuat:
+  `id`, `umkm_id`, `branch_id`, `branch_name`, `business_date`, `category`, `item`, `note`, `qty`, `amount`, `payment_source`, `cost_type`, `is_pln_bill`, `created_at`, `updated_at`.
+
 ## 9. Tablet Sync (`/api/v1/sync`)
 
 Tablet mengirim datanya ke server; server menyimpan per cabang dan menghitung BEP serta laporan keuangan dari data itu.
@@ -697,7 +703,7 @@ Tablet mengirim datanya ke server; server menyimpan per cabang dan menghitung BE
     ],
     "expenses": [
       { "id": "<uuid>", "business_date": "2026-12-11", "category": "Sewa", "item": null, "note": null,
-        "amount": 2500000, "payment_source": "cash", "cost_type": "fixed", "is_pln_bill": false,
+        "qty": 1, "amount": 2500000, "payment_source": "cash", "cost_type": "fixed", "is_pln_bill": false,
         "created_at": "2026-12-11T10:00:00Z", "updated_at": "2026-12-11T10:00:00Z", "deleted_at": null }
     ]
   }

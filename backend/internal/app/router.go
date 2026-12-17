@@ -16,6 +16,7 @@ import (
 	"pos-system/backend/internal/modules/attendance"
 	"pos-system/backend/internal/modules/auth"
 	"pos-system/backend/internal/modules/catalog"
+	"pos-system/backend/internal/modules/expenses"
 	"pos-system/backend/internal/modules/licensing"
 	"pos-system/backend/internal/modules/pos"
 	"pos-system/backend/internal/modules/reporting"
@@ -82,6 +83,7 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 		pos.NewModule(pos.NewPGStore(pool), lookup, cfg.JWTSecret),
 		attendance.NewModule(attendance.NewPGStore(pool), lookup, cfg.JWTSecret),
 		reporting.NewModule(reporting.NewPGStore(pool), lookup, cfg.JWTSecret),
+		expenses.NewModule(expenses.NewPGStore(pool), lookup, cfg.JWTSecret),
 		tabletsync.NewModule(tabletsync.NewPGStore(pool), cfg.JWTSecret),
 	}
 

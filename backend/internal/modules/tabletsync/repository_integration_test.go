@@ -441,6 +441,33 @@ func TestApplyExpenseOlderUpdateIgnored(t *testing.T) {
 	}
 }
 
+func TestExpenseQty_DefaultAndUpdate(t *testing.T) {
+	s, db, f := setup(t)
+	sc := scope(f, f.BranchA)
+	e := expense(newID(), t1)
+	e.Qty = nil
+	apply(t, s, sc, Batch{DeviceID: "d", Expenses: []Expense{e}})
+
+	var qty int64
+	if err := db.QueryRow(`SELECT qty FROM expenses WHERE id = $1`, e.ID).Scan(&qty); err != nil {
+		t.Fatal(err)
+	}
+	if qty != 1 {
+		t.Fatalf("default qty = %d, want 1", qty)
+	}
+
+	q := int64(4)
+	e.Qty = &q
+	e.UpdatedAt = t2
+	apply(t, s, sc, Batch{DeviceID: "d", Expenses: []Expense{e}})
+	if err := db.QueryRow(`SELECT qty FROM expenses WHERE id = $1`, e.ID).Scan(&qty); err != nil {
+		t.Fatal(err)
+	}
+	if qty != 4 {
+		t.Fatalf("updated qty = %d, want 4", qty)
+	}
+}
+
 func TestApplyProductsFullList(t *testing.T) {
 	s, db, f := setup(t)
 	sc := scope(f, f.BranchA)
