@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartTooltip } from "@/components/atoms/ChartTooltip";
-import type { LinePoint } from "@/data/mock";
+import type { LinePoint } from "@/types";
 import { LINE_CHART, useSalesLineChart } from "@/hooks/useSalesLineChart";
 import { LineChartGrid } from "./LineChartGrid";
 

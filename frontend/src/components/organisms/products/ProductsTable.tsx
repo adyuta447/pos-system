@@ -3,11 +3,14 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { StackedText } from "@/components/atoms/StackedText";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
-import { formatRupiah, umkmOfBranch, type ProductItem } from "@/data/mock";
+import type { BranchItem, ProductItem } from "@/types";
 import { stockStatus } from "@/hooks/useProductsView";
+import { umkmOfBranch } from "@/lib/branch";
+import { formatRupiah } from "@/lib/currency";
 
 interface ProductsTableProps {
   products: ProductItem[];
+  branches: BranchItem[];
   onEditStock: (product: ProductItem) => void;
 }
 
@@ -20,7 +23,7 @@ const COLUMNS = [
   { label: "KONDISI", align: "right" as const },
 ];
 
-export function ProductsTable({ products, onEditStock }: ProductsTableProps) {
+export function ProductsTable({ products, branches, onEditStock }: ProductsTableProps) {
   return (
     <DataTable columns={COLUMNS} minWidth="min-w-[760px]">
       {products.map((p) => (
@@ -28,7 +31,7 @@ export function ProductsTable({ products, onEditStock }: ProductsTableProps) {
           <td className="px-4 font-medium text-ink">{p.name}</td>
           <td className="px-4 text-ink-2">{p.category}</td>
           <td className="px-4">
-            <StackedText primary={umkmOfBranch(p.branchId)} secondary={p.branchName} />
+            <StackedText primary={umkmOfBranch(p.branchId, branches)} secondary={p.branchName} />
           </td>
           <td className="px-4 text-right font-mono text-ink">{formatRupiah(p.price)}</td>
           <td className="px-4">

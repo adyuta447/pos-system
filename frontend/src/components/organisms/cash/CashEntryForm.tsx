@@ -11,7 +11,7 @@ import { Select } from "@/components/molecules/Select";
 import { SOURCE_OPTIONS } from "@/config/cash";
 import type { CashKind } from "@/config/cash";
 import type { UserRole } from "@/config/nav";
-import type { BranchItem, CashEntry } from "@/data/mock";
+import type { BranchItem, CashEntry } from "@/types";
 import { useCashEntryForm } from "@/hooks/useCashEntryForm";
 
 interface CashEntryFormProps {

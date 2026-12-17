@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HeaderPeriod } from "@/components/molecules/DailyDatePill";
 import { hasDateFilter, pageTitle, type PageId } from "@/config/nav";
-import type { AuditLogItem } from "@/data/mock";
+import type { AuditLogItem } from "@/types";
 import { periodRange } from "@/lib/api/period";
 import { reportFromSummary } from "@/lib/api/mappers";
 import { downloadCsv } from "@/lib/csv";

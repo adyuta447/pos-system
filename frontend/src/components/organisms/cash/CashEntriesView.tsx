@@ -4,7 +4,8 @@ import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { KpiCard } from "@/components/molecules/KpiCard";
 import type { CashKind } from "@/config/cash";
 import type { UserRole } from "@/config/nav";
-import { formatRupiah, type BranchItem, type CashEntry } from "@/data/mock";
+import type { BranchItem, CashEntry } from "@/types";
+import { formatRupiah } from "@/lib/currency";
 import { useCashEntriesView } from "@/hooks/useCashEntriesView";
 import { CashEntriesTable } from "./CashEntriesTable";
 import { CashEntryFilters } from "./CashEntryFilters";
@@ -55,7 +56,7 @@ export function CashEntriesView({ kind, entries, branches, role, onAdd, onDelete
         <CashEntryForm kind={kind} branches={branches} role={role} onAdd={onAdd} />
         <div className="grid min-w-0 content-start gap-3">
           <CashEntryFilters view={view} />
-          <CashEntriesTable view={view} />
+          <CashEntriesTable view={view} branches={branches} />
         </div>
       </div>
 

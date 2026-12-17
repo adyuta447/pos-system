@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { navFor, type PageId, type UserRole } from "@/config/nav";
-import type { PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
 
 interface UseCommandPaletteProps {
   role: UserRole;

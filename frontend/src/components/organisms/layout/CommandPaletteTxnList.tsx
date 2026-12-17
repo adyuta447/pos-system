@@ -1,5 +1,6 @@
 import { StatusBadge } from "@/components/atoms/StatusBadge";
-import { formatRupiah, type PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
+import { formatRupiah } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 
 interface CommandPaletteTxnListProps {

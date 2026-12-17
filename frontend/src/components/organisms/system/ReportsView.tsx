@@ -1,5 +1,5 @@
 import { KpiCard } from "@/components/molecules/KpiCard";
-import { formatRupiahOrDash } from "@/data/mock";
+import { formatRupiahOrDash } from "@/lib/currency";
 import type { ReportData } from "@/lib/api/mappers";
 import { ReportsBranchTable } from "./ReportsBranchTable";
 

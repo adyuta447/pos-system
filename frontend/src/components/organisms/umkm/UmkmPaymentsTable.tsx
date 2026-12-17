@@ -1,7 +1,7 @@
 import { Button } from "@/components/atoms/Button";
 import { DemoLock } from "@/components/atoms/DemoLock";
 import { DataTable } from "@/components/molecules/DataTable";
-import { formatRupiah } from "@/data/mock";
+import { formatRupiah } from "@/lib/currency";
 import type { Payment } from "@/lib/api/mappers";
 
 const COLUMNS = [

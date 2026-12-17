@@ -3,7 +3,8 @@
 import { Button } from "@/components/atoms/Button";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { Modal } from "@/components/molecules/Modal";
-import { formatRupiah, type PosTxn, type PosTxnStatus } from "@/data/mock";
+import type { PosTxn, PosTxnStatus } from "@/types";
+import { formatRupiah } from "@/lib/currency";
 
 interface TransactionDetailDialogProps {
   txn: PosTxn;

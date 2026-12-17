@@ -1,7 +1,8 @@
 import { Ellipsis } from "lucide-react";
 import { IconButton } from "@/components/atoms/IconButton";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
-import { formatRupiah, type PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
+import { formatRupiah } from "@/lib/currency";
 
 /** Grid kolom yang sama untuk header dan baris tabel transaksi. */
 export const TXN_GRID =

@@ -5,7 +5,7 @@ import { Button } from "@/components/atoms/Button";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { Panel } from "@/components/molecules/Panel";
 import type { UserRole } from "@/config/nav";
-import type { AdminAccount, BranchItem } from "@/data/mock";
+import type { AdminAccount, BranchItem } from "@/types";
 import type { useAdminForm } from "@/hooks/useAdminForm";
 import { useAdminsView } from "@/hooks/useAdminsView";
 import { useDemoGuard } from "@/hooks/useDemoGuard";

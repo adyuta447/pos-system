@@ -1,7 +1,7 @@
 "use client";
 
 import type { UserRole } from "@/config/nav";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useWorkspaceSwitcher } from "@/hooks/useWorkspaceSwitcher";
 import { BranchPicker } from "./BranchPicker";
 

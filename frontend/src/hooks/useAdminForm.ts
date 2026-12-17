@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { UserRole } from "@/config/nav";
-import type { AdminAccount, BranchItem } from "@/data/mock";
+import type { AdminAccount, BranchItem } from "@/types";
 
 interface AdminSavePayload {
   id?: string;

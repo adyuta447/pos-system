@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { PosTxnStatus } from "@/data/mock";
+import type { PosTxnStatus } from "@/types";
 import { useApi } from "@/hooks/useApi";
 import { toPosTxn } from "@/lib/api/mappers";
 import type { ApiRange } from "@/lib/api/period";

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { CASH_COPY, type CashKind } from "@/config/cash";
-import type { BranchItem, CashEntry, ExpenseSource } from "@/data/mock";
+import type { BranchItem, CashEntry, ExpenseSource } from "@/types";
 
 interface UseCashEntryFormProps {
   kind: CashKind;

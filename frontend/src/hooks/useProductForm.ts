@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import type { BranchItem, ProductItem } from "@/data/mock";
+import type { BranchItem, ProductItem } from "@/types";
 
 const PRODUCT_CATEGORIES = ["Minuman", "Makanan", "Kemasan", "Lainnya"];
 

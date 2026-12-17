@@ -7,7 +7,7 @@ import { PaymentFormDialog } from "@/components/organisms/system/PaymentFormDial
 import { PaymentHistoryDialog } from "@/components/organisms/system/PaymentHistoryDialog";
 import { UmkmFormDialog, type UmkmFormValues } from "@/components/organisms/system/UmkmFormDialog";
 import { UmkmListPanel } from "@/components/organisms/system/UmkmListPanel";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { createBranch, createUmkm } from "@/lib/api/resources";

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { SalesCategory, SalesRange } from "@/data/mock";
+import type { SalesCategory, SalesRange } from "@/types";
 import { useApi } from "@/hooks/useApi";
 import { getSummary } from "@/lib/api/resources";
 import { toLinePoints, trendQuery } from "@/lib/api/trend";

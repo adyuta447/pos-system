@@ -6,7 +6,7 @@ import { FormField } from "@/components/molecules/FormField";
 import { Modal } from "@/components/molecules/Modal";
 import { Select } from "@/components/molecules/Select";
 import type { UserRole } from "@/config/nav";
-import type { AdminAccount, BranchItem } from "@/data/mock";
+import type { AdminAccount, BranchItem } from "@/types";
 import { MIN_PASSWORD_LENGTH, useAdminForm } from "@/hooks/useAdminForm";
 
 interface AdminFormDialogProps {

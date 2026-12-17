@@ -1,5 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
-import { formatRupiah, type LinePoint } from "@/data/mock";
+import type { LinePoint } from "@/types";
+import { formatRupiah } from "@/lib/currency";
 
 /** Ukuran viewBox dan batas area plot grafik garis. */
 export const LINE_CHART = { width: 720, height: 240, left: 58, right: 704, top: 14, bottom: 210 } as const;

@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import type { ChartTooltip } from "@/components/atoms/ChartTooltip";
-import { formatRupiah } from "@/data/mock";
+import { formatRupiah } from "@/lib/currency";
 
 /** Ukuran viewBox dan batas area plot grafik batang. */
 export const BREAKDOWN_CHART = { width: 260, height: 176, left: 10, right: 254, top: 6, bottom: 172, lines: 8 } as const;

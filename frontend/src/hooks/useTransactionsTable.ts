@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
 import type { TxnPaging } from "@/components/organisms/transactions/TransactionsTable";
 
 export type TxnSortKey = "receiptNo" | "branchName" | "status" | "method" | "orderType" | "total";

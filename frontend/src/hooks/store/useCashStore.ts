@@ -1,4 +1,4 @@
-import type { CashEntry } from "@/data/mock";
+import type { CashEntry } from "@/types";
 import { notifyUnavailable } from "@/lib/api/resources";
 
 type NewCashEntry = Omit<CashEntry, "id" | "date">;

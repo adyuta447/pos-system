@@ -1,5 +1,5 @@
 import type { UserRole } from "@/config/nav";
-import type { AdminAccount } from "@/data/mock";
+import type { AdminAccount } from "@/types";
 import { useApi } from "@/hooks/useApi";
 import { toBranchAdminAccount, toOwnerAccount } from "@/lib/api/mappers";
 import { createBranchAdmin, createOwner, listBranchAdmins, listOwners, notifyUnavailable } from "@/lib/api/resources";

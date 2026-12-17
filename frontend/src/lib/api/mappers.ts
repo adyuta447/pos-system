@@ -1,4 +1,4 @@
-import type { AdminAccount, BranchItem, PosTxn, PosTxnStatus } from "../../data/mock";
+import type { AdminAccount, BranchItem, PosTxn, PosTxnStatus } from "../../types/pos";
 import { formatDisplayDate } from "../date.ts";
 
 export type TxnDto = {

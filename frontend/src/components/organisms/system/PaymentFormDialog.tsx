@@ -6,7 +6,7 @@ import { DialogActions } from "@/components/molecules/DialogActions";
 import { FormField } from "@/components/molecules/FormField";
 import { Modal } from "@/components/molecules/Modal";
 import { Select } from "@/components/molecules/Select";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { submitPayment } from "@/lib/api/resources";
 
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;

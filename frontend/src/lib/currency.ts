@@ -5,3 +5,14 @@ export function formatRupiahShort(amount: number): string {
   if (amount >= 1000) return `Rp${format(amount / 1000)}rb`;
   return `Rp${amount}`;
 }
+
+export function formatRupiah(amount: number): string {
+  const abs = Math.abs(Math.round(amount));
+  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return amount < 0 ? `-Rp${formatted}` : `Rp${formatted}`;
+}
+
+/** Angka yang belum punya sumber data dari API ditampilkan "—". */
+export function formatRupiahOrDash(amount: number | null): string {
+  return amount === null ? "—" : formatRupiah(amount);
+}

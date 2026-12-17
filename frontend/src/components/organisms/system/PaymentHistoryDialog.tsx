@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import { LoadState } from "@/components/molecules/LoadState";
 import { Modal } from "@/components/molecules/Modal";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useApi } from "@/hooks/useApi";
 import { toPayment, type Payment } from "@/lib/api/mappers";
 import { listBranchPayments } from "@/lib/api/resources";

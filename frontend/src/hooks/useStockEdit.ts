@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { ProductItem } from "@/data/mock";
+import type { ProductItem } from "@/types";
 
 interface UseStockEditProps {
   product: ProductItem;

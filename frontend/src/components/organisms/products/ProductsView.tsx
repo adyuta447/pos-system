@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Panel } from "@/components/molecules/Panel";
 import type { UserRole } from "@/config/nav";
-import type { BranchItem, ProductItem } from "@/data/mock";
+import type { BranchItem, ProductItem } from "@/types";
 import { useProductForm } from "@/hooks/useProductForm";
 import { useProductsView } from "@/hooks/useProductsView";
 import { ProductFormDialog } from "./ProductFormDialog";
@@ -34,7 +34,7 @@ export function ProductsView({ products, branches, role, onAdjustStock, onAddPro
         }
         bodyClassName="overflow-hidden"
       >
-        <ProductsTable products={products} onEditStock={view.setStockTarget} />
+        <ProductsTable products={products} branches={branches} onEditStock={view.setStockTarget} />
       </Panel>
 
       {view.modal.isOpen && <ProductFormDialog form={form} role={role} onClose={view.modal.close} />}

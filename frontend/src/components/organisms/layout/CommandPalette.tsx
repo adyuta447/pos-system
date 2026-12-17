@@ -2,7 +2,7 @@
 
 import { Search, X } from "lucide-react";
 import type { PageId, UserRole } from "@/config/nav";
-import type { PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
 import { useCommandPalette } from "@/hooks/useCommandPalette";
 import { CommandPaletteFooter } from "./CommandPaletteFooter";
 import { CommandPaletteNavList } from "./CommandPaletteNavList";
