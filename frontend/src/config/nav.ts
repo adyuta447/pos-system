@@ -72,7 +72,6 @@ export const NAV: NavGroup[] = [
         label: "Pengeluaran",
         icon: Wallet,
         roles: ["owner", "branch_admin"],
-        mockOnly: true,
       },
       {
         id: "reports",
