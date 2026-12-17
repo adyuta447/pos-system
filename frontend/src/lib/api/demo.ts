@@ -1,7 +1,7 @@
 // Backend tiruan untuk halaman /demo: data dibuat di browser supaya dashboard langsung tampil tanpa server.
 import type { ApiUser } from "@/lib/session";
 import { ApiError, type Envelope, type PageMeta } from "./client.ts";
-import type { BranchAdminDto, BranchDto, ExpenseDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, TxnItemDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, ExpenseDto, FinanceDto, LicenseDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, TxnItemDto, UmkmDto } from "./mappers";
 
 export const DEMO_TOKEN = "demo";
 export const DEMO_BLOCKED = "Fitur ini tidak tersedia di mode demo. Daftar untuk memakainya.";
@@ -314,6 +314,41 @@ export async function demoRequest<T>(method: string, url: string, user: ApiUser,
   else if ((m = path.match(/^\/branches\/([^/]+)\/licenses$/))) data = { licenses: LICENSES.filter((l) => l.branch_id === m![1]) };
   else if ((m = path.match(/^\/branches\/([^/]+)\/subscriptions$/))) data = PAYMENTS.filter((p) => p.branch_id === m![1]);
   else if (path === "/reports/summary") data = summary(user, params);
+  else if (path === "/reports/finance") {
+    const s = summary(user, params);
+    const branches = s.branches.map((b) => {
+      const hpp = Math.round(b.revenue * 0.45);
+      const fixedCost = 50000;
+      const cashOut = Math.round(b.revenue * 0.25) + fixedCost;
+      return {
+        branch_id: b.branch_id,
+        branch_name: b.branch_name,
+        sales: b.revenue,
+        tax_amount: 0,
+        hpp,
+        sales_without_hpp: 0,
+        fixed_cost: fixedCost,
+        profit: b.revenue - hpp - fixedCost,
+        cash_out: cashOut,
+        cash_flow: b.revenue - cashOut,
+      };
+    });
+    const total = branches.reduce(
+      (acc, b) => ({
+        sales: acc.sales + b.sales,
+        tax_amount: acc.tax_amount + b.tax_amount,
+        hpp: acc.hpp + b.hpp,
+        sales_without_hpp: acc.sales_without_hpp + b.sales_without_hpp,
+        fixed_cost: acc.fixed_cost + b.fixed_cost,
+        profit: acc.profit + b.profit,
+        cash_out: acc.cash_out + b.cash_out,
+        cash_flow: acc.cash_flow + b.cash_flow,
+      }),
+      { sales: 0, tax_amount: 0, hpp: 0, sales_without_hpp: 0, fixed_cost: 0, profit: 0, cash_out: 0, cash_flow: 0 },
+    );
+    const finance: FinanceDto = { from: s.from, to: s.to, period: s.period, branches, total };
+    data = finance;
+  }
   else if ((m = path.match(/^\/transactions\/([^/]+)$/))) {
     const id = decodeURIComponent(m[1]);
     const own = new Set(ownBranches(user).map((b) => b.id));

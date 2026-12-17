@@ -11,6 +11,7 @@ import { branchIdsInScope, inScope, readStoredScope, scopeLabel, storeScope, UMK
 import { useAdminStore } from "./store/useAdminStore";
 import { useBranchStore } from "./store/useBranchStore";
 import { useCashStore } from "./store/useCashStore";
+import { useFinanceStore } from "./store/useFinanceStore";
 import { useProductStore } from "./store/useProductStore";
 import { useSummaryStore } from "./store/useSummaryStore";
 import { useTxnStore } from "./store/useTxnStore";
@@ -44,6 +45,7 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
 
   const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId, umkmId });
+  const financeStore = useFinanceStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const cash = useCashStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const productStore = useProductStore();
   const adminStore = useAdminStore({ user });
@@ -62,7 +64,7 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
 
   const scopeIds = branchIdsInScope(branchStore.branches, scope);
   const visibleBranches = branchStore.branches.filter((b) => inScope(scopeIds, b.id));
-  const report = reportFromSummary(summaryStore.summary, visibleBranches);
+  const report = reportFromSummary(summaryStore.summary, visibleBranches, financeStore.finance);
 
   const view = {
     filteredTxns: txnStore.txns,
@@ -100,7 +102,7 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
   return {
     role, user, selectedBranchId, setSelectedBranchId,
     period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, showDateFilter, exportCsv,
-    view, txnPaging, branchId, umkmId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
+    view, txnPaging, branchId, umkmId, logs: NO_LOGS, branchStore, txnStore, summaryStore, financeStore, cash, productStore, adminStore,
   };
 }
 

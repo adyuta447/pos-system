@@ -54,6 +54,25 @@ export type SummaryDto = {
   series: { date: string; revenue: number; transactions: number }[];
 };
 
+export type FinanceFiguresDto = {
+  sales: number;
+  tax_amount: number;
+  hpp: number;
+  sales_without_hpp: number;
+  fixed_cost: number;
+  profit: number;
+  cash_out: number;
+  cash_flow: number;
+};
+
+export type FinanceDto = {
+  from: string;
+  to: string;
+  period: "daily" | "monthly";
+  branches: (FinanceFiguresDto & { branch_id: string; branch_name: string })[];
+  total: FinanceFiguresDto;
+};
+
 export type SettingsDto = {
   branch_id: string;
   setup_done: boolean;
@@ -165,25 +184,28 @@ export function withLicense(branch: BranchItem, licenses: LicenseDto[]): BranchI
   };
 }
 
-/** Angka Laporan Keuangan. Pengeluaran belum punya API, jadi bernilai null ("Belum ada data"). */
-export function reportFromSummary(summary: SummaryDto | null, branches: BranchItem[]) {
+/** Angka Laporan Keuangan dari GET /reports/summary dan GET /reports/finance. */
+export function reportFromSummary(summary: SummaryDto | null, branches: BranchItem[], finance?: FinanceDto | null) {
   const method = (m: string) => summary?.payment_methods.find((p) => p.payment_method === m)?.revenue ?? 0;
   return {
     validTxnCount: summary?.totals.transactions ?? null,
     pemasukan: summary?.totals.revenue ?? null,
-    pengeluaran: null as number | null,
-    selisihBersih: null as number | null,
+    pengeluaran: finance ? finance.total.cash_out : null,
+    selisihBersih: finance ? finance.total.profit : null,
     tunaiMasuk: summary ? method("cash") : null,
     qrisMasuk: summary ? method("qris") : null,
-    branchRows: (summary?.branches ?? []).map((row) => ({
-      branch: branches.find((b) => b.id === row.branch_id) ?? {
-        id: row.branch_id, name: row.branch_name, umkmName: "", city: "", adminName: "",
-        status: "Aktif" as const, licenseKey: "", validUntil: "", monthlyFee: 0,
-      },
-      income: row.revenue,
-      expense: null as number | null,
-      net: null as number | null,
-    })),
+    branchRows: (summary?.branches ?? []).map((row) => {
+      const fin = finance?.branches.find((b) => b.branch_id === row.branch_id);
+      return {
+        branch: branches.find((b) => b.id === row.branch_id) ?? {
+          id: row.branch_id, name: row.branch_name, umkmName: "", city: "", adminName: "",
+          status: "Aktif" as const, licenseKey: "", validUntil: "", monthlyFee: 0,
+        },
+        income: row.revenue,
+        expense: fin ? fin.cash_out : null,
+        net: fin ? fin.profit : null,
+      };
+    }),
   };
 }
 

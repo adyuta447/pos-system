@@ -245,3 +245,23 @@ test("toCashEntry: non_cash serta variasi item/qty/note null", () => {
   assert.equal(toCashEntry({ ...expenseDto, item: null, qty: 1, note: "Token listrik" }).note, "Token listrik");
   assert.equal(toCashEntry({ ...expenseDto, item: null, qty: 1, note: null }).note, "—");
 });
+
+test("reportFromSummary: mengisi pengeluaran dan laba bersih saat finance tersedia", () => {
+  const summary = {
+    from: "2026-12-17", to: "2026-12-17", period: "daily",
+    totals: { revenue: 500000, transactions: 10, tax_amount: 0 },
+    payment_methods: [{ payment_method: "cash", revenue: 300000, transactions: 6 }, { payment_method: "qris", revenue: 200000, transactions: 4 }],
+    branches: [{ branch_id: "b-1", branch_name: "Sudirman", revenue: 500000, transactions: 10 }],
+    series: [],
+  };
+  const finance = {
+    from: "2026-12-17", to: "2026-12-17", period: "daily",
+    branches: [{ branch_id: "b-1", branch_name: "Sudirman", sales: 500000, tax_amount: 0, hpp: 200000, sales_without_hpp: 0, fixed_cost: 50000, profit: 250000, cash_out: 120000, cash_flow: 380000 }],
+    total: { sales: 500000, tax_amount: 0, hpp: 200000, sales_without_hpp: 0, fixed_cost: 50000, profit: 250000, cash_out: 120000, cash_flow: 380000 },
+  };
+  const r = reportFromSummary(summary, [branch], finance);
+  assert.equal(r.pengeluaran, 120000);
+  assert.equal(r.selisihBersih, 250000);
+  assert.equal(r.branchRows[0].expense, 120000);
+  assert.equal(r.branchRows[0].net, 250000);
+});

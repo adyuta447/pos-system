@@ -1,5 +1,5 @@
 import { get, getBlob, send, upload, type PageMeta } from "./index";
-import type { BranchAdminDto, BranchDto, ExpenseDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, ExpenseDto, FinanceDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -49,6 +49,10 @@ export async function listExpenses(q: ExpenseQuery): Promise<{ items: ExpenseDto
 
 export async function getSummary(q: ApiRange & { branch_id?: string; umkm_id?: string }): Promise<SummaryDto> {
   return (await get<SummaryDto>("/reports/summary", q)).data;
+}
+
+export async function getFinance(q: ApiRange & { branch_id?: string; umkm_id?: string }): Promise<FinanceDto> {
+  return (await get<FinanceDto>("/reports/finance", q)).data;
 }
 
 export async function submitPayment(branchId: string, p: { method: "transfer" | "qris"; proof: File; notes?: string }) {
