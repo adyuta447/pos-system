@@ -1073,6 +1073,34 @@
       ]
     },
     {
+      "name": "Expenses (Owner / Branch Admin)",
+      "item": [
+        {
+          "name": "List Expenses",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/expenses?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "expenses"],
+              "query": [
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true },
+                { "key": "from", "value": "2026-12-01", "disabled": true },
+                { "key": "to", "value": "2026-12-31", "disabled": true },
+                { "key": "category", "value": "Bahan", "disabled": true },
+                { "key": "cost_type", "value": "variable", "disabled": true },
+                { "key": "payment_source", "value": "cash", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            },
+            "description": "Read-only list of tablet-synced expenses. Owner may filter by umkm_id and branch_id; branch_admin is pinned to their own branch."
+          }
+        }
+      ]
+    },
+    {
       "name": "Attendances (Owner)",
       "item": [
         {
