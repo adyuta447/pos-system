@@ -206,3 +206,42 @@ test("toPosTxnDetail: delivery null dan items kosong/tidak ada", () => {
   const noItems = toPosTxnDetail({ ...dto, delivery_fee: null, delivery_fee_charged: false, delivery_courier: null });
   assert.deepEqual(noItems.items, []);
 });
+
+const { toCashEntry } = await import(new URL("./mappers.ts", import.meta.url));
+
+const expenseDto = {
+  id: "exp-1",
+  umkm_id: "m-1",
+  branch_id: "b-1",
+  branch_name: "Cabang Sudirman",
+  business_date: "2026-12-17",
+  category: "Bahan baku",
+  item: "Biji Kopi",
+  note: "Arabika",
+  qty: 2,
+  amount: 150000,
+  payment_source: "cash",
+  cost_type: "variable",
+  is_pln_bill: false,
+  created_at: "2026-12-17T08:00:00Z",
+  updated_at: "2026-12-17T08:00:00Z",
+};
+
+test("toCashEntry: memetakan expense cash dengan item, qty > 1, dan note", () => {
+  const e = toCashEntry(expenseDto);
+  assert.equal(e.id, "exp-1");
+  assert.equal(e.branchId, "b-1");
+  assert.equal(e.branchName, "Cabang Sudirman");
+  assert.equal(e.category, "Bahan baku");
+  assert.equal(e.note, "Biji Kopi (2x) — Arabika");
+  assert.equal(e.source, "Tunai (Laci)");
+  assert.equal(e.amount, 150000);
+  assert.equal(e.date, "17 Des 2026");
+});
+
+test("toCashEntry: non_cash serta variasi item/qty/note null", () => {
+  assert.equal(toCashEntry({ ...expenseDto, payment_source: "non_cash" }).source, "Non-tunai");
+  assert.equal(toCashEntry({ ...expenseDto, item: "Gula", qty: 1, note: null }).note, "Gula");
+  assert.equal(toCashEntry({ ...expenseDto, item: null, qty: 1, note: "Token listrik" }).note, "Token listrik");
+  assert.equal(toCashEntry({ ...expenseDto, item: null, qty: 1, note: null }).note, "—");
+});

@@ -1,5 +1,5 @@
 import { get, getBlob, send, upload, type PageMeta } from "./index";
-import type { BranchAdminDto, BranchDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, UmkmDto } from "./mappers";
+import type { BranchAdminDto, BranchDto, ExpenseDto, LicenseDto, OwnerDto, PaymentDto, SettingsDto, SummaryDto, TxnDetailDto, TxnDto, UmkmDto } from "./mappers";
 import type { ApiRange } from "./period";
 
 export const UNAVAILABLE = "Fitur ini belum tersedia";
@@ -8,6 +8,7 @@ export const UNAVAILABLE = "Fitur ini belum tersedia";
 export const notifyUnavailable = () => window.alert(UNAVAILABLE);
 
 export type TxnQuery = ApiRange & { page: number; limit: number; branch_id?: string; umkm_id?: string };
+export type ExpenseQuery = ApiRange & { page: number; limit: number; branch_id?: string; umkm_id?: string };
 
 /** Khusus admin cabang; owner memakai listMyUmkms. */
 export const getMyUmkm = async () => (await get<UmkmDto>("/umkm")).data;
@@ -35,6 +36,12 @@ export const revokeLicense = (licenseId: string) => send<null>("patch", `/admin/
 export async function listTransactions(q: TxnQuery): Promise<{ items: TxnDto[]; meta: PageMeta }> {
   const { page, limit, branch_id, umkm_id, from, to } = q;
   const res = await get<TxnDto[]>("/transactions", { page, limit, branch_id, umkm_id, from, to });
+  return { items: res.data, meta: res.meta ?? { current_page: 1, per_page: q.limit, total: res.data.length, last_page: 1 } };
+}
+
+export async function listExpenses(q: ExpenseQuery): Promise<{ items: ExpenseDto[]; meta: PageMeta }> {
+  const { page, limit, branch_id, umkm_id, from, to } = q;
+  const res = await get<ExpenseDto[]>("/expenses", { page, limit, branch_id, umkm_id, from, to });
   return { items: res.data, meta: res.meta ?? { current_page: 1, per_page: q.limit, total: res.data.length, last_page: 1 } };
 }
 

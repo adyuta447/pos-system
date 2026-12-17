@@ -1,4 +1,4 @@
-import type { AdminAccount, BranchItem, PosTxn, PosTxnDetail, PosTxnStatus } from "../../types/pos";
+import type { AdminAccount, BranchItem, CashEntry, PosTxn, PosTxnDetail, PosTxnStatus } from "../../types/pos";
 import { formatDisplayDate } from "../date.ts";
 
 export type TxnDto = {
@@ -298,5 +298,42 @@ export function toPayment(dto: PaymentDto): Payment {
     licenseKey: dto.license_key ?? "",
     expiresAt: dto.expires_at ? wibDate(dto.expires_at) : "",
     licenseRevoked: dto.license_status === "revoked",
+  };
+}
+
+export type ExpenseDto = {
+  id: string;
+  umkm_id: string;
+  branch_id: string;
+  branch_name: string;
+  business_date: string;
+  category: string;
+  item: string | null;
+  note: string | null;
+  qty: number;
+  amount: number;
+  payment_source: "cash" | "non_cash";
+  cost_type: "variable" | "fixed";
+  is_pln_bill: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export function toCashEntry(dto: ExpenseDto): CashEntry {
+  const [y, m, d] = dto.business_date.split("-").map(Number);
+  const itemText = dto.item?.trim();
+  const itemPart = itemText ? (dto.qty > 1 ? `${itemText} (${dto.qty}x)` : itemText) : "";
+  const notePart = dto.note?.trim() ?? "";
+  const combinedNote = [itemPart, notePart].filter(Boolean).join(" — ") || "—";
+
+  return {
+    id: dto.id,
+    branchId: dto.branch_id,
+    branchName: dto.branch_name,
+    category: dto.category,
+    note: combinedNote,
+    source: dto.payment_source === "cash" ? "Tunai (Laci)" : "Non-tunai",
+    amount: dto.amount,
+    date: formatDisplayDate(new Date(y, m - 1, d)),
   };
 }
