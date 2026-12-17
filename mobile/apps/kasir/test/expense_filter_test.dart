@@ -123,7 +123,7 @@ void main() {
     final db = await bootBiaya(t);
     expect(find.text('Sewa'), findsOneWidget);
     expect(find.text('Gas'), findsOneWidget);
-    await tapChip(t, 'Biaya Variabel');
+    await tapChip(t, 'Biaya Per Porsi');
     expect(find.text('Sewa'), findsNothing);
     expect(find.text('Gas'), findsOneWidget);
     expect(find.text('Susu'), findsOneWidget);
@@ -139,10 +139,10 @@ void main() {
   testWidgets('hitungan chip mengikuti filter lain', (t) async {
     final db = await bootBiaya(t);
     int count(String label) => t.widget<CategoryChip>(chip(label)).count;
-    expect(count('Biaya Variabel'), 2);
+    expect(count('Biaya Per Porsi'), 2);
     await tapChip(t, 'Non-tunai');
-    expect(count('Biaya Variabel'), 1);
-    expect(count('Biaya Tetap'), 1);
+    expect(count('Biaya Per Porsi'), 1);
+    expect(count('Biaya Bulanan'), 1);
     await close(t, db);
   });
 
@@ -150,10 +150,10 @@ void main() {
     t,
   ) async {
     final db = await bootBiaya(t);
-    await tapChip(t, 'Biaya Tetap');
+    await tapChip(t, 'Biaya Bulanan');
     await tapChip(t, 'Tunai (Laci)');
     expect(find.text('Tidak ada biaya yang cocok'), findsOneWidget);
-    expect(chip('Biaya Tetap'), findsOneWidget);
+    expect(chip('Biaya Bulanan'), findsOneWidget);
     // 'Semua' kedua = baris sumber kas.
     await t.tap(chip('Semua').last);
     await _settle(t);
@@ -168,7 +168,7 @@ void main() {
 
   testWidgets('ganti periode mereset filter', (t) async {
     final db = await bootBiaya(t);
-    await tapChip(t, 'Biaya Variabel');
+    await tapChip(t, 'Biaya Per Porsi');
     expect(find.text('Sewa'), findsNothing);
     await openPicker(t);
     Finder inDialog(String text) => find.descendant(
@@ -181,13 +181,13 @@ void main() {
     await t.tap(inDialog('Pilih'));
     await _settle(t);
     expect(find.text('Sewa'), findsOneWidget);
-    expect(t.widget<CategoryChip>(chip('Biaya Variabel')).selected, isFalse);
+    expect(t.widget<CategoryChip>(chip('Biaya Per Porsi')).selected, isFalse);
     await close(t, db);
   });
 
   testWidgets('batal pilih tanggal: filter tidak berubah', (t) async {
     final db = await bootBiaya(t);
-    await tapChip(t, 'Biaya Variabel');
+    await tapChip(t, 'Biaya Per Porsi');
     await openPicker(t);
     await t.tap(
       find.descendant(
@@ -197,7 +197,7 @@ void main() {
     );
     await _settle(t);
     expect(find.text('Sewa'), findsNothing);
-    expect(t.widget<CategoryChip>(chip('Biaya Variabel')).selected, isTrue);
+    expect(t.widget<CategoryChip>(chip('Biaya Per Porsi')).selected, isTrue);
     await close(t, db);
   });
 }

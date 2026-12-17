@@ -213,8 +213,16 @@ class DataTableCard extends StatelessWidget {
               scale: scale,
               columns: cols,
               cells: [
-                for (final c in cols)
-                  Text(c.label, maxLines: 1, style: PosText.label),
+                for (var i = 0; i < cols.length; i++)
+                  i == 0
+                      ? Text(cols[i].label, maxLines: 1, style: PosText.label)
+                      : Center(
+                          child: Text(
+                            cols[i].label,
+                            maxLines: 1,
+                            style: PosText.label,
+                          ),
+                        ),
               ],
             ),
           ),
@@ -264,18 +272,18 @@ class _Cells extends StatelessWidget {
             SizedBox(
               width: w * scale,
               child: Align(
-                alignment: c.alignEnd
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: i == 0
+                    ? (c.alignEnd ? Alignment.centerRight : Alignment.centerLeft)
+                    : Alignment.center,
                 child: cells[i],
               ),
             )
           else
             Expanded(
               child: Align(
-                alignment: c.alignEnd
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: i == 0
+                    ? (c.alignEnd ? Alignment.centerRight : Alignment.centerLeft)
+                    : Alignment.center,
                 child: cells[i],
               ),
             ),

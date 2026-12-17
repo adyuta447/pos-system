@@ -65,8 +65,7 @@ void main() {
   test('termasuk sewa: HPP 0 (bukan belum diatur), PLN utuh biaya tetap', () {
     expect(cost.hpp({'gas': gas, 'rice': rice}, tariffSenPerKwh: 144470), 0);
     final r = report(10, [gas, rice]);
-    expect(r.variableElectricity, 0);
-    expect(r.fixedElectricityCost, 50000);
+    expect(r.fixedCost, 50000);
     expect(r.missingHpp, isEmpty);
   });
 

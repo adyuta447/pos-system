@@ -3,6 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:pos_core/pos_core.dart' show variableExpenseCategories;
 
 import 'tables.dart';
+import 'repositories.dart' show retireAppliances;
 
 part 'database.g.dart';
 
@@ -41,7 +42,7 @@ class PosDatabase extends _$PosDatabase {
       );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
-  static const currentSchemaVersion = 17;
+  static const currentSchemaVersion = 18;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -163,6 +164,9 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 17) {
         await m.addColumn(transactions, transactions.discount);
+      }
+      if (from < 18) {
+        await retireAppliances(this);
       }
     },
     beforeOpen: (_) async {

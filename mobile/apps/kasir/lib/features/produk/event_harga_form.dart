@@ -348,7 +348,7 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
           ),
           if (price != null && hpp != null && price < hpp)
             Text(
-              'Di bawah HPP ${formatRupiah(hpp)}',
+              'Di bawah modal ${formatRupiah(hpp)}',
               style: PosText.caption.copyWith(color: PosColors.red),
             ),
         ],

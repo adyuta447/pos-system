@@ -26,16 +26,6 @@ BepReport goldenReport() {
     lastPrice: 22000,
     portionsPerUnit: 200,
   );
-  const rice = ConsumableView(
-    id: 'rice',
-    name: 'Rice cooker',
-    kind: ConsumableKind.appliance,
-    watt: 400,
-    cookMinutes: 30,
-    warmWatt: 40,
-    warmMinutes: 240,
-    portionsPerCook: 20,
-  );
   final month = DateTime(2026, 11);
   var n = 0;
   ExpenseView exp(
@@ -77,11 +67,10 @@ BepReport goldenReport() {
         consumables: [
           ConsumableLink(consumableId: 'minyak'),
           ConsumableLink(consumableId: 'gas'),
-          ConsumableLink(consumableId: 'rice'),
         ],
       ),
     },
-    consumables: const [gas, minyak, rice],
+    consumables: const [gas, minyak],
     sold: [
       for (var d = 1; d <= 30; d++)
         SoldItem(
@@ -107,8 +96,7 @@ BepReport goldenReport() {
       exp(4000000),
       exp(250000),
       exp(300000),
-      // Listrik alat terpakai 26 × 1.200 = 31.200; sisa PLN 350.000 jadi biaya tetap.
-      exp(381200, pln: true),
+      exp(350000, pln: true),
       exp(999000, type: CostType.variable),
       exp(220000, type: CostType.variable, link: 'gas', qty: 10),
     ],
@@ -147,7 +135,6 @@ void main() {
   test('laporan golden: angka sama dengan spec', () {
     final r = goldenReport();
     expect(r.fixedCost, 7400000);
-    expect(r.fixedElectricityCost, 350000);
     expect(r.bep.contributionMargin, 10732800);
     expect(r.bep.contributionRatioBp, 4472);
     expect(r.bep.bepRupiah, 16547406);
@@ -181,7 +168,7 @@ void main() {
       'Per Produk',
       'Pengeluaran',
       'BEP Harian',
-      'Biaya Variabel',
+      'Biaya Per Porsi',
       'Cara Hitung',
       'Delivery',
     ]) {
@@ -193,20 +180,20 @@ void main() {
     expect(
       ringkasan,
       contains(
-        '<f>IF(B12&lt;=0,&quot;&quot;,ROUND(B17*B10/B12,0))</f><v>16547406</v>',
+        '<f>IF(B10&lt;=0,&quot;&quot;,ROUND(B12*B8/B10,0))</f><v>16547406</v>',
       ),
     );
     expect(
       ringkasan,
-      contains('<f>IF(B12&lt;=0,&quot;&quot;,(B12-B17)/B12)</f><v>0.3105</v>'),
+      contains('<f>IF(B10&lt;=0,&quot;&quot;,(B10-B12)/B10)</f><v>0.3105</v>'),
     );
     expect(ringkasan, contains('<v>7400000</v>'));
     final produk = files['xl/worksheets/sheet2.xml']!;
     expect(
       produk,
-      contains("ROUNDUP('Ringkasan'!\$B\$17/D2,0))</f><v>828</v>"),
+      contains("ROUNDUP('Ringkasan'!\$B\$12/D2,0))</f><v>828</v>"),
     );
-    expect(produk, contains('HPP belum diatur'));
+    expect(produk, contains('Modal belum diatur'));
     expect(bepFileName(DateTime(2026, 11)), 'Laporan-BEP-2026-11.xlsx');
   });
 }

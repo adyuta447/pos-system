@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
@@ -89,14 +88,6 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
       title: 'Laporan BEP',
       subtitle: bepPeriodLabel(_period.start, _period.end),
       trailing: [
-        PermissionGate(
-          permission: Permission.manageProducts,
-          child: HeaderButton(
-            label: 'Bahan & alat',
-            icon: LucideIcons.wheat,
-            onPressed: () => context.go('/bahan'),
-          ),
-        ),
         HeaderButton.pickDate(onPressed: _pickPeriod),
         PermissionGate(
           permission: Permission.manageSettings,
@@ -190,7 +181,6 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
       side: [
         labaPanel(r),
         arusKasPanel(r),
-        ?deliveryPanel(r),
         biayaTetapPanel(r),
       ],
     ),
@@ -199,7 +189,6 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
     BepDetailTab.arusKas => arusKasTab(r),
     BepDetailTab.variabel => biayaVariabelTab(r),
     BepDetailTab.tetap => biayaTetapTab(r),
-    BepDetailTab.delivery => deliveryTab(r),
   };
 }
 
@@ -223,21 +212,12 @@ class _ReportList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = report;
     final today = dateOnly(DateTime.now());
-    final settings = ref.watch(settingsProvider).value;
-    // Hanya bermakna selama periode masih berjalan; periode lampau tidak punya sisa hari.
-    final left = today.isBefore(r.start) || today.isAfter(r.end)
-        ? null
-        : remainingDailyTarget(
-            bepRupiah: r.bep.bepRupiah,
-            salesSoFar: r.salesWithHpp,
-            remainingOpenDays: openDaysBetween(
-              today,
-              r.end,
-              workDaysPerWeek:
-                  settings?.workDaysPerWeek ?? defaultWorkDaysPerWeek,
-              closed: settings?.closedDates ?? const [],
-            ),
-          );
+    final inPeriod = !today.isBefore(r.start) && !today.isAfter(r.end);
+    final todaySales = inPeriod
+        ? r.days
+            .where((d) => dateOnly(d.date) == today)
+            .fold(0, (s, d) => s + d.sales)
+        : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       child: Column(
@@ -246,21 +226,27 @@ class _ReportList extends ConsumerWidget {
           StatRow(
             cards: [
               StatCard(
-                label: 'Penjualan ber-HPP',
+                label: 'Omzet terhitung',
                 value: rpOrDash(r.salesWithHpp),
               ),
               StatCard(
-                label: 'Biaya tetap sebulan',
+                label: 'Untung bersih bulan ini',
+                value: rpOrDash(r.profit),
+              ),
+              StatCard(
+                label: 'Biaya bulanan sebulan',
                 value: rpOrDash(r.fixedCost),
               ),
-              StatCard(label: 'BEP sebulan', value: rpOrDash(r.bep.bepRupiah)),
-              StatCard(label: 'BEP sehari', value: rpOrDash(r.dailyBepRupiah)),
-              if (left != null)
-                StatCard(
-                  label: 'Sisa target per hari',
-                  value: left == 0 ? 'BEP tercapai' : rpOrDash(left),
-                ),
-              StatCard(label: 'Laba bulan ini', value: rpOrDash(r.profit)),
+              StatCard(
+                label: inPeriod ? 'Omzet hari ini / target' : 'Target harian',
+                value: todaySales == null
+                    ? rpOrDash(r.dailyBepRupiah)
+                    : '${formatRupiah(todaySales)} / ${rpOrDash(r.dailyBepRupiah)}',
+              ),
+              StatCard(
+                label: 'Target balik modal (periode ini)',
+                value: rpOrDash(r.bep.bepRupiah),
+              ),
             ],
           ),
           for (final u in r.consumables.where((u) => u.overQuota)) ...[
@@ -307,17 +293,22 @@ DataTableCard _productTable(BepReport report) {
     columns: const [
       PosColumn('Produk'),
       PosColumn('Harga', width: 96, alignEnd: true),
-      PosColumn('HPP', width: 96, alignEnd: true, optional: true),
-      PosColumn('Margin', width: 96, alignEnd: true),
+      PosColumn('Modal', width: 96, alignEnd: true, optional: true),
+      PosColumn('Untung/porsi', width: 96, alignEnd: true),
       PosColumn('Terjual', width: 72, alignEnd: true),
-      PosColumn('BEP unit', width: 80, alignEnd: true, optional: true),
-      PosColumn('Per hari', width: 72, alignEnd: true, optional: true),
+      PosColumn(
+        'Target porsi',
+        width: 112,
+        alignEnd: true,
+        optional: true,
+      ),
+      PosColumn('Porsi / hari', width: 92, alignEnd: true, optional: true),
       PosColumn('Status', width: 160),
     ],
     rowCount: rows.length,
     empty: const EmptyState(
       title: 'Belum ada produk',
-      message: 'Tambah produk dan atur HPP-nya di menu Produk.',
+      message: 'Tambah produk dan atur modal-nya di menu Produk.',
     ),
     rowBuilder: (i) {
       final p = rows[i];
@@ -339,13 +330,13 @@ DataTableCard _productTable(BepReport report) {
           // Kondisi HPP produk sebagai status di kolomnya sendiri, bukan badge yang menyempil di nama.
           if (p.hppMissing)
             const PosBadge(
-              'Belum ada HPP',
+              'Belum ada modal',
               tone: PosBadgeTone.warning,
               solid: true,
             )
           else if (p.qtyWithoutHpp > 0)
             const PosBadge(
-              'HPP belum lengkap',
+              'Modal belum lengkap',
               tone: PosBadgeTone.warning,
               solid: true,
             )

@@ -455,7 +455,7 @@ void main() {
       'biayaKeluar=${spent.fold(0, (s, e) => s + e.amount)} '
       'penjualanBEP=${bep.totalSales} biayaVariabel=${bep.variableCost} '
       'biayaTetap=${bep.fixedExpenses} bepRupiah=${bep.bep.bepRupiah} '
-      'bepHarian=${bep.dailyBepRupiah} laba=${bep.profit}',
+      'bepHarian=${bep.dailyBepRupiah} untung bersih=${bep.profit}',
     );
     expect(sales.count, 9);
     expect(sales.voidCount, 1);

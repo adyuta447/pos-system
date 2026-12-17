@@ -146,9 +146,6 @@ class BepReport {
     required this.salesWithHpp,
     required this.variableCost,
     required this.fixedExpenses,
-    required this.plnBill,
-    required this.variableElectricity,
-    required this.fixedElectricityCost,
     required this.cashOut,
     required this.bep,
     required this.dailyBepRupiah,
@@ -178,15 +175,8 @@ class BepReport {
   /// Pesanan delivery bulan ini. Ongkir ditagih ke pelanggan (ikut total struk) tapi tidak masuk BEP, HPP, maupun laba.
   final List<DeliveryOrder> deliveries;
 
-  /// Pengeluaran Biaya Tetap selain tagihan PLN.
+  /// Semua pengeluaran Biaya Tetap, termasuk tagihan PLN.
   final int fixedExpenses;
-  final int plnBill;
-
-  /// Listrik alat yang sudah masuk HPP dari porsi terjual.
-  final int variableElectricity;
-
-  /// Sisa tagihan PLN yang jadi biaya tetap (kulkas, lampu).
-  final int fixedElectricityCost;
 
   /// Semua pengeluaran tercatat (arus kas keluar).
   final int cashOut;
@@ -205,7 +195,7 @@ class BepReport {
   /// ceil(BEP rupiah / hari buka). Null bila BEP tidak bisa dihitung.
   final int? dailyBepRupiah;
 
-  int get fixedCost => fixedExpenses + fixedElectricityCost;
+  int get fixedCost => fixedExpenses;
 
   /// Arus kas: semua uang masuk dikurangi semua uang keluar (termasuk belanja bahan).
   int get cashFlow => totalSales - cashOut;
@@ -299,9 +289,6 @@ BepReport buildBepReport({
   final to = end == null ? endOfMonth(from) : dateOnly(end);
   final byConsumable = {for (final c in consumables) c.id: c};
 
-  // Listrik alat yang sudah dibebankan lewat HPP: hanya item ber-HPP. Item tanpa HPP tidak
-  // menanggung biaya variabel, jadi listriknya tetap tercakup di biaya tetap.
-  var variableElectricity = 0;
   final weighted = <String, int>{};
   for (final s in sold) {
     final links = costs[s.productId]?.consumables ?? const <ConsumableLink>[];
@@ -309,26 +296,16 @@ BepReport buildBepReport({
       final c = byConsumable[l.consumableId];
       if (c == null) continue;
       weighted[c.id] = (weighted[c.id] ?? 0) + s.qty * l.weight;
-      if (s.hpp != null && c.kind == ConsumableKind.appliance) {
-        final perPortion = c.costPerPortion(
-          weight: l.weight,
-          tariffSenPerKwh: tariffSenPerKwh,
-        );
-        variableElectricity += (perPortion ?? 0) * s.qty;
-      }
     }
   }
 
-  var plnBill = 0;
   var fixedExpenses = 0;
   var cashOut = 0;
   final purchased = <String, int>{};
   final units = <String, int>{};
   for (final e in expenses) {
     cashOut += e.amount;
-    if (e.isPlnBill) {
-      plnBill += e.amount;
-    } else if (e.costType == CostType.fixed) {
+    if (e.isPlnBill || e.costType == CostType.fixed) {
       fixedExpenses += e.amount;
     }
     if (e.consumableId case final id?) {
@@ -336,11 +313,7 @@ BepReport buildBepReport({
       units[id] = (units[id] ?? 0) + e.qty;
     }
   }
-  final fixedElec = fixedElectricity(
-    monthlyBill: plnBill,
-    variableElectricityUsed: variableElectricity,
-  );
-  final fixedCost = fixedExpenses + fixedElec;
+  final fixedCost = fixedExpenses;
 
   var totalSales = 0;
   var salesWithHpp = 0;
@@ -442,9 +415,6 @@ BepReport buildBepReport({
     salesWithHpp: salesWithHpp,
     variableCost: variableCost,
     fixedExpenses: fixedExpenses,
-    plnBill: plnBill,
-    variableElectricity: variableElectricity,
-    fixedElectricityCost: fixedElec,
     cashOut: cashOut,
     bep: bep,
     dailyBepRupiah: dailyBep,

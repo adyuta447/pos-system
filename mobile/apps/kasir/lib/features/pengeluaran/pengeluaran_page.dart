@@ -25,7 +25,6 @@ class _ExpenseFormDialog extends ConsumerStatefulWidget {
 }
 
 class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
-  static final _plnWord = RegExp('listrik|pln|token', caseSensitive: false);
   final _form = GlobalKey<FormState>();
   late String _category;
   late final TextEditingController _item;
@@ -39,17 +38,12 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
   /// Nominal terakhir yang diisi otomatis dari harga bahan; diketik manual = berhenti ikut.
   int? _autoAmount;
   late final TextEditingController _qty;
-  late bool _isPln;
   List<String> _recentItems = const [];
 
   var _saving = false;
 
   /// Pilihan di luar kolom isian (jenis biaya, sumber kas) ikut dihitung sebagai perubahan.
   var _edited = false;
-
-  /// Tanda tagihan PLN hanya relevan untuk biaya tetap yang item-nya listrik.
-  bool get _plnRelevant =>
-      _costType == CostType.fixed && (_isPln || _plnWord.hasMatch(_item.text));
 
   List<ConsumableView> get _purchasable => [
     for (final c
@@ -65,6 +59,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
   void _link(ConsumableView? c) {
     _consumableId = c?.id;
     if (c != null) {
+      _item.text = c.name;
       _costType = c.includedInRent ? CostType.fixed : CostType.variable;
     }
     _prefillAmount();
@@ -120,7 +115,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
           const SizedBox(height: 6),
           Text(
             _costType == CostType.variable
-                ? 'Dihitung per porsi lewat HPP, jadi di laporan laba tidak dobel.'
+                ? 'Dihitung per porsi lewat modal, jadi di laporan untung bersih tidak dobel.'
                 : 'Biaya rutin bulanan seperti sewa, gaji tetap, internet, air, dan listrik.',
             style: PosText.caption,
           ),
@@ -170,15 +165,6 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                   );
                 },
               ),
-            ),
-          ],
-          if (_plnRelevant) ...[
-            const SizedBox(height: 8),
-            OptionRow(
-              label: 'Ini tagihan listrik PLN bulanan',
-              caption: 'Biar listrik alat yang sudah masuk HPP tidak dihitung dobel.',
-              checked: _isPln,
-              onChanged: (v) => setState(() => _isPln = v),
             ),
           ],
           const SizedBox(height: 16),
@@ -253,7 +239,6 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
     _costType = e?.costType ?? defaultCostType(_category);
     _consumableId = e?.consumableId;
     _qty = TextEditingController(text: '${e?.qty ?? 1}');
-    _isPln = e?.isPlnBill ?? false;
     _loadRecentItems(_category);
   }
 
@@ -342,7 +327,7 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
         const SizedBox(height: 12),
         AlertBanner(
           '${selected!.name} sudah termasuk sewa. Catat hanya bila beli di luar '
-          'jatah; dihitung sebagai biaya tetap tambahan.',
+          'jatah; dihitung sebagai biaya bulanan tambahan.',
           tone: AlertTone.warning,
         ),
       ],
@@ -391,7 +376,6 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
                 ? _consumableId
                 : null,
             qty: int.tryParse(_qty.text) ?? 1,
-            isPlnBill: _plnRelevant && _isPln,
           );
       if (mounted) Navigator.pop(context, true);
     } finally {

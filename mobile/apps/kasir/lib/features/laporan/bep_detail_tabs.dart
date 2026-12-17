@@ -6,18 +6,22 @@ import '../../app/format.dart';
 
 String rpOrDash(int? v) => v == null ? '—' : formatRupiah(v);
 String bpOrDash(int? v) => v == null ? '—' : formatBp(v);
+const _days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
 String _date(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    '${_days[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
 
 /// Tab detail Laporan BEP, urutan sama dengan [BepDetailTab.values].
 enum BepDetailTab {
   ringkasan('Ringkasan'),
-  laba('Laba'),
+  laba('Untung bersih'),
   harian('Harian'),
   arusKas('Arus kas'),
-  variabel('Biaya variabel'),
-  tetap('Biaya tetap'),
-  delivery('Delivery');
+  variabel('Biaya per porsi'),
+  tetap('Biaya bulanan');
 
   const BepDetailTab(this.label);
   final String label;
@@ -59,17 +63,17 @@ BreakdownCard _breakdown(
 }
 
 SummaryCard labaPanel(BepReport r) => SummaryCard(
-  title: 'Hitungan laba',
+  title: 'Hitungan untung',
   rows: [
-    ('Penjualan ber-HPP', rpOrDash(r.salesWithHpp)),
-    ('HPP terjual', rpOrDash(-r.variableCost)),
-    ('Margin kontribusi', rpOrDash(r.bep.contributionMargin)),
-    ('Rasio margin', bpOrDash(r.bep.contributionRatioBp)),
-    ('Biaya tetap', rpOrDash(-r.fixedCost)),
+    ('Penjualan terhitung', rpOrDash(r.salesWithHpp)),
+    ('Modal terjual', rpOrDash(-r.variableCost)),
+    ('Untung kotor', rpOrDash(r.bep.contributionMargin)),
+    ('Persen untung', bpOrDash(r.bep.contributionRatioBp)),
+    ('Biaya bulanan', rpOrDash(-r.fixedCost)),
   ],
-  totalLabel: 'Laba',
+  totalLabel: 'Untung bersih',
   totalValue: rpOrDash(r.profit),
-  footer: 'Margin keamanan ${bpOrDash(r.bep.marginOfSafetyBp)}',
+  footer: 'Jarak aman dari rugi ${bpOrDash(r.bep.marginOfSafetyBp)}',
 );
 
 SummaryCard arusKasPanel(BepReport r) => SummaryCard(
@@ -78,10 +82,10 @@ SummaryCard arusKasPanel(BepReport r) => SummaryCard(
     ('Semua penjualan', rpOrDash(r.totalSales)),
     ('Semua biaya', rpOrDash(-r.cashOut)),
   ],
-  totalLabel: 'Selisih kas',
+  totalLabel: 'Sisa uang',
   totalValue: rpOrDash(r.cashFlow),
   footer:
-      'Belanja bahan dicatat sebagai kas keluar. Di laba, yang dihitung cuma HPP barang yang laku, '
+      'Belanja bahan dicatat sebagai kas keluar. Di untung bersih, yang dihitung cuma modal barang yang laku, '
       'jadi tidak dobel.',
 );
 
@@ -99,21 +103,15 @@ SummaryCard? deliveryPanel(BepReport r) => r.deliveries.isEmpty
         totalValue: rpOrDash(r.deliveryFeeTotal),
         footer:
             'Ongkir dibayar pelanggan dan ikut total struk, tapi tidak masuk BEP '
-            'atau laba. Bayaran driver catat di menu Biaya ya.',
+            'atau untung bersih. Bayaran driver catat di menu Biaya ya.',
       );
 
 SummaryCard biayaTetapPanel(BepReport r) => SummaryCard(
-  title: 'Rincian biaya tetap',
-  rows: [
-    ('Biaya tetap tercatat', rpOrDash(r.fixedExpenses)),
-    ('Tagihan PLN', rpOrDash(r.plnBill)),
-    ('Listrik alat (masuk HPP)', rpOrDash(-r.variableElectricity)),
-    ('Listrik tetap', rpOrDash(r.fixedElectricityCost)),
-  ],
-  totalLabel: 'Total biaya tetap',
+  title: 'Rincian biaya bulanan',
+  rows: [('Biaya bulanan tercatat', rpOrDash(r.fixedExpenses))],
+  totalLabel: 'Total biaya bulanan',
   totalValue: rpOrDash(r.fixedCost),
-  footer:
-      'Buka ${r.daysOpen} hari, tarif listrik Rp${formatSen(r.tariffSenPerKwh)}/kWh.',
+  footer: 'Buka ${r.daysOpen} hari.',
 );
 
 /// Laba per produk: siapa yang paling banyak menutup biaya tetap.
@@ -134,14 +132,14 @@ BepTabContent labaTab(BepReport report) {
         PosColumn('Produk'),
         PosColumn('Terjual', width: 72, alignEnd: true, optional: true),
         PosColumn('Penjualan', width: 112, alignEnd: true),
-        PosColumn('HPP terjual', width: 112, alignEnd: true, optional: true),
-        PosColumn('Margin', width: 112, alignEnd: true),
-        PosColumn('Porsi margin', width: 112, alignEnd: true, optional: true),
+        PosColumn('Modal terjual', width: 112, alignEnd: true, optional: true),
+        PosColumn('Untung kotor', width: 112, alignEnd: true),
+        PosColumn('Porsi untung', width: 112, alignEnd: true, optional: true),
       ],
       rowCount: rows.length,
       empty: const EmptyState(
-        title: 'Belum ada penjualan ber-HPP',
-        message: 'Atur HPP produk dulu.',
+        title: 'Belum ada penjualan terhitung',
+        message: 'Atur modal produk dulu.',
       ),
       rowBuilder: (i) {
         final p = rows[i];
@@ -190,10 +188,10 @@ BepTabContent harianTab(BepReport report) {
       columns: const [
         PosColumn('Tanggal'),
         PosColumn('Penjualan', width: 116, alignEnd: true),
-        PosColumn('HPP', width: 104, alignEnd: true, optional: true),
-        PosColumn('Margin', width: 104, alignEnd: true, optional: true),
+        PosColumn('Modal', width: 104, alignEnd: true, optional: true),
+        PosColumn('Untung kotor', width: 104, alignEnd: true, optional: true),
         PosColumn('% target', width: 80, alignEnd: true),
-        PosColumn('Sisa biaya tetap', width: 128, alignEnd: true),
+        PosColumn('Belum tertutup', width: 128, alignEnd: true),
       ],
       rowCount: days.length,
       rowBuilder: (i) {
@@ -242,7 +240,7 @@ BepTabContent harianTab(BepReport report) {
       SummaryCard(
         title: 'Ringkasan harian',
         rows: [
-          ('Target BEP harian', rpOrDash(target)),
+          ('Target harian', rpOrDash(target)),
           (
             'Rata-rata penjualan',
             days.isEmpty ? '—' : formatRupiah(total ~/ days.length),
@@ -254,7 +252,7 @@ BepTabContent harianTab(BepReport report) {
             ? 'Belum'
             : '${paidOff.day} ${formatMonth(paidOff)}',
         footer:
-            'Sisa biaya tetap itu biaya tetap bulan ini dikurangi margin kontribusi '
+            'Belum tertutup itu biaya bulanan bulan ini dikurangi untung kotor '
             'yang sudah terkumpul sampai hari itu.',
       ),
     ],
@@ -334,12 +332,10 @@ BepTabContent biayaVariabelTab(BepReport report) {
     table: DataTableCard(
       columns: const [
         PosColumn('Bahan / alat'),
-        PosColumn('Estimasi', width: 96, alignEnd: true),
-        PosColumn('Dibeli', width: 104, alignEnd: true, optional: true),
-        PosColumn('Terjual', width: 80, alignEnd: true, optional: true),
-        PosColumn('Aktual', width: 88, alignEnd: true),
-        PosColumn('Selisih', width: 96, alignEnd: true, optional: true),
-        PosColumn('Status', width: 88, optional: true),
+        PosColumn('Estimasi / porsi', width: 116, alignEnd: true),
+        PosColumn('Harga bahan', width: 104, alignEnd: true, optional: true),
+        PosColumn('Qty beli', width: 80, alignEnd: true, optional: true),
+        PosColumn('Total beli', width: 104, alignEnd: true, optional: true),
       ],
       rowCount: rows.length,
       empty: const EmptyState(
@@ -349,51 +345,36 @@ BepTabContent biayaVariabelTab(BepReport report) {
       rowBuilder: (i) {
         final u = rows[i];
         final est = u.estimatedCostPerPortion;
-        final act = u.actualCostPerPortion;
-        final diff = est == null || act == null ? null : act - est;
         return PosRow(
           cells: [
             NameCell(
               u.consumable.name,
-              caption: u.unitsPurchased == 0
-                  ? u.consumable.kind.label
-                  : '${u.consumable.kind.label}, ${u.unitsPurchased}× beli',
+              caption: u.consumable.kind.label,
             ),
             NumText(rpOrDash(est)),
+            NumText(formatRupiah(u.consumable.lastPrice)),
+            NumText(
+              u.unitsPurchased == 0
+                  ? '—'
+                  : '${formatThousands(u.unitsPurchased)}×',
+            ),
             NumText(formatRupiah(u.totalPurchased)),
-            NumText(formatThousands(u.weightedPortionsSold)),
-            NumText(rpOrDash(act), strong: true),
-            NumText(diff == null ? '—' : _signed(diff)),
-            // Aktual di atas estimasi = lebih boros dari resep.
-            if (u.consumable.includedInRent)
-              PosBadge(
-                u.overQuota ? 'Lewat jatah' : 'Sewa',
-                tone: u.overQuota ? PosBadgeTone.warning : PosBadgeTone.neutral,
-                solid: u.overQuota,
-              )
-            else if (diff == null)
-              NumText('—')
-            // Selisih kecil (di bawah 5% estimasi) masih wajar, bukan boros.
-            else if (est != null && diff * 100 > est * 5)
-              const PosBadge('Boros', tone: PosBadgeTone.warning, solid: true)
-            else
-              const PosBadge('Sesuai', tone: PosBadgeTone.success, solid: true),
           ],
         );
       },
     ),
     side: [
       SummaryCard(
-        title: 'Belanja vs HPP',
+        title: 'Belanja vs modal',
         rows: [
           ('Belanja bahan tertaut', formatRupiah(bought)),
-          ('HPP terjual', formatRupiah(r.variableCost)),
+          ('Modal terjual', formatRupiah(r.variableCost)),
         ],
         totalLabel: 'Selisih',
         totalValue: formatRupiah(bought - r.variableCost),
         footer:
             'Estimasi dan aktual dihitung per porsi. Kalau selisihnya plus, bisa jadi stok masih sisa atau pemakaian lebih '
-            'boros dari resep. Cek isi kemasan atau porsi per unit di Bahan & alat.',
+            'boros dari resep. Cek isi kemasan atau porsi per unit di Bahan.',
       ),
       _breakdown(
         'Belanja per bahan',
@@ -408,8 +389,7 @@ BepTabContent biayaVariabelTab(BepReport report) {
 /// Pengeluaran biaya tetap dikelompokkan per item.
 BepTabContent biayaTetapTab(BepReport report) {
   final r = report;
-  final groups =
-      <String, ({String category, int count, int total, bool pln})>{};
+  final groups = <String, ({String category, int count, int total})>{};
   for (final e in r.expenses) {
     if (e.costType != CostType.fixed) continue;
     final key = (e.item ?? '').trim().isEmpty ? e.category : e.item!.trim();
@@ -418,7 +398,6 @@ BepTabContent biayaTetapTab(BepReport report) {
       category: e.category,
       count: (g?.count ?? 0) + 1,
       total: (g?.total ?? 0) + e.amount,
-      pln: (g?.pln ?? false) || e.isPlnBill,
     );
   }
   final rows = groups.entries.toList()
@@ -439,20 +418,15 @@ BepTabContent biayaTetapTab(BepReport report) {
       ],
       rowCount: rows.length,
       empty: const EmptyState(
-        title: 'Belum ada biaya tetap',
-        message: 'Catat sewa, gaji, internet, atau listrik di menu Biaya sebagai Biaya Tetap.',
+        title: 'Belum ada biaya bulanan',
+        message: 'Catat sewa, gaji, internet, atau listrik di menu Biaya sebagai Biaya Bulanan.',
       ),
       rowBuilder: (i) {
         final MapEntry(key: name, value: g) = rows[i];
         return PosRow(
           cells: [
             // Kategori di bawah nama (seperti kurir di tab Delivery), bukan kolom yang melayang.
-            NameCell(
-              name,
-              caption: g.pln
-                  ? '${g.category}, tagihan PLN dipotong listrik alat'
-                  : g.category,
-            ),
+            NameCell(name, caption: g.category),
             NumText('${g.count}×'),
             NumText(formatRupiah(g.total), strong: true),
             ShareBar(
@@ -466,10 +440,10 @@ BepTabContent biayaTetapTab(BepReport report) {
     side: [
       biayaTetapPanel(r),
       _breakdown(
-        'Biaya tetap per kategori',
+        'Biaya bulanan per kategori',
         byCategory,
         totalFixed,
-        empty: 'Belum ada biaya tetap.',
+        empty: 'Belum ada biaya bulanan.',
       ),
     ],
   );

@@ -72,7 +72,7 @@ class _StockDialogState extends ConsumerState<StockDialog> {
           if (diff > 0 && _reason == StockMovementType.restock) ...[
             OptionRow(
               label: 'Catat juga ke menu Biaya',
-              caption: 'Masuk ke Biaya Variabel dan kas keluar.',
+              caption: 'Masuk ke Biaya Per Porsi dan kas keluar.',
               checked: _recordExpense,
               onChanged: (v) => setState(() => _recordExpense = v),
             ),

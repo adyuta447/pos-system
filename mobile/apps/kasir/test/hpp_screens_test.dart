@@ -62,18 +62,6 @@ Future<PosDatabase> _seeded() async {
       portionsPerUnit: 1000,
     ),
   );
-  await catalog.saveConsumable(
-    const ConsumableView(
-      id: '',
-      name: 'Rice cooker',
-      kind: ConsumableKind.appliance,
-      watt: 400,
-      cookMinutes: 30,
-      warmWatt: 40,
-      warmMinutes: 240,
-      portionsPerCook: 20,
-    ),
-  );
   await catalog.saveProductCost(
     ProductCost(
       productId: nasi,
@@ -178,7 +166,7 @@ void main() {
     Size(1000, 576),
     Size(1280, 800),
   ]) {
-    testWidgets('layar HPP dan BEP tanpa overflow di $size', (t) async {
+    testWidgets('layar modal dan BEP tanpa overflow di $size', (t) async {
       final db = (await t.runAsync(_seeded))!;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -208,7 +196,7 @@ void main() {
 
       await _tap(t, find.text('BEP').first);
       expect(find.text('Laporan BEP'), findsOneWidget);
-      expect(find.textContaining('Belum ada HPP'), findsWidgets);
+      expect(find.textContaining('Belum ada modal'), findsWidgets);
       // Pilih tanggal harus terbuka (awalnya 1 bulan depan) dan periode mundur sebulan.
       await _tap(t, find.text('Ganti tanggal'));
       expect(find.text('Laporan sampai sebelum tanggal'), findsOneWidget);
@@ -217,7 +205,7 @@ void main() {
       expect(t.takeException(), isNull, reason: 'pilih tanggal BEP');
       // Peringatan terkumpul di tombol Notifikasi, bukan banner yang menumpuk.
       await _tap(t, find.byTooltip('Notifikasi'));
-      expect(find.textContaining('produk belum ada HPP'), findsOneWidget);
+      expect(find.textContaining('produk belum ada modal'), findsOneWidget);
       await _tap(t, find.text('Tutup'));
       expect(t.takeException(), isNull, reason: 'laporan');
       // Panel rincian bisa ditutup dan dibuka lagi (terbuka otomatis hanya di layar lebar).
@@ -232,11 +220,11 @@ void main() {
         findsOneWidget,
       ); // tombol untuk membukanya lagi
       for (final tab in [
-        'Laba',
+        'Untung bersih',
         'Harian',
         'Arus kas',
-        'Biaya variabel',
-        'Biaya tetap',
+        'Biaya per porsi',
+        'Biaya bulanan',
         'Delivery',
       ]) {
         await _tap(t, find.text(tab).last);
@@ -249,19 +237,18 @@ void main() {
       await _tap(t, find.text('Ringkasan').last);
 
       await _tap(t, find.text('Atur BEP'));
-      expect(find.text('Tarif listrik PLN'), findsOneWidget);
+      expect(find.text('Tarif listrik PLN'), findsNothing);
       expect(find.text('Hari kerja per minggu'), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'pengaturan bep');
       await _tap(t, find.text('Batal'));
 
       // BEP hanya laporan: tap baris produk tidak membuka form HPP.
       await _tap(t, find.text('Nasi Ayam Goreng').first);
-      expect(find.text('HPP Nasi Ayam Goreng'), findsNothing);
+      expect(find.text('Modal Nasi Ayam Goreng'), findsNothing);
 
-      await _tap(t, find.text('Bahan & alat'));
-      expect(find.text('Bahan & alat'), findsWidgets);
-      expect(find.textContaining('Rp520 / pakai'), findsOneWidget);
-      expect(find.text('Listrik alat'), findsWidgets);
+      await _tap(t, find.text('Bahan').first);
+      expect(find.text('Bahan'), findsWidgets);
+      expect(find.text('Listrik alat'), findsNothing);
       expect(t.takeException(), isNull, reason: 'bahan');
       await _tap(t, find.text('Tambah'));
       expect(find.byType(PosFormDialog), findsOneWidget); // tambah = dialog
@@ -269,22 +256,21 @@ void main() {
       expect(t.takeException(), isNull, reason: 'form bahan baku');
       await _tap(t, find.text('Batal'));
       // Tap baris = pratinjau di samping (bukan form); Ubah membuka dialog.
-      await _tap(t, find.textContaining('Rp520 / pakai').first);
+      await _tap(t, find.text('Gas').first);
       expect(find.byType(PosFormDialog), findsNothing);
-      expect(find.text('Lama sekali pakai'), findsOneWidget);
-      expect(find.text('Token Rp10.000 cukup untuk'), findsOneWidget);
+      expect(find.text('Cukup untuk'), findsOneWidget);
       await _tap(t, find.text('Ubah'));
-      expect(find.text('Daya (lihat stiker)'), findsOneWidget);
-      expect(t.takeException(), isNull, reason: 'dialog alat');
+      expect(find.byType(PosFormDialog), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'dialog gas');
       await _tap(t, find.text('Batal'));
 
       // HPP diatur dari detail Produk.
       await _tap(t, find.text('Produk').first);
       await _tap(t, find.text('Nasi Ayam Goreng').first);
-      expect(find.text('Ubah HPP'), findsOneWidget);
-      await _tap(t, find.text('Ubah HPP'));
-      expect(find.text('HPP Nasi Ayam Goreng'), findsOneWidget);
-      expect(find.text('HPP Nasi Ayam Goreng'), findsOneWidget);
+      expect(find.text('Ubah modal'), findsOneWidget);
+      await _tap(t, find.text('Ubah modal'));
+      expect(find.text('Modal Nasi Ayam Goreng'), findsOneWidget);
+      expect(find.text('Modal Nasi Ayam Goreng'), findsOneWidget);
       // 7.000 + gas 110
       expect(
         find.descendant(
@@ -293,7 +279,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Resep bahan per porsi'), findsOneWidget);
+      expect(find.text('Bahan untuk 1 porsi'), findsOneWidget);
       // Regresi: centang bahan baku dengan takaran masih kosong tidak boleh crash.
       await _tap(t, find.byType(PosCheckbox).first);
       expect(t.takeException(), isNull, reason: 'takaran kosong');
@@ -312,11 +298,11 @@ void main() {
       // Pencegah: Batal pada form yang sudah diubah bertanya dulu, dan tap di luar dialog tidak menutupnya.
       await t.tapAt(const Offset(2, 2));
       await _settle(t);
-      expect(find.text('HPP Nasi Ayam Goreng'), findsOneWidget);
+      expect(find.text('Modal Nasi Ayam Goreng'), findsOneWidget);
       await _tap(t, find.text('Batal'));
       expect(find.text('Buang perubahan?'), findsOneWidget);
       await _tap(t, find.text('Buang'));
-      expect(find.text('HPP Nasi Ayam Goreng'), findsNothing);
+      expect(find.text('Modal Nasi Ayam Goreng'), findsNothing);
       expect(t.takeException(), isNull, reason: 'hpp dari produk');
 
       await _tap(t, find.text('Biaya').first);
@@ -336,21 +322,20 @@ void main() {
       await t.enterText(find.widgetWithText(TextFormField, 'Jumlah'), '2');
       await _settle(t);
       expect(find.text('44.000'), findsOneWidget);
-      // Centang PLN hanya muncul untuk biaya tetap yang item-nya listrik.
+      // Tagihan PLN dicatat seperti biaya bulanan lain, tanpa centang khusus.
       await _tap(
         t,
         find.descendant(
           of: find.byType(PosFormDialog),
-          matching: find.text('Biaya Tetap'),
+          matching: find.text('Biaya Bulanan'),
         ),
       );
-      expect(find.text('Ini tagihan listrik PLN bulanan'), findsNothing);
       await t.enterText(
         find.widgetWithText(TextFormField, 'Nama bahan baku'),
         'Listrik PLN',
       );
       await _settle(t);
-      expect(find.text('Ini tagihan listrik PLN bulanan'), findsOneWidget);
+      expect(find.text('Ini tagihan listrik PLN bulanan'), findsNothing);
       expect(t.takeException(), isNull, reason: 'pengeluaran');
       await _tap(t, find.text('Batal'));
       await _tap(t, find.text('Buang')); // form sudah diisi: konfirmasi dulu

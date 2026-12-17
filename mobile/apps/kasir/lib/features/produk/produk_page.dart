@@ -152,9 +152,9 @@ class _ProductDetail extends ConsumerWidget {
                       final h? => Column(
                         spacing: 8,
                         children: [
-                          SummaryRow('HPP', formatRupiah(h)),
+                          SummaryRow('Modal', formatRupiah(h)),
                           SummaryRow(
-                            'Margin',
+                            'Untung/porsi',
                             formatRupiah(p.price - h),
                             valueColor: p.price - h <= 0 ? PosColors.red : null,
                           ),
@@ -162,10 +162,10 @@ class _ProductDetail extends ConsumerWidget {
                       ),
                       null => Row(
                         children: [
-                          Text('HPP', style: PosText.bodyMuted),
+                          Text('Modal', style: PosText.bodyMuted),
                           const Spacer(),
                           const PosBadge(
-                            'Belum ada HPP',
+                            'Belum ada modal',
                             tone: PosBadgeTone.warning,
                             solid: true,
                           ),
@@ -175,7 +175,7 @@ class _ProductDetail extends ConsumerWidget {
                     PermissionGate(
                       permission: Permission.manageProducts,
                       child: PosButton(
-                        label: p.hpp == null ? 'Atur HPP' : 'Ubah HPP',
+                        label: p.hpp == null ? 'Atur modal' : 'Ubah modal',
                         icon: LucideIcons.calculator,
                         variant: p.hpp == null
                             ? PosButtonVariant.primary
@@ -470,11 +470,11 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                 columns: [
                   const PosColumn('Nama'),
                   if (!dense)
-                    const PosColumn('Kategori', width: 100, optional: true),
+                    const PosColumn('Kategori', width: 220, optional: true),
                   const PosColumn('Harga', width: 92, alignEnd: true),
                   if (!dense)
                     const PosColumn(
-                      'HPP',
+                      'Modal',
                       width: 92,
                       alignEnd: true,
                       optional: true,
@@ -482,7 +482,7 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                   const PosColumn('Stok', width: 60, alignEnd: true),
                   const PosColumn('Status', width: 84),
                   if (!dense)
-                    const PosColumn('Diubah', width: 180, optional: true),
+                    const PosColumn('Diubah', width: 240, optional: true),
                 ],
                 rowCount: visible.length,
                 empty: const EmptyState(

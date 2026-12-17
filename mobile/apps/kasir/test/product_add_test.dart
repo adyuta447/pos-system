@@ -37,7 +37,7 @@ void main() {
     await inter.load();
   });
 
-  testWidgets('produk baru langsung lanjut ke form HPP', (t) async {
+  testWidgets('produk baru langsung lanjut ke form modal', (t) async {
     t.view.physicalSize = const Size(1173, 768);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -85,24 +85,24 @@ void main() {
     await t.tap(find.text('Simpan'));
     await _settle(t);
     // Setelah tersimpan, form HPP produk itu terbuka dan bisa ditutup.
-    expect(find.text('HPP Kopi Hitam'), findsOneWidget);
+    expect(find.text('Modal Kopi Hitam'), findsOneWidget);
     await t.tap(find.text('Batal'));
     await _settle(t);
-    expect(find.text('HPP Kopi Hitam'), findsNothing);
+    expect(find.text('Modal Kopi Hitam'), findsNothing);
     // Detail produk menawarkan Atur HPP bila belum diisi.
-    expect(find.text('Atur HPP'), findsOneWidget);
+    expect(find.text('Atur modal'), findsOneWidget);
 
     // Pusat notifikasi mencatat tambah produk; ketuk langsung ke produk itu dari halaman lain.
     await t.tap(find.text('Biaya').first);
     await _settle(t);
-    expect(find.text('Atur HPP'), findsNothing);
+    expect(find.text('Atur modal'), findsNothing);
     await t.tap(find.byTooltip('Notifikasi'));
     await _settle(t);
     expect(find.textContaining('Produk ditambah'), findsWidgets);
     await t.tap(find.textContaining('Kopi Hitam').first);
     await _settle(t);
     expect(
-      find.text('Atur HPP'),
+      find.text('Atur modal'),
       findsOneWidget,
     ); // produk terpilih di halaman Produk
     expect(t.takeException(), isNull);

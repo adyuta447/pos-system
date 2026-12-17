@@ -105,7 +105,7 @@ class _HppFormState extends ConsumerState<HppForm> {
     ];
 
     return PosFormDialog(
-      title: 'HPP ${widget.product.name}',
+      title: 'Modal ${widget.product.name}',
       maxWidth: 600,
       formKey: _form,
       dirty: _draft != widget.initial,
@@ -114,7 +114,8 @@ class _HppFormState extends ConsumerState<HppForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DialogSection(
-            title: 'Resep bahan per porsi',
+            title: 'Bahan untuk 1 porsi',
+            subtitle: 'Kalau harga bahan naik, modal semua menu yang memakainya ikut berubah.',
             trailing: PosButton.ghost(
               label: 'Kelola bahan',
               size: PosButtonSize.sm,
@@ -135,25 +136,22 @@ class _HppFormState extends ConsumerState<HppForm> {
           ),
           const SizedBox(height: 20),
           DialogSection(
-            title: 'Gas, minyak & listrik alat',
-            subtitle: 'Isi bobot 2 kalau produk ini pakai dua kali lipat, misalnya digoreng lebih lama.',
+            title: 'Gas & minyak',
+            subtitle: 'Pilih angka 2 kalau menu ini lebih boros dua kali, misalnya digoreng lebih lama.',
             children: [
               if (shared.isEmpty)
-                Text(
-                  'Belum ada gas, minyak, atau alat.',
-                  style: PosText.bodyMuted,
-                ),
+                Text('Belum ada gas atau minyak.', style: PosText.bodyMuted),
               for (final c in shared) _consumableRow(c, tariff),
             ],
           ),
           const SizedBox(height: 20),
           DialogSection(
-            title: 'Biaya lain per porsi (opsional)',
-            subtitle: 'Buat biaya tanpa takaran, misalnya bumbu racik Rp800.',
+            title: 'Tambahan di luar bahan (opsional)',
+            subtitle: 'Yang tidak perlu ditakar, langsung isi harganya. Misalnya bumbu racik Rp800.',
             children: [
               for (final (i, r) in _rows.indexed) _directRow(i, r),
               PosButton.ghost(
-                label: 'Tambah biaya lain',
+                label: 'Tambah',
                 icon: LucideIcons.plus,
                 size: PosButtonSize.sm,
                 onPressed: () => setState(() => _rows.add(_DirectRow())),
@@ -166,20 +164,20 @@ class _HppFormState extends ConsumerState<HppForm> {
         spacing: 12,
         children: [
           CostPreview(
-            label: 'HPP per porsi',
+            label: 'Modal per porsi',
             value: hpp == null ? 'Belum diatur' : formatRupiah(hpp),
             rows: [
               if (hpp != null) ('Harga jual', formatRupiah(price)),
               if (hpp != null)
                 (
-                  'Margin kontribusi',
+                  'Untung per porsi',
                   '${formatRupiah(price - hpp)} (${formatBp(ratioBp(price - hpp, price))})',
                 ),
             ],
           ),
           if (hpp != null && price - hpp <= 0)
             const AlertBanner(
-              'Harga jual masih di bawah HPP, produk ini bakal rugi terus.',
+              'Harga jual masih di bawah modal, produk ini bakal rugi terus.',
               tone: AlertTone.danger,
             ),
         ],
@@ -250,7 +248,7 @@ class _HppFormState extends ConsumerState<HppForm> {
               controller: r.name,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Komponen',
+                labelText: 'Nama',
                 isDense: true,
               ),
               validator: (v) =>

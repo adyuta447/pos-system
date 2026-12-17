@@ -4,8 +4,8 @@
 
 /// Jenis biaya: Biaya Variabel (dihitung per porsi) atau Biaya Tetap (overhead).
 enum CostType {
-  variable('Biaya Variabel'),
-  fixed('Biaya Tetap');
+  variable('Biaya Per Porsi'),
+  fixed('Biaya Bulanan');
 
   const CostType(this.label);
   final String label;

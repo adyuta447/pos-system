@@ -13,11 +13,7 @@ int _tariffOf(WidgetRef ref) =>
     ref.watch(settingsProvider).value?.plnTariffSen ?? defaultPlnTariffSen;
 
 /// Ringkasan biaya per porsi untuk satu bahan, mis. "Rp110 / porsi".
-String consumableCostLabel(
-  ConsumableView c,
-  int tariffSen, {
-  bool withToken = true,
-}) {
+String consumableCostLabel(ConsumableView c, int tariffSen) {
   if (c.includedInRent) return 'Termasuk sewa';
   if (c.kind == ConsumableKind.ingredient) {
     final pack = c.portionsPerUnit;
@@ -26,13 +22,6 @@ String consumableCostLabel(
   }
   final perPortion = c.costPerPortion(tariffSenPerKwh: tariffSen);
   if (perPortion == null) return 'Data belum lengkap';
-  final perCook = c.costPerCook(tariffSenPerKwh: tariffSen);
-  if (perCook != null) {
-    final token = withToken && perCook > 0
-        ? ', token Rp10.000 ≈ ${10000 ~/ perCook}× pakai'
-        : '';
-    return '${formatRupiah(perCook)} / pakai, ${formatRupiah(perPortion)} / porsi$token';
-  }
   return '${formatRupiah(perPortion)} / porsi';
 }
 
@@ -54,20 +43,11 @@ Widget consumableCostPreview(ConsumableView c, int tariffSen) {
       value: 'Data belum lengkap',
     );
   }
-  final perCook = c.costPerCook(tariffSenPerKwh: tariffSen);
-  return CostPreview(
-    label: 'Biaya per porsi',
-    value: formatRupiah(perPortion),
-    rows: [
-      if (perCook != null) ('Per sekali pakai', formatRupiah(perCook)),
-      if (perCook != null && perCook > 0)
-        ('Token Rp10.000 cukup untuk', '${10000 ~/ perCook}× pakai'),
-    ],
-  );
+  return CostPreview(label: 'Biaya per porsi', value: formatRupiah(perPortion));
 }
 
 /// Dialog tambah atau ubah satu bahan. Pemilik hanya mengisi yang bisa dilihat atau dihitung:
-/// harga beli, perkiraan porsi per unit (dikoreksi data nyata), watt stiker, dan menit.
+/// harga beli dan perkiraan porsi per unit (dikoreksi data nyata).
 class ConsumableForm extends ConsumerStatefulWidget {
   const ConsumableForm({super.key, this.consumable, this.initialKind});
   final ConsumableView? consumable;
@@ -108,30 +88,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
   late final _ppu = TextEditingController(
     text: _c?.portionsPerUnit?.toString(),
   );
-  late final _watt = TextEditingController(text: _c?.watt?.toString());
-  late final _cook = TextEditingController(text: _c?.cookMinutes?.toString());
-  late final _warmWatt = TextEditingController(
-    text: (_c?.warmWatt ?? 0) > 0 ? _c!.warmWatt.toString() : '',
-  );
-  late final _warmMin = TextEditingController(
-    text: (_c?.warmMinutes ?? 0) > 0 ? _c!.warmMinutes.toString() : '',
-  );
-  late final _ppc = TextEditingController(
-    text: _c?.portionsPerCook?.toString(),
-  );
-
-  List<TextEditingController> get _all => [
-    _name,
-    _unit,
-    _price,
-    _ppu,
-    _watt,
-    _cook,
-    _warmWatt,
-    _warmMin,
-    _ppc,
-    _quota,
-  ];
+  List<TextEditingController> get _all => [_name, _unit, _price, _ppu, _quota];
 
   @override
   void initState() {
@@ -166,11 +123,6 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
     },
     lastPrice: _int(_price) ?? 0,
     portionsPerUnit: _int(_ppu),
-    watt: _int(_watt),
-    cookMinutes: _int(_cook),
-    warmWatt: _int(_warmWatt) ?? 0,
-    warmMinutes: _int(_warmMin) ?? 0,
-    portionsPerCook: _int(_ppc),
     includedInRent: _inRent && _kind != ConsumableKind.ingredient,
     monthlyQuota: _inRent ? _int(_quota) : null,
   );
@@ -217,10 +169,9 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
   @override
   Widget build(BuildContext context) {
     final tariff = _tariffOf(ref);
-    final yieldBased = _kind == ConsumableKind.yieldBased;
     final unit = _unit.text.trim().isEmpty ? 'unit' : _unit.text.trim();
     return PosFormDialog(
-      title: _c == null ? 'Tambah bahan atau alat' : 'Ubah ${_c.name}',
+      title: _c == null ? 'Tambah bahan' : 'Ubah ${_c.name}',
       formKey: _form,
       dirty: _edited,
       busy: _saving,
@@ -243,7 +194,10 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
         children: [
           if (_c == null)
             PosSegmented(
-              labels: [for (final k in ConsumableKind.values) k.label],
+              labels: [
+                for (final k in ConsumableKind.values)
+                  if (k.purchased) k.label,
+              ],
               selected: _kind.index,
               onChanged: (i) => setState(() {
                 _kind = ConsumableKind.values[i];
@@ -260,8 +214,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
                 ConsumableKind.ingredient =>
                   'Misalnya Beras, Ayam potong, Cabai rawit',
                 ConsumableKind.yieldBased => 'Misalnya Gas 3 kg, Minyak goreng',
-                ConsumableKind.appliance =>
-                  'Misalnya Rice cooker, Blender, Oven',
+                ConsumableKind.appliance => '',
               },
             ),
             validator: (v) =>
@@ -303,7 +256,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
                 _edited = true;
               }),
             ),
-          ] else if (yieldBased) ...[
+          ] else ...[
             FieldRow(
               minColumnWidth: 200,
               children: [
@@ -337,7 +290,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
               _ppu,
               '1 $unit cukup untuk kira-kira berapa porsi?',
               suffix: 'porsi',
-              helper: 'Hitung semua menu sekaligus. Menu yang lebih boros atur bobotnya di resep.',
+              helper: 'Hitung semua menu sekaligus. Menu yang lebih boros bisa diatur di resepnya.',
             ),
             if (_measured case final m?)
               AlertBanner(
@@ -356,53 +309,11 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
                 'di menu Biaya dan ditautkan ke bahan ini.',
                 style: PosText.caption,
               ),
-          ] else ...[
-            FieldRow(
-              minColumnWidth: 200,
-              children: [
-                Expanded(
-                  child: _number(_watt, 'Daya (lihat stiker)', suffix: 'W'),
-                ),
-                Expanded(
-                  child: _number(_cook, 'Lama sekali pakai', suffix: 'menit'),
-                ),
-              ],
-            ),
-            FieldRow(
-              minColumnWidth: 200,
-              children: [
-                Expanded(
-                  child: _number(
-                    _warmWatt,
-                    'Daya hangat',
-                    suffix: 'W',
-                    helper: 'Opsional',
-                    required: false,
-                  ),
-                ),
-                Expanded(
-                  child: _number(
-                    _warmMin,
-                    'Lama hangat',
-                    suffix: 'menit',
-                    helper: 'Opsional',
-                    required: false,
-                  ),
-                ),
-              ],
-            ),
-            _number(_ppc, 'Porsi per sekali pakai', suffix: 'porsi'),
-            Text(
-              'Khusus alat yang dipakai per batch. Kulkas dan lampu yang nyala terus '
-              'tidak perlu diisi, sudah masuk biaya tetap lewat tagihan PLN. '
-              'Tarif sekarang ${formatSen(tariff)}/kWh, bisa diubah di Laporan BEP > Atur BEP.',
-              style: PosText.caption.copyWith(height: 1.4),
-            ),
           ],
           if (_kind != ConsumableKind.ingredient) ...[
             OptionRow(
               label: 'Sudah termasuk sewa',
-              caption: 'Tidak dihitung ke HPP, biayanya sudah ada di sewa.',
+              caption: 'Tidak dihitung ke modal, biayanya sudah ada di sewa.',
               checked: _inRent,
               onChanged: (v) => setState(() {
                 _inRent = v;
@@ -413,7 +324,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
               _number(
                 _quota,
                 'Jatah per bulan (opsional)',
-                suffix: yieldBased ? unit : 'kWh',
+                suffix: unit,
                 helper: 'Kosongkan bila tanpa batas',
                 required: false,
               ),

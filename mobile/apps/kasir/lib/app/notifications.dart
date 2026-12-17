@@ -53,7 +53,7 @@ List<PosNotification> _attention(
   return [
     if (notSet.isNotEmpty)
       PosNotification(
-        title: '${notSet.length} produk belum ada HPP',
+        title: '${notSet.length} produk belum ada modal',
         message: notSet.map((p) => p.name).join(', '),
         urgent: true,
         // Langsung ke produk pertama yang HPP-nya belum diatur.
@@ -66,19 +66,19 @@ List<PosNotification> _attention(
       ),
     if (soldBefore.isNotEmpty)
       PosNotification(
-        title: '${soldBefore.length} produk laku sebelum ada HPP',
+        title: '${soldBefore.length} produk laku sebelum ada modal',
         message:
             'Penjualan ${formatRupiah(soldBefore.fold(0, (s, p) => s + p.salesWithoutHpp))} '
-            'belum masuk hitungan BEP dan laba. Ketuk untuk pakai HPP sekarang.',
+            'belum masuk hitungan BEP dan untung bersih. Ketuk untuk pakai modal sekarang.',
         urgent: true,
         onTap: () => _applyHpp(context, ref),
       ),
     if (r.fixedCost == 0)
       PosNotification(
-        title: 'Biaya tetap masih Rp0',
+        title: 'Biaya bulanan masih Rp0',
         message:
             'BEP belum bisa dihitung. Catat sewa, gaji, internet, atau listrik di menu Biaya '
-            'sebagai Biaya Tetap.',
+            'sebagai Biaya Bulanan.',
         urgent: true,
         onTap: () => _open(context, ref, ActivityEntity.expense),
       ),
@@ -136,10 +136,10 @@ Future<void> _applyHpp(BuildContext context, WidgetRef ref) async {
   final ok = await showPosDialog<bool>(
     context: context,
     builder: (d) => PosFormDialog(
-      title: 'Pakai HPP sekarang?',
+      title: 'Pakai modal sekarang?',
       body: Text(
-        'Penjualan sebelum HPP diatur bakal pakai HPP yang sekarang, jadi ikut masuk '
-        'BEP dan laba. Penjualan yang sudah ada HPP-nya tetap aman.',
+        'Penjualan sebelum modal diatur bakal pakai modal yang sekarang, jadi ikut masuk '
+        'BEP dan untung bersih. Penjualan yang sudah ada modal-nya tetap aman.',
         style: PosText.bodyMuted.copyWith(height: 1.5),
       ),
       actions: [
@@ -149,7 +149,7 @@ Future<void> _applyHpp(BuildContext context, WidgetRef ref) async {
           onPressed: () => Navigator.pop(d, false),
         ),
         PosButton.primary(
-          label: 'Pakai HPP sekarang',
+          label: 'Pakai modal sekarang',
           size: PosButtonSize.md,
           onPressed: () => Navigator.pop(d, true),
         ),
@@ -163,8 +163,8 @@ Future<void> _applyHpp(BuildContext context, WidgetRef ref) async {
   if (context.mounted) {
     await showNotice(
       context,
-      title: 'HPP sudah dipakai',
-      message: '$n item penjualan sekarang sudah pakai HPP.',
+      title: 'Modal sudah dipakai',
+      message: '$n item penjualan sekarang sudah pakai modal.',
     );
   }
 }

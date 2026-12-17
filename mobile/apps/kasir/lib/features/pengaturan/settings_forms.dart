@@ -43,26 +43,7 @@ class BepFields extends StatelessWidget {
       children: [
         const SectionTitle(
           'Biaya & BEP',
-          subtitle: 'Buat hitung listrik alat dan target harian',
-        ),
-        TextFormField(
-          initialValue: formatSen(draft.plnTariffSen),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [DecimalThousandsInputFormatter()],
-          decoration: const InputDecoration(
-            labelText: 'Tarif listrik PLN',
-            prefixText: 'Rp ',
-            suffixText: '/ kWh',
-            helperText: 'Cek di tagihan atau struk token, misalnya 1.444,70',
-          ),
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          validator: (v) =>
-              parseSen(v ?? '') == null ? 'Angka, maks 2 desimal (koma)' : null,
-          onChanged: (v) {
-            if (parseSen(v) case final sen?) {
-              onChanged(draft.copyWith(plnTariffSen: sen));
-            }
-          },
+          subtitle: 'Buat hitung target harian',
         ),
         Text('Hari kerja per minggu', style: PosText.label),
         PosSegmented(

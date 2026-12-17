@@ -25,7 +25,7 @@ void main() {
           'SELECT COUNT(*) n FROM consumables WHERE included_in_rent = 1',
         )
         .getSingle();
-    expect(inRent.read<int>('n'), 2);
+    expect(inRent.read<int>('n'), 1);
     // ignore: avoid_print
     print(
       'all-in fixed=${r.fixedCost} bep=${r.bep.bepRupiah} profit=${r.profit}',

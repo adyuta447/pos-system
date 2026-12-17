@@ -65,7 +65,7 @@ Future<int> _seed(
     throw StateError('Tanggal 1: belum ada hari lalu di bulan ini.');
   }
 
-  // --- Bahan & alat (harga pasar 2026, perkiraan).
+  // --- Bahan (harga pasar 2026, perkiraan).
   Future<String> c(ConsumableView v) => catalog.saveConsumable(v);
   const ing = ConsumableKind.ingredient;
   final beras = await c(
@@ -160,21 +160,6 @@ Future<int> _seed(
       portionsPerUnit: 120,
     ),
   );
-  final rice = await c(
-    ConsumableView(
-      id: '',
-      name: 'Rice cooker',
-      kind: ConsumableKind.appliance,
-      watt: 400,
-      cookMinutes: 30,
-      warmWatt: 40,
-      warmMinutes: 240,
-      portionsPerCook: 20,
-      includedInRent: inRent,
-      monthlyQuota: inRent ? 40 : null, // kWh
-    ),
-  );
-
   // --- Produk + resep. Takaran bahan baku disimpan × ingredientAmountScale.
   final catId = await catalog.saveCategory(name: 'Menu Contoh');
   final siapSaji = await catalog.saveSubcategory(
@@ -192,6 +177,9 @@ Future<int> _seed(
           int price,
           Map<String, int> ing,
           List<String> shared,
+
+          /// Tambahan di luar bahan yang tidak ditakar (Rp per porsi).
+          Map<String, int> extra,
           int lo,
           int hi,
         })
@@ -200,7 +188,8 @@ Future<int> _seed(
           name: 'Nasi Ayam Goreng',
           price: 20000,
           ing: {beras: 150, ayam: 1},
-          shared: [gas, minyak, rice],
+          shared: [gas, minyak],
+          extra: {'Bumbu racik': 800, 'Kemasan': 500},
           lo: 28,
           hi: 48,
         ),
@@ -208,7 +197,8 @@ Future<int> _seed(
           name: 'Nasi Telur',
           price: 13000,
           ing: {beras: 150, telur: 1},
-          shared: [gas, minyak, rice],
+          shared: [gas, minyak],
+          extra: {'Bumbu racik': 600, 'Kemasan': 500},
           lo: 14,
           hi: 26,
         ),
@@ -217,6 +207,7 @@ Future<int> _seed(
           price: 15000,
           ing: {mie: 1, telur: 1},
           shared: [gas, minyak],
+          extra: {'Bumbu racik': 600, 'Kemasan': 500},
           lo: 10,
           hi: 20,
         ),
@@ -225,6 +216,7 @@ Future<int> _seed(
           price: 5000,
           ing: {teh: 1, gula: 20},
           shared: [],
+          extra: {'Es batu': 200},
           lo: 40,
           hi: 70,
         ),
@@ -233,6 +225,7 @@ Future<int> _seed(
           price: 8000,
           ing: {jeruk: 2, gula: 15},
           shared: [],
+          extra: {'Es batu': 200},
           lo: 8,
           hi: 18,
         ),
@@ -254,6 +247,10 @@ Future<int> _seed(
     await catalog.saveProductCost(
       ProductCost(
         productId: id,
+        direct: [
+          for (final e in m.extra.entries)
+            DirectCost(name: e.key, costPerPortion: e.value),
+        ],
         consumables: [
           for (final e in m.ing.entries)
             ConsumableLink(
@@ -266,7 +263,7 @@ Future<int> _seed(
     );
   }
 
-  // Kemasan beli: (isi, harga). Rice cooker tidak dibeli: listriknya lewat tagihan PLN.
+  // Kemasan beli: (isi, harga).
   final pack = {
     beras: (5000, 72000),
     ayam: (8, 48000),
@@ -298,7 +295,6 @@ Future<int> _seed(
     CostType type = CostType.variable,
     String? consumableId,
     int qty = 1,
-    bool pln = false,
     ExpensePaymentSource source = ExpensePaymentSource.cash,
   }) => expense.save(
     category: category,
@@ -307,7 +303,6 @@ Future<int> _seed(
     qty: qty,
     consumableId: consumableId,
     costType: type,
-    isPlnBill: pln,
     source: source,
     date: day,
   );
@@ -353,6 +348,7 @@ Future<int> _seed(
       }
       onHand[id] = onHand[id]! + qty * p.$1 - used;
     }
+    await spend(day, 'Bahan baku', 'Bumbu racik', 50000);
     await spend(day, 'Bahan baku', 'Es batu', 8000 + rnd.nextInt(5) * 1000);
     if (day.day % 3 == 1) {
       await spend(
@@ -451,7 +447,6 @@ Future<int> _seed(
       item,
       amount,
       type: CostType.fixed,
-      pln: item == 'Listrik PLN',
       source: ExpensePaymentSource.nonCash,
     );
   }

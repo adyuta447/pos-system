@@ -369,6 +369,33 @@ Future<void> _recomputeHpp(PosDatabase db, {List<String>? productIds}) async {
   }
 }
 
+/// v18: listrik alat tidak lagi dihitung per porsi (seluruh tagihan PLN jadi biaya bulanan).
+/// Barisnya hanya ditandai terhapus, lalu modal produk yang memakainya dihitung ulang.
+Future<void> retireAppliances(PosDatabase db) async {
+  final rows =
+      await (db.select(db.consumables)..where(
+            (c) =>
+                c.kind.equals(ConsumableKind.appliance.dbValue) &
+                c.deletedAt.isNull(),
+          ))
+          .get();
+  if (rows.isEmpty) return;
+  final ids = [for (final r in rows) r.id];
+  final affected = {
+    for (final id in ids) ...await _productsUsing(db, id),
+  }.toList();
+  final now = DateTime.now();
+  await (db.update(db.consumables)..where((c) => c.id.isIn(ids))).write(
+    ConsumablesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+  );
+  await (db.update(
+    db.productConsumables,
+  )..where((l) => l.consumableId.isIn(ids) & l.deletedAt.isNull())).write(
+    ProductConsumablesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+  );
+  await _recomputeHpp(db, productIds: affected);
+}
+
 /// Produk yang memakai bahan [consumableId].
 Future<List<String>> _productsUsing(PosDatabase db, String consumableId) async {
   final rows =
@@ -1126,7 +1153,7 @@ class LocalCatalogRepository implements CatalogRepository {
       ActivityEntity.product,
       pid,
       ActivityAction.updated,
-      '${await _productName(pid)} (HPP)',
+      '${await _productName(pid)} (modal)',
     );
   });
 }

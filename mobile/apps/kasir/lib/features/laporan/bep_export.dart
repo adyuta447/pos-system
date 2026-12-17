@@ -11,11 +11,11 @@ const _sRingkasan = 'Ringkasan';
 const _sProduk = 'Per Produk';
 const _sPengeluaran = 'Pengeluaran';
 const _sHarian = 'BEP Harian';
-const _sVariabel = 'Biaya Variabel';
+const _sVariabel = 'Biaya Per Porsi';
 const _sCara = 'Cara Hitung';
 const _sDelivery = 'Delivery';
 const _sArusKas = 'Arus Kas';
-const _sTetap = 'Biaya Tetap';
+const _sTetap = 'Biaya Bulanan';
 
 bool _wholeMonth(DateTime start, DateTime? end) =>
     end == null || (start.day == 1 && end == endOfMonth(start));
@@ -92,7 +92,7 @@ List<XSheet> buildBepSheets(
   );
   final pengeluaran = XSheet(
     _sPengeluaran,
-    widths: [12, 14, 26, 14, 11, 20, 7, 14, 15, 30],
+    widths: [12, 14, 26, 14, 20, 7, 14, 15, 30],
     freezeRows: 1,
     filterRow: 1,
     tabColor: 'C55A11',
@@ -106,7 +106,7 @@ List<XSheet> buildBepSheets(
   );
   final variabel = XSheet(
     _sVariabel,
-    widths: [22, 18, 14, 13, 9, 11, 11, 12, 13, 15, 14, 11, 16, 14, 15, 15],
+    widths: [22, 18, 14, 13, 15, 14, 11, 16, 14, 15, 15],
     freezeRows: 1,
     filterRow: 1,
     tabColor: 'BF8F00',
@@ -134,16 +134,12 @@ List<XSheet> buildBepSheets(
 
   // Baris tetap di Ringkasan dipakai rumus sheet lain, jadi ditentukan di awal.
   const rowDays = 5;
-  const rowTariff = 6;
-  const rowVarElec = 7;
-  const rowSales = 10;
-  const rowVc = 11;
-  const rowCm = 12;
-  const rowFixedExp = 14;
-  const rowPln = 15;
-  const rowFc = 17;
-  const rowBep = 18;
-  const rowDaily = 19;
+  const rowSales = 8;
+  const rowVc = 9;
+  const rowCm = 10;
+  const rowFc = 12;
+  const rowBep = 13;
+  const rowDaily = 14;
   String rg(int row) => ref(_sRingkasan, 'B', row);
 
   // ---- Pengeluaran: satu baris per catatan, jenis biaya bisa diubah pemilik.
@@ -153,7 +149,6 @@ List<XSheet> buildBepSheets(
       'Kategori',
       'Item',
       'Jenis biaya',
-      'Tagihan PLN',
       'Bahan',
       'Unit',
       'Sumber kas',
@@ -171,7 +166,6 @@ List<XSheet> buildBepSheets(
       XText(e.category),
       XText(e.item ?? ''),
       XText(e.costType.label),
-      XText(e.isPlnBill ? 'Ya' : 'Tidak'),
       XText(consumableNames[e.consumableId] ?? ''),
       e.consumableId == null ? null : XNum(e.qty),
       XText(e.source.label),
@@ -179,27 +173,26 @@ List<XSheet> buildBepSheets(
       XText(e.note ?? ''),
     ]);
   }
-  final amountCol = "'$_sPengeluaran'!\$I:\$I";
+  final amountCol = "'$_sPengeluaran'!\$H:\$H";
   final typeCol = "'$_sPengeluaran'!\$D:\$D";
-  final plnCol = "'$_sPengeluaran'!\$E:\$E";
 
   // ---- Per Produk.
   produk.add([
     for (final h in [
       'Produk',
       'Harga jual',
-      'HPP / porsi',
-      'Margin / unit',
-      'Rasio margin',
+      'Modal / porsi',
+      'Untung / porsi',
+      'Persen untung',
       'Terjual',
       'Penjualan',
-      'Biaya variabel',
-      'BEP unit',
+      'Biaya per porsi',
+      'Porsi balik modal',
       'BEP / hari',
-      'Terjual tanpa HPP',
-      'Penjualan tanpa HPP',
-      'Margin kontribusi',
-      'Porsi margin',
+      'Terjual tanpa modal',
+      'Penjualan tanpa modal',
+      'Untung kotor',
+      'Porsi untung',
       'Status',
     ])
       XText(h, XStyle.header),
@@ -210,11 +203,11 @@ List<XSheet> buildBepSheets(
   for (final p in r.products) {
     final n = produk.nextRow;
     final status = p.hppMissing
-        ? 'HPP belum diatur'
+        ? 'Modal belum diatur'
         : p.qtyWithoutHpp > 0
-        ? 'Sebagian terjual sebelum HPP diatur'
+        ? 'Sebagian terjual sebelum modal diatur'
         : p.bepUnits == null
-        ? 'Harga tidak menutup HPP'
+        ? 'Harga tidak menutup modal'
         : 'OK';
     final ratio = p.hpp == null
         ? null
@@ -282,7 +275,7 @@ List<XSheet> buildBepSheets(
       : XNum(0, style);
   const blank = XText('', XStyle.total);
   produk.add([
-    const XText('Total (hanya produk ber-HPP)', XStyle.total),
+    const XText('Total (hanya produk bermodal)', XStyle.total),
     blank,
     blank,
     blank,
@@ -304,8 +297,8 @@ List<XSheet> buildBepSheets(
       ..add([])
       ..add([
         XText(
-          'Peringatan: ${missing.length} produk HPP belum diatur (${missing.map((p) => p.name).join(', ')}). '
-          'Penjualannya ada di kolom "tanpa HPP" dan tidak dihitung di BEP.',
+          'Peringatan: ${missing.length} produk modal belum diatur (${missing.map((p) => p.name).join(', ')}). '
+          'Penjualannya ada di kolom "tanpa modal" dan tidak dihitung di BEP.',
           XStyle.bad,
         ),
       ]);
@@ -332,22 +325,14 @@ List<XSheet> buildBepSheets(
       const XText('Hari buka (periode laporan)'),
       XNum(r.daysOpen, XStyle.input),
     ])
-    ..add([
-      const XText('Tarif listrik (Rp/kWh)'),
-      XNum(r.tariffSenPerKwh / 100, XStyle.inputDecimal),
-    ])
-    ..add([
-      const XText('Listrik alat yang sudah masuk HPP'),
-      XNum(r.variableElectricity, XStyle.inputRupiah),
-    ])
     ..add([])
     ..add([
-      const XText('Laba (variable costing)', XStyle.section),
+      const XText('Untung bersih', XStyle.section),
       const XText('', XStyle.section),
       const XText('', XStyle.section),
     ])
     ..add([
-      const XText('Penjualan ber-HPP'),
+      const XText('Penjualan terhitung'),
       XFormula(
         ref(_sProduk, 'G', totalRow),
         cached: r.salesWithHpp,
@@ -355,7 +340,7 @@ List<XSheet> buildBepSheets(
       ),
     ])
     ..add([
-      const XText('Biaya variabel (HPP terjual)'),
+      const XText('Biaya per porsi (modal terjual)'),
       XFormula(
         ref(_sProduk, 'H', totalRow),
         cached: r.variableCost,
@@ -363,11 +348,11 @@ List<XSheet> buildBepSheets(
       ),
     ])
     ..add([
-      const XText('Margin kontribusi'),
+      const XText('Untung kotor'),
       XFormula('B$rowSales-B$rowVc', cached: cm, style: XStyle.boldRupiah),
     ])
     ..add([
-      const XText('Rasio margin kontribusi'),
+      const XText('Persen untung kotor'),
       XFormula(
         'IF(B$rowSales=0,"",B$rowCm/B$rowSales)',
         cached: _frac(bep.contributionRatioBp) ?? _empty,
@@ -375,33 +360,9 @@ List<XSheet> buildBepSheets(
       ),
     ])
     ..add([
-      const XText('Pengeluaran biaya tetap (selain PLN)'),
+      const XText('Biaya bulanan', XStyle.total),
       XFormula(
-        'SUMIFS($amountCol,$typeCol,"${CostType.fixed.label}",$plnCol,"<>Ya")',
-        cached: r.fixedExpenses,
-        style: XStyle.rupiah,
-      ),
-    ])
-    ..add([
-      const XText('Tagihan PLN'),
-      XFormula(
-        'SUMIFS($amountCol,$plnCol,"Ya")',
-        cached: r.plnBill,
-        style: XStyle.rupiah,
-      ),
-    ])
-    ..add([
-      const XText('Listrik tetap (PLN − listrik alat)'),
-      XFormula(
-        'MAX(0,B$rowPln-B$rowVarElec)',
-        cached: r.fixedElectricityCost,
-        style: XStyle.rupiah,
-      ),
-    ])
-    ..add([
-      const XText('Biaya tetap', XStyle.total),
-      XFormula(
-        'B$rowFixedExp+B${rowPln + 1}',
+        'SUMIFS($amountCol,$typeCol,"${CostType.fixed.label}")',
         cached: r.fixedCost,
         style: XStyle.totalRupiah,
       ),
@@ -423,7 +384,7 @@ List<XSheet> buildBepSheets(
       ),
     ])
     ..add([
-      const XText('Laba', XStyle.total),
+      const XText('Untung bersih', XStyle.total),
       XFormula(
         'B$rowCm-B$rowFc',
         cached: bep.profit,
@@ -431,7 +392,7 @@ List<XSheet> buildBepSheets(
       ),
     ])
     ..add([
-      const XText('Margin keamanan'),
+      const XText('Jarak aman dari rugi'),
       XFormula(
         'IF(B$rowCm<=0,"",(B$rowCm-B$rowFc)/B$rowCm)',
         cached: _frac(bep.marginOfSafetyBp) ?? _empty,
@@ -459,7 +420,7 @@ List<XSheet> buildBepSheets(
       XFormula('SUM($amountCol)', cached: r.cashOut, style: XStyle.rupiah),
     ])
     ..add([
-      const XText('Selisih kas', XStyle.total),
+      const XText('Sisa uang', XStyle.total),
       XFormula(
         'B$rowAllSales-B${rowAllSales + 1}',
         cached: r.cashFlow,
@@ -470,14 +431,10 @@ List<XSheet> buildBepSheets(
   // Keterangan singkat di kolom C supaya Ringkasan bisa dibaca tanpa sheet Cara Hitung.
   const notes = {
     rowDays: 'Dipakai membagi BEP bulanan jadi target harian.',
-    rowTariff: 'Untuk listrik alat per porsi (sheet Biaya Variabel).',
-    rowVarElec:
-        'Bagian tagihan PLN yang sudah dihitung di HPP lewat listrik alat.',
-    rowSales: 'Hanya penjualan produk yang sudah punya HPP.',
-    rowVc: 'HPP snapshot × jumlah terjual.',
-    rowCm: 'Sisa penjualan untuk menutup biaya tetap.',
-    rowFixedExp: 'Pengeluaran berjenis Biaya Tetap, selain tagihan PLN.',
-    rowFc: 'Total yang harus ditutup margin kontribusi tiap bulan.',
+    rowSales: 'Hanya penjualan produk yang sudah punya modal.',
+    rowVc: 'Modal snapshot × jumlah terjual.',
+    rowCm: 'Sisa penjualan untuk menutup biaya bulanan.',
+    rowFc: 'Total yang harus ditutup untung kotor tiap bulan.',
     rowBep: 'Penjualan minimal sebulan supaya tidak rugi.',
     rowDaily: 'Target penjualan per hari buka.',
   };
@@ -489,8 +446,8 @@ List<XSheet> buildBepSheets(
       ..add([])
       ..add([
         XText(
-          'Peringatan: ${missing.length} produk HPP belum diatur — penjualan '
-          '${formatRupiah(r.salesWithoutHpp)} tidak dihitung di BEP dan laba. Lihat sheet $_sProduk.',
+          'Peringatan: ${missing.length} produk modal belum diatur — penjualan '
+          '${formatRupiah(r.salesWithoutHpp)} tidak dihitung di BEP dan untung bersih. Lihat sheet $_sProduk.',
           XStyle.bad,
         ),
       ]);
@@ -501,13 +458,13 @@ List<XSheet> buildBepSheets(
     for (final h in [
       'Tanggal',
       'Penjualan',
-      'Penjualan ber-HPP',
-      'Target BEP harian',
+      'Penjualan terhitung',
+      'Target harian',
       '% tercapai',
       'Status',
-      'HPP terjual',
-      'Margin kontribusi',
-      'Sisa biaya tetap',
+      'Modal terjual',
+      'Untung kotor',
+      'Belum tertutup',
     ])
       XText(h, XStyle.header),
   ]);
@@ -548,15 +505,10 @@ List<XSheet> buildBepSheets(
   // ---- Biaya Variabel: estimasi vs aktual per bahan.
   variabel.add([
     for (final h in [
-      'Bahan / alat',
+      'Bahan',
       'Jenis',
       'Harga terakhir',
       'Porsi / unit',
-      'Watt',
-      'Menit pakai',
-      'Watt hangat',
-      'Menit hangat',
-      'Porsi / pakai',
       'Estimasi Rp/porsi',
       'Total dibeli',
       'Unit dibeli',
@@ -570,7 +522,6 @@ List<XSheet> buildBepSheets(
   for (final u in r.consumables) {
     final c = u.consumable;
     final n = variabel.nextRow;
-    final isYield = c.kind.purchased;
     final est = u.estimatedCostPerPortion;
     final diff = est == null || u.actualCostPerPortion == null
         ? null
@@ -579,17 +530,10 @@ List<XSheet> buildBepSheets(
     variabel.add([
       XText(c.name),
       XText(c.kind.label),
-      if (isYield) XNum(c.lastPrice, XStyle.rupiah) else null,
-      if (isYield) opt(c.portionsPerUnit) else null,
-      if (isYield) null else opt(c.watt),
-      if (isYield) null else opt(c.cookMinutes),
-      if (isYield) null else XNum(c.warmWatt),
-      if (isYield) null else XNum(c.warmMinutes),
-      if (isYield) null else opt(c.portionsPerCook),
+      XNum(c.lastPrice, XStyle.rupiah),
+      opt(c.portionsPerUnit),
       XFormula(
-        isYield
-            ? 'IF(N(D$n)>0,ROUND(C$n/D$n,0),"")'
-            : 'IF(N(I$n)>0,ROUND((E$n*F$n+G$n*H$n)*${rg(rowTariff)}/(60*1000*I$n),0),"")',
+        'IF(N(D$n)>0,ROUND(C$n/D$n,0),"")',
         cached: est ?? _empty,
         style: XStyle.rupiah,
       ),
@@ -597,16 +541,16 @@ List<XSheet> buildBepSheets(
       XNum(u.unitsPurchased),
       XNum(u.weightedPortionsSold),
       XFormula(
-        'IF(M$n=0,"",ROUND(K$n/M$n,0))',
+        'IF(H$n=0,"",ROUND(F$n/H$n,0))',
         cached: u.actualCostPerPortion ?? _empty,
         style: XStyle.rupiah,
       ),
       XFormula(
-        'IF(L$n=0,"",ROUND(M$n/L$n,0))',
+        'IF(G$n=0,"",ROUND(H$n/G$n,0))',
         cached: u.suggestedPortionsPerUnit ?? _empty,
       ),
       XFormula(
-        'IF(OR(N$n="",J$n=""),"",N$n-J$n)',
+        'IF(OR(I$n="",E$n=""),"",I$n-E$n)',
         cached: diff ?? _empty,
         style: XStyle.rupiah,
       ),
@@ -617,7 +561,7 @@ List<XSheet> buildBepSheets(
   delivery
     ..add([
       const XText(
-        'Ongkir ditagih ke pelanggan dan ikut total struk; tidak dihitung di BEP dan laba.',
+        'Ongkir ditagih ke pelanggan dan ikut total struk; tidak dihitung di BEP dan untung bersih.',
         XStyle.note,
       ),
     ])
@@ -781,7 +725,7 @@ List<XSheet> buildBepSheets(
   }
   final lastFixed = tetap.nextRow - 1;
   tetap.add([
-    const XText('Total pengeluaran biaya tetap', XStyle.total),
+    const XText('Total pengeluaran biaya bulanan', XStyle.total),
     const XText('', XStyle.total),
     const XText('', XStyle.total),
     lastFixed >= firstFixed
@@ -792,16 +736,6 @@ List<XSheet> buildBepSheets(
           )
         : const XNum(0, XStyle.totalRupiah),
   ]);
-  tetap
-    ..add([])
-    ..add([
-      const XText(
-        'Tagihan PLN ikut di sini sebagai pengeluaran; di Ringkasan yang dihitung biaya tetap hanya '
-        'sisa PLN setelah dikurangi listrik alat yang sudah masuk HPP.',
-        XStyle.note,
-      ),
-    ]);
-
   // ---- Cara Hitung.
   for (final (i, line) in _howTo.indexed) {
     cara.add([XText(line, i == 0 ? XStyle.title : XStyle.wrap)]);
@@ -823,32 +757,27 @@ List<XSheet> buildBepSheets(
 const _howTo = [
   'Cara hitung',
   'Sel berisi angka biasa adalah input: boleh diubah, sel rumus ikut berubah. Sel rumus '
-      '(margin, rasio, BEP unit, BEP rupiah, margin keamanan) dihitung otomatis oleh Excel.',
-  'Biaya Variabel (HPP) = biaya yang bisa dihitung per porsi: bahan baku, kemasan, minyak, gas, '
-      'dan listrik alat khusus (rice cooker, blender).',
-  'Biaya Tetap = overhead yang tidak bisa dihitung per porsi: sewa, gaji tetap, internet, air, '
-      'penyusutan, dan sisa tagihan PLN (kulkas, lampu).',
+      '(margin, rasio, Porsi balik modal, BEP rupiah, jarak aman dari rugi) dihitung otomatis oleh Excel.',
+  'Biaya Per Porsi (modal) = biaya yang bisa dihitung per porsi: bahan baku, kemasan, minyak, gas.',
+  'Biaya Bulanan = yang dibayar rutin: sewa, gaji, internet, air, listrik (seluruh tagihan PLN).',
   'Gas/minyak per porsi = harga beli ÷ porsi per unit. Porsi per unit awalnya perkiraan, lalu '
       'dikoreksi dari porsi terjual di antara pembelian.',
-  'Listrik alat per porsi = (watt × menit pakai + watt hangat × menit hangat) × tarif Rp/kWh '
-      '÷ (60 × 1000 × porsi per sekali pakai).',
-  'Listrik tetap = tagihan PLN − listrik alat yang sudah masuk HPP (tidak kurang dari 0).',
-  'Margin kontribusi = penjualan − biaya variabel. Rasio margin = margin kontribusi ÷ penjualan.',
-  'BEP unit per produk = biaya tetap ÷ (harga jual − HPP), dibulatkan ke atas. Artinya: bila hanya '
+  'Untung kotor = penjualan − biaya per porsi. Persen untung = untung kotor ÷ penjualan.',
+  'Porsi balik modal per produk = biaya bulanan ÷ (harga jual − modal), dibulatkan ke atas. Artinya: bila hanya '
       'produk ini yang dijual, sebanyak itu porsi supaya balik modal.',
-  'BEP penjualan (Rp) = biaya tetap ÷ (1 − biaya variabel ÷ penjualan) = biaya tetap × penjualan '
-      '÷ margin kontribusi. Memakai campuran penjualan (sales mix) bulan ini.',
+  'BEP penjualan (Rp) = biaya bulanan ÷ (1 − biaya per porsi ÷ penjualan) = biaya bulanan × penjualan '
+      '÷ untung kotor. Memakai campuran penjualan (sales mix) bulan ini.',
   'BEP harian = BEP penjualan ÷ hari buka, dibulatkan ke atas.',
-  'Margin keamanan = (margin kontribusi − biaya tetap) ÷ margin kontribusi = (penjualan − BEP) '
+  'Jarak aman dari rugi = (untung kotor − biaya bulanan) ÷ untung kotor = (penjualan − BEP) '
       '÷ penjualan. Minus berarti belum balik modal.',
-  'Arus kas vs laba: belanja bahan baku di Pengeluaran adalah kas keluar. Di laba yang dihitung '
-      'adalah HPP dari yang terjual, jadi belanja bahan tidak dihitung dua kali.',
-  'Produk dengan status "HPP belum diatur" tidak dihitung di BEP, laba, maupun biaya variabel. '
-      'Atur HPP-nya di menu Produk supaya laporan lengkap.',
-  'Ongkir delivery ditagih ke pelanggan dan ikut total struk. Di BEP dan laba tidak dihitung '
+  'Arus kas vs untung bersih: belanja bahan baku di Pengeluaran adalah kas keluar. Di untung bersih yang dihitung '
+      'adalah modal dari yang terjual, jadi belanja bahan tidak dihitung dua kali.',
+  'Produk dengan status "modal belum diatur" tidak dihitung di BEP, untung bersih, maupun biaya per porsi. '
+      'Atur modal-nya di menu Produk supaya laporan lengkap.',
+  'Ongkir delivery ditagih ke pelanggan dan ikut total struk. Di BEP dan untung bersih tidak dihitung '
       '(hanya produk); bayaran driver dicatat di Pengeluaran.',
   'Penjualan memakai total per item di struk (harga × jumlah), tanpa pajak yang ditambahkan.',
-  'Estimasi vs aktual (sheet Biaya Variabel): aktual = total dibeli ÷ porsi terjual (berbobot); '
+  'Estimasi vs aktual (sheet Biaya Per Porsi): aktual = total dibeli ÷ porsi terjual (berbobot); '
       'saran porsi per unit = porsi terjual ÷ unit dibeli. Bila jauh berbeda, perbarui porsi per '
-      'unit di menu Produk → Bahan & alat.',
+      'unit di menu Bahan.',
 ];

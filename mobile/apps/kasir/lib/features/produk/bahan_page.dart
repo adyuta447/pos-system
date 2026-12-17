@@ -48,11 +48,11 @@ class _BahanPageState extends ConsumerState<BahanPage> {
     return ListDetailLayout(
       onCloseDetail: () => setState(() => _selectedId = null),
       header: PageHeader(
-        title: 'Bahan & alat',
-        subtitle: 'Sekali isi, HPP produk ikut update',
+        title: 'Bahan',
+        subtitle: 'Sekali isi, modal produk ikut update',
         trailing: [
           SearchField(
-            hint: 'Cari bahan atau alat…',
+            hint: 'Cari bahan…',
             width: 320,
             onChanged: (v) => setState(() => _query = v),
           ),
@@ -73,7 +73,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
           children: [
             StatRow(
               cards: [
-                for (final k in ConsumableKind.values)
+                for (final k in ConsumableKind.values.where((k) => k.purchased))
                   StatCard(label: k.label, value: '${count(k)}'),
               ],
             ),
@@ -83,7 +83,8 @@ class _BahanPageState extends ConsumerState<BahanPage> {
               child: PosSegmented(
                 labels: [
                   'Semua',
-                  for (final k in ConsumableKind.values) k.label,
+                  for (final k in ConsumableKind.values)
+                    if (k.purchased) k.label,
                 ],
                 selected: _filter,
                 onChanged: (i) => setState(() => _filter = i),
@@ -100,9 +101,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
                 ],
                 rowCount: visible.length,
                 empty: EmptyState(
-                  title: items.isEmpty
-                      ? 'Belum ada bahan atau alat'
-                      : 'Tidak ditemukan',
+                  title: items.isEmpty ? 'Belum ada bahan' : 'Tidak ditemukan',
                   message: items.isEmpty
                       ? 'Ketuk Tambah untuk mulai.'
                       : 'Coba kata kunci atau jenis lain.',
@@ -119,7 +118,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
                       NameCell(c.name),
                       if (!dense) Text(c.kind.label, style: PosText.bodyMuted),
                       Text(
-                        consumableCostLabel(c, tariff, withToken: false),
+                        consumableCostLabel(c, tariff),
                         style: PosText.body,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -149,7 +148,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
       context,
       title: 'Hapus ${c.name}?',
       message:
-          'Bahan ini dilepas dari semua produk, lalu HPP-nya dihitung ulang.',
+          'Bahan ini dilepas dari semua produk, lalu modal-nya dihitung ulang.',
       confirmLabel: 'Hapus',
       danger: true,
     );
@@ -195,7 +194,7 @@ class _BahanPreview extends StatelessWidget {
           'Harga beli${c.unitLabel.isEmpty ? '' : ' per ${c.unitLabel}'}',
           formatRupiah(c.lastPrice),
         ),
-        ConsumableKind.appliance => ('Daya', '${c.watt ?? 0} W'),
+        ConsumableKind.appliance => ('', ''),
       },
       switch (c.kind) {
         ConsumableKind.ingredient => (
@@ -206,21 +205,10 @@ class _BahanPreview extends StatelessWidget {
           'Cukup untuk',
           '${formatThousands(c.portionsPerUnit ?? 0)} porsi',
         ),
-        ConsumableKind.appliance => (
-          'Lama sekali pakai',
-          '${c.cookMinutes ?? 0} menit',
-        ),
+        ConsumableKind.appliance => ('', ''),
       },
       if (c.monthlyQuota case final q?)
-        (
-          'Jatah sewa per bulan',
-          '$q ${c.kind == ConsumableKind.appliance ? 'kWh' : c.unitLabel}',
-        ),
-      if (c.kind == ConsumableKind.appliance) ...[
-        if (c.warmWatt > 0)
-          ('Hangat', '${c.warmWatt} W, ${c.warmMinutes} menit'),
-        ('Porsi per sekali pakai', '${c.portionsPerCook ?? 0} porsi'),
-      ],
+        ('Jatah sewa per bulan', '$q ${c.unitLabel}'),
     ];
     return DetailPanel(
       title: c.name,
