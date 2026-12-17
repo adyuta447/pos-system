@@ -376,17 +376,21 @@ func (w *writer) transaction(t Transaction) error {
 }
 
 func (w *writer) expense(e Expense) error {
+	qty := int64(1)
+	if e.Qty != nil {
+		qty = *e.Qty
+	}
 	res, err := w.tx.ExecContext(w.ctx, `
-		INSERT INTO expenses (id, umkm_id, branch_id, business_date, category, item, note, amount, payment_source,
+		INSERT INTO expenses (id, umkm_id, branch_id, business_date, category, item, note, qty, amount, payment_source,
 			cost_type, is_pln_bill, created_at, updated_at, deleted_at)
-		VALUES ($1, $2, $3, $4::text::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, $2, $3, $4::text::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 		ON CONFLICT (id) DO UPDATE SET business_date = EXCLUDED.business_date, category = EXCLUDED.category,
-			item = EXCLUDED.item, note = EXCLUDED.note, amount = EXCLUDED.amount,
+			item = EXCLUDED.item, note = EXCLUDED.note, qty = EXCLUDED.qty, amount = EXCLUDED.amount,
 			payment_source = EXCLUDED.payment_source, cost_type = EXCLUDED.cost_type,
 			is_pln_bill = EXCLUDED.is_pln_bill, created_at = EXCLUDED.created_at,
 			updated_at = EXCLUDED.updated_at, deleted_at = EXCLUDED.deleted_at
 		WHERE expenses.branch_id = EXCLUDED.branch_id AND expenses.updated_at <= EXCLUDED.updated_at`,
-		e.ID, w.sc.UMKMID, w.sc.BranchID, e.BusinessDate, e.Category, e.Item, e.Note, e.Amount, e.PaymentSource,
+		e.ID, w.sc.UMKMID, w.sc.BranchID, e.BusinessDate, e.Category, e.Item, e.Note, qty, e.Amount, e.PaymentSource,
 		e.CostType, e.IsPLNBill, e.CreatedAt, e.UpdatedAt, e.DeletedAt)
 	return w.settle("expenses", e.ID, res, err)
 }

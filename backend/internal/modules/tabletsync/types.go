@@ -89,6 +89,7 @@ type Expense struct {
 	Category      string     `json:"category" binding:"required,max=100"`
 	Item          *string    `json:"item"`
 	Note          *string    `json:"note"`
+	Qty           *int64     `json:"qty" binding:"omitempty,min=1,max=2147483647"`
 	Amount        int64      `json:"amount" binding:"min=0,max=2147483647"`
 	PaymentSource string     `json:"payment_source" binding:"required,oneof=cash non_cash"`
 	CostType      string     `json:"cost_type" binding:"required,oneof=variable fixed"`

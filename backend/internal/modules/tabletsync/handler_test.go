@@ -409,3 +409,29 @@ func TestSyncStoreFailureAbortsRequest(t *testing.T) {
 	st = &memStore{logErr: errors.New("db down")}
 	wantErr(t, post(newRouter(st), deviceToken(t), []byte(`{"device_id":"tab-1"}`)), 500, "INTERNAL_ERROR")
 }
+
+func TestSyncHandler_ExpenseQtyValidation(t *testing.T) {
+	st := &memStore{result: Result{Accepted: map[string]int{"categories": 0, "products": 0, "transactions": 0, "expenses": 1}}}
+	r := newRouter(st)
+
+	// qty: 0 should be rejected in applyInvalid
+	bad := []byte(`{"device_id":"tab-1","expenses":[{"id":"` + id1 + `","business_date":"2026-12-11","category":"Bahan","amount":10000,"payment_source":"cash","cost_type":"variable","qty":0,"created_at":"2026-12-11T00:00:00Z","updated_at":"2026-12-11T00:00:00Z"}]}`)
+	rec := post(r, deviceToken(t), bad)
+	if rec.Code != 200 {
+		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(st.applyInvalid) != 1 || len(st.applyInvalid[0].Errors["qty"]) == 0 {
+		t.Fatalf("expected qty validation error, got %+v", st.applyInvalid)
+	}
+
+	// omitted qty and qty: 3 should both be accepted
+	st.applyInvalid = nil
+	good := []byte(`{"device_id":"tab-1","expenses":[{"id":"` + id1 + `","business_date":"2026-12-11","category":"Bahan","amount":10000,"payment_source":"cash","cost_type":"variable","qty":3,"created_at":"2026-12-11T00:00:00Z","updated_at":"2026-12-11T00:00:00Z"},{"id":"` + id2 + `","business_date":"2026-12-11","category":"Sewa","amount":50000,"payment_source":"cash","cost_type":"fixed","created_at":"2026-12-11T00:00:00Z","updated_at":"2026-12-11T00:00:00Z"}]}`)
+	rec = post(r, deviceToken(t), good)
+	if rec.Code != 200 {
+		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(st.applyInvalid) != 0 {
+		t.Fatalf("unexpected invalid: %+v", st.applyInvalid)
+	}
+}

@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE expenses
+    ADD COLUMN qty INT NOT NULL DEFAULT 1 CHECK (qty >= 1);
+
+COMMIT;
