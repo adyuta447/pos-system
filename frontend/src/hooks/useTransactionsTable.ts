@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { PosTxn } from "@/data/mock";
 import type { TxnPaging } from "@/components/organisms/transactions/TransactionsTable";
 
-export type TxnSortKey = "receiptNo" | "branchName" | "itemsSummary" | "status" | "method" | "orderType" | "total";
+export type TxnSortKey = "receiptNo" | "branchName" | "status" | "method" | "orderType" | "total";
 
 interface UseTransactionsTableProps {
   transactions: PosTxn[];
@@ -14,7 +14,6 @@ const PREVIEW_LIMIT = 5;
 
 export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTransactionsTableProps) {
   const [query, setQuery] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [sortKey, setSortKey] = useState<TxnSortKey>("receiptNo");
   const [sortAsc, setSortAsc] = useState(false);
   const [detailTxn, setDetailTxn] = useState<PosTxn | null>(null);
@@ -35,8 +34,6 @@ export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTr
   // Halaman datang dari API; pencarian dan urutan berlaku pada transaksi di halaman yang dimuat.
   const showBlurredPreview = fadeBottom && !expanded && filtered.length > PREVIEW_LIMIT;
   const visibleRows = showBlurredPreview ? filtered.slice(0, PREVIEW_LIMIT) : filtered;
-  const start = (paging.page - 1) * paging.pageSize;
-  const allSelected = visibleRows.length > 0 && visibleRows.every((t) => selectedIds.includes(t.id));
 
   function toggleSort(key: TxnSortKey) {
     if (sortKey === key) setSortAsc((v) => !v);
@@ -66,15 +63,10 @@ export function useTransactionsTable({ transactions, fadeBottom, paging }: UseTr
     page: paging.page,
     totalPages: paging.totalPages,
     setPage: paging.onPageChange,
-    startItem: transactions.length === 0 ? 0 : start + 1,
-    endItem: start + transactions.length,
+    pageSize: paging.pageSize,
+    setPageSize: paging.onPageSizeChange,
     expand: () => setExpandedAndReset(true),
     collapse: () => setExpandedAndReset(false),
-    allSelected,
-    isSelected: (id: string) => selectedIds.includes(id),
-    toggleAll: () => setSelectedIds(allSelected ? [] : visibleRows.map((t) => t.id)),
-    toggleOne: (id: string) =>
-      setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
     detailTxn,
     openDetail: setDetailTxn,
     closeDetail: () => setDetailTxn(null),

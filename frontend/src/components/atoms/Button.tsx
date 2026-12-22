@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 interface ButtonProps {
@@ -22,6 +22,6 @@ export function buttonClass({ variant = "outline", size = "md" }: ButtonProps = 
   );
 }
 
-export function Button({ variant, size, className, ...props }: ButtonProps & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({ variant, size, className, ...props }: ButtonProps & ComponentProps<"button">) {
   return <button {...props} className={buttonClass({ variant, size }, className)} />;
 }

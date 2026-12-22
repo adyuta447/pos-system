@@ -1,18 +1,13 @@
-import type { CashEntry } from "@/data/mock";
-import { notifyUnavailable } from "@/lib/api/resources";
-
-type NewCashEntry = Omit<CashEntry, "id" | "date">;
+import { INITIAL_EXPENSES, type CashEntry } from "@/data/mock";
+import { useMockDataMode } from "@/hooks/useMockDataMode";
 
 const NO_ENTRIES: CashEntry[] = [];
 
-/** Pemasukan/pengeluaran manual belum punya endpoint: daftar kosong, simpan/hapus memberi tahu belum tersedia. */
+/** Pengeluaran memakai data contoh di sesi demo/mock; di luar itu tetap belum tersedia. */
 export function useCashStore() {
+  const mockData = useMockDataMode();
   return {
-    expenses: NO_ENTRIES,
+    expenses: mockData ? INITIAL_EXPENSES : NO_ENTRIES,
     incomes: NO_ENTRIES,
-    addExpense: notifyUnavailable as (item: NewCashEntry) => void,
-    deleteExpense: notifyUnavailable as (id: string) => void,
-    addIncome: notifyUnavailable as (item: NewCashEntry) => void,
-    deleteIncome: notifyUnavailable as (id: string) => void,
   };
 }

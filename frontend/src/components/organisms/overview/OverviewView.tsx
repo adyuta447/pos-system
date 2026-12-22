@@ -11,14 +11,14 @@ interface OverviewViewProps {
   report: ReportData;
   summaryState: { loading: boolean; error: string | null; onRetry: () => void };
   branchId?: string;
+  umkmId?: string;
   transactions: PosTxn[];
   paging: TxnPaging;
   onNavigate: (page: PageId) => void;
-  onAddExpense: () => void;
   onUpdateStatus: (id: string, status: PosTxnStatus) => void;
 }
 
-export function OverviewView({ report, summaryState, branchId, transactions, paging, onNavigate, onAddExpense, onUpdateStatus }: OverviewViewProps) {
+export function OverviewView({ report, summaryState, branchId, umkmId, transactions, paging, onNavigate, onUpdateStatus }: OverviewViewProps) {
   return (
     <div className="grid gap-3.5">
       <LoadState {...summaryState}>
@@ -35,14 +35,13 @@ export function OverviewView({ report, summaryState, branchId, transactions, pag
       </LoadState>
 
       <section className="grid gap-3.5 xl:grid-cols-[2.2fr_1fr]">
-        <SalesTrend branchId={branchId} />
+        <SalesTrend branchId={branchId} umkmId={umkmId} />
         <RevenueBreakdown onOpenReports={() => onNavigate("reports")} />
       </section>
 
       <TransactionsTable
         transactions={transactions}
         paging={paging}
-        onAddExpense={onAddExpense}
         onUpdateStatus={onUpdateStatus}
       />
     </div>

@@ -1,11 +1,11 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 interface IconButtonProps {
   round?: boolean;
 }
 
-export function IconButton({ className, round, ...props }: IconButtonProps & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function IconButton({ className, round, ...props }: IconButtonProps & ComponentProps<"button">) {
   return (
     <button
       type="button"

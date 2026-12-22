@@ -2,12 +2,14 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { OwnerBranchFilter } from "@/components/molecules/OwnerBranchFilter";
 import { AppShell } from "@/components/organisms/layout/AppShell";
 import { DemoNoticeDialog } from "@/components/organisms/layout/DemoNoticeDialog";
 import { PageHeader } from "@/components/organisms/layout/PageHeader";
-import { canAccess, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
+import { canAccess, canAccessPath, homeFor, pageIdFromPath, pathFor, type PageId } from "@/config/nav";
 import { useDashboard } from "@/hooks/useDashboard";
 import { DashboardProvider } from "@/hooks/useDashboardContext";
+import { useMockDataMode } from "@/hooks/useMockDataMode";
 import { fetchMe } from "@/lib/api/auth";
 import { isSessionInvalid } from "@/lib/api/client";
 import { getToken, signIn, signOut, useSession, type Session } from "@/lib/session";
@@ -70,12 +72,13 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
   const router = useRouter();
   const pageId = pageIdFromPath(pathname);
   const d = useDashboard(pageId ?? "overview", session.user);
-  const allowed = pageId !== null && canAccess(d.role, pageId);
+  const mockData = useMockDataMode();
+  const allowed = canAccessPath(d.role, pathname, mockData);
 
   // shortcut: role guard runs on the client only, move it server-side once roles come from a login session.
   useEffect(() => {
-    if (!allowed) router.replace(pathFor(homeFor(d.role)));
-  }, [allowed, d.role, router]);
+    if (!allowed) router.replace(pathFor(homeFor(d.role, mockData)));
+  }, [allowed, d.role, mockData, router]);
 
   const navigate = (id: PageId) => router.push(pathFor(id));
   const { view } = d;
@@ -84,7 +87,7 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
     <DashboardProvider value={d}>
       <DemoNoticeDialog />
       <AppShell
-        activePage={pageId ?? homeFor(d.role)}
+        activePage={pageId ?? homeFor(d.role, mockData)}
         onNavigate={navigate}
         role={d.role}
         branches={d.branchStore.branches}
@@ -104,7 +107,9 @@ function DashboardShell({ session, children }: { session: Session; children: Rea
               onPeriodChange={d.setPeriod}
               date={d.selectedDate}
               onDateChange={d.setSelectedDate}
+              showDateFilter={d.showDateFilter}
               onExportCsv={d.exportCsv}
+              action={d.role === "owner" && d.showDateFilter ? <OwnerBranchFilter /> : undefined}
             />
             <div key={pathname} className="animate-page-in">
               {children}

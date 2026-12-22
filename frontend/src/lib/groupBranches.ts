@@ -14,3 +14,14 @@ export function groupBranchesByUmkm(branches: BranchItem[], umkmNames: string[] 
   }
   return [...groups.values()];
 }
+
+export type UmkmSummary = { id: string; name: string; phone?: string; owner?: { name: string; email: string } | null };
+export type UmkmRow = Required<UmkmSummary> & { branchCount: number; activeCount: number };
+
+/** Baris daftar UMKM superadmin. Dikunci ke id: nama UMKM milik owner berbeda bisa sama. */
+export function umkmRows(umkms: UmkmSummary[], branches: BranchItem[]): UmkmRow[] {
+  return umkms.map(({ id, name, phone = "", owner = null }) => {
+    const own = branches.filter((b) => b.umkmId === id);
+    return { id, name, phone, owner, branchCount: own.length, activeCount: own.filter((b) => b.status === "Aktif").length };
+  });
+}

@@ -4,7 +4,7 @@ import { Bell, ChevronRight, Inbox, Menu } from "lucide-react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { IconButton } from "@/components/atoms/IconButton";
 import { SearchTrigger } from "@/components/molecules/SearchTrigger";
-import { homeFor, initialsOf, PAGE_TITLES, type PageId, type UserRole } from "@/config/nav";
+import { homeFor, initialsOf, pageTitle, type PageId, type UserRole } from "@/config/nav";
 import type { PosTxn } from "@/data/mock";
 import { useTopbar } from "@/hooks/useTopbar";
 import { useSessionUser } from "@/lib/session";
@@ -44,7 +44,7 @@ export function Topbar(props: TopbarProps) {
             Panel Admin
           </button>
           <ChevronRight className="size-3.5 text-ink-4" />
-          <span className="font-medium text-ink">{PAGE_TITLES[activePage]}</span>
+          <span className="font-medium text-ink">{pageTitle(activePage, role)}</span>
         </nav>
       </div>
 

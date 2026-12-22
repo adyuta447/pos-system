@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HeaderPeriod } from "@/components/molecules/DailyDatePill";
-import { PAGE_TITLES, type PageId } from "@/config/nav";
+import { hasDateFilter, pageTitle, type PageId } from "@/config/nav";
 import type { AuditLogItem } from "@/data/mock";
 import { periodRange } from "@/lib/api/period";
 import { reportFromSummary } from "@/lib/api/mappers";
@@ -13,7 +13,7 @@ import { useBranchStore } from "./store/useBranchStore";
 import { useCashStore } from "./store/useCashStore";
 import { useProductStore } from "./store/useProductStore";
 import { useSummaryStore } from "./store/useSummaryStore";
-import { TXN_PAGE_SIZE, useTxnStore } from "./store/useTxnStore";
+import { useTxnStore } from "./store/useTxnStore";
 import type { TxnPaging } from "@/components/organisms/transactions/TransactionsTable";
 
 const NO_LOGS: AuditLogItem[] = [];
@@ -33,20 +33,25 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
   }, [role, selectedBranchId, branchStore.loading]);
 
   const scope = role === "branch_admin" ? (user.branch_id ?? "") : selectedBranchId;
-  // Admin cabang dibatasi backend ke cabangnya; owner memilih satu cabang atau semua.
+  const umkmId =
+    role === "owner" && scope.startsWith(UMKM_SCOPE)
+      ? branchStore.umkms.find((u) => u.name === scope.slice(UMKM_SCOPE.length))?.id
+      : undefined;
+  // Admin cabang dibatasi backend ke cabangnya; owner memilih satu cabang, satu UMKM, atau semua.
   const branchId = role === "owner" && scope !== "all" && !scope.startsWith(UMKM_SCOPE) ? scope : undefined;
   const canSeeSales = role !== "superadmin";
   const range = useMemo(() => periodRange(period, selectedDate), [period, selectedDate]);
 
-  const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId });
-  const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId });
+  const txnStore = useTxnStore({ range: canSeeSales ? range : null, branchId, umkmId });
+  const summaryStore = useSummaryStore({ range: canSeeSales ? range : null, branchId, umkmId });
   const cash = useCashStore();
   const productStore = useProductStore();
   const adminStore = useAdminStore({ user });
 
   const txnPaging: TxnPaging = {
     page: txnStore.page,
-    pageSize: TXN_PAGE_SIZE,
+    pageSize: txnStore.pageSize,
+    onPageSizeChange: txnStore.setPageSize,
     totalPages: txnStore.totalPages,
     total: txnStore.total,
     onPageChange: txnStore.setPage,
@@ -81,19 +86,21 @@ export function useDashboard(activePage: PageId, user: ApiUser) {
   }
 
   const headerTitle =
-    activePage === "overview" ? `Selamat datang, ${user.name.split(" ")[0]}` : PAGE_TITLES[activePage];
+    activePage === "overview" ? `Selamat datang, ${user.name.split(" ")[0]}` : pageTitle(activePage, role);
   const branchName = branchStore.branches[0]?.name ?? "cabang Anda";
-  const headerSubtitle =
-    role === "branch_admin"
+  const showDateFilter = hasDateFilter(activePage, role);
+  const headerSubtitle = !showDateFilter
+    ? undefined
+    : role === "branch_admin"
       ? `Laporan penjualan dan operasional ${branchName}`
       : scope === "all"
-        ? `Menampilkan data seluruh cabang (${period}, ${selectedDate})`
-        : `Menampilkan data ${scopeLabel(branchStore.branches, scope)} (${period}, ${selectedDate})`;
+        ? `Menampilkan data seluruh cabang (${selectedDate})`
+        : `Menampilkan data ${scopeLabel(branchStore.branches, scope)} (${selectedDate})`;
 
   return {
     role, user, selectedBranchId, setSelectedBranchId,
-    period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, exportCsv,
-    view, txnPaging, branchId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
+    period, setPeriod, selectedDate, setSelectedDate, headerTitle, headerSubtitle, showDateFilter, exportCsv,
+    view, txnPaging, branchId, umkmId, logs: NO_LOGS, branchStore, txnStore, summaryStore, cash, productStore, adminStore,
   };
 }
 
