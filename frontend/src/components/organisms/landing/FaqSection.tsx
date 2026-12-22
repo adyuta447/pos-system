@@ -5,6 +5,7 @@ import { PillLink } from "@/components/atoms/PillLink";
 import { FaqItem } from "@/components/molecules/FaqItem";
 import { FAQS } from "@/config/landing";
 import Image from "next/image";
+import Link from "next/link";
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -24,7 +25,7 @@ export function FaqSection() {
             </h2>
             <p className="flex flex-wrap items-center justify-center gap-2 text-[16px] leading-[1.5] tracking-[-0.01em] text-lp-supporting">
               Belum menemukan jawaban? Silakan
-              <a
+              <Link
                 href="#kontak"
                 className="group inline-flex items-center gap-1 font-medium text-lp-text hover:underline"
               >
@@ -36,7 +37,7 @@ export function FaqSection() {
                   height={24}
                   className="transition-transform group-hover:translate-x-1"
                 />
-              </a>
+              </Link>
             </p>
           </div>
         </div>

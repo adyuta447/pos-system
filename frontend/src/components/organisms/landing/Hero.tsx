@@ -4,7 +4,7 @@ import { ClientLogoMarquee } from "@/components/molecules/ClientLogoMarquee";
 import { CLIENT_LOGOS } from "@/config/landing";
 import { Struk } from "./Struk";
 
-const BARISTA = { src: "/landing/illu-barista.svg", width: 434, height: 609 };
+const BARISTA = { src: "/landing/peeps/peep-barista.svg", width: 784, height: 1194 };
 const FADE = "[mask-image:linear-gradient(#000_72%,transparent)]";
 
 export default function Hero() {

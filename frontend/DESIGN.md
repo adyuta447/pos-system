@@ -33,4 +33,5 @@ Sengaja sedikit: hanya tag hero, "Paling Populer", dan "-20%". Tag di atas judul
 
 ## Ilustrasi
 
-`public/landing/illu-barista.svg`: unDraw "Barista" (lisensi unDraw, bebas komersial tanpa atribusi), diwarnai ulang (celemek hijau, aksen amber).
+- `public/landing/peeps/peep-*.svg`: Open Peeps (Pablo Stanley, CC BY 4.0, atribusi wajib, sudah ada di footer). Disusun dari body + head + face di file Figma Community "open peeps", diekspor SVG tanpa latar.
+- `public/landing/receipt/`: tekstur dan gerigi kertas dari "Paper cash receipt template" (Figma Community).
