@@ -2,15 +2,11 @@
 
 import "@/app/struk.css";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PillLink } from "@/components/atoms/PillLink";
 import { Wordmark } from "@/components/atoms/Wordmark";
 import { LANDING_NAV } from "@/config/landing";
+import { useLandingNavbar } from "@/hooks/useLandingNavbar";
 import { cn } from "@/lib/cn";
-
-gsap.registerPlugin(ScrollTrigger);
 
 /** Teks yang bergulir naik satu baris saat hover (salinannya dari CSS, tidak dibaca pembaca layar). */
 function Roll({ children }: { children: string }) {
@@ -26,58 +22,28 @@ function Roll({ children }: { children: string }) {
  * Menyingkir saat scroll ke bawah, kembali saat scroll ke atas. Di mobile menu tampil fullscreen.
  */
 export function LandingNavbar() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [away, setAway] = useState(false);
-  const sentinel = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const firstLink = useRef<HTMLAnchorElement>(null);
-
-  // Latar muncul begitu halaman bergeser dari paling atas.
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  // Menyingkir saat membaca ke bawah, kembali saat scroll ke atas (satu jam: ScrollTrigger).
-  useEffect(() => {
-    const st = ScrollTrigger.create({
-      start: 0,
-      end: "max",
-      onUpdate: (self) => setAway(self.direction === 1 && self.scroll() > 320),
-    });
-    return () => st.kill();
-  }, []);
-
-  // Menu fullscreen: kunci scroll halaman, Escape menutup, fokus pindah ke dalam lalu kembali ke tombol.
-  useEffect(() => {
-    if (!open) return;
-    const html = document.documentElement;
-    html.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
-    const id = requestAnimationFrame(() => firstLink.current?.focus());
-    const button = toggle.current;
-    return () => {
-      html.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-      cancelAnimationFrame(id);
-      button?.focus();
-    };
-  }, [open]);
-
-  const solid = scrolled && !open;
+  const {
+    open,
+    openMenu,
+    closeMenu,
+    solid,
+    away,
+    sentinel,
+    toggle,
+    firstLink,
+  } = useLandingNavbar();
 
   return (
     <>
-      <div ref={sentinel} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-6" />
+      <div
+        ref={sentinel}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-6"
+      />
       <header
         className={cn(
           "sticky top-0 z-40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:px-16 lg:pt-5",
-          away && !open && "-translate-y-[130%]",
+          away && "-translate-y-[130%]",
         )}
       >
         <nav
@@ -98,21 +64,27 @@ export function LandingNavbar() {
           <ul className="hidden items-center gap-8 lg:flex">
             {LANDING_NAV.map((item) => (
               <li key={item.href}>
-                <a href={item.href} className="block py-1 text-[16px] font-medium tracking-[-0.01em] text-lp-text">
+                <Link
+                  href={item.href}
+                  className="block py-1 text-[16px] font-medium tracking-[-0.01em] text-lp-text"
+                >
                   <Roll>{item.label}</Roll>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
 
           <div className="flex flex-1 items-center justify-end gap-2">
-            <PillLink href="/login" className="max-sm:px-4 max-sm:py-2 max-sm:text-[14px]">
+            <PillLink
+              href="/login"
+              className="max-sm:px-4 max-sm:py-2 max-sm:text-[14px]"
+            >
               <Roll>Mulai Sekarang</Roll>
             </PillLink>
             <button
               ref={toggle}
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={openMenu}
               aria-expanded={open}
               aria-controls="landing-menu"
               aria-label="Buka menu"
@@ -144,7 +116,7 @@ export function LandingNavbar() {
           <Wordmark onDark />
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={closeMenu}
             aria-label="Tutup menu"
             className="grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/10"
           >
@@ -157,11 +129,14 @@ export function LandingNavbar() {
 
         <ul className="mt-6 flex flex-1 flex-col justify-center">
           {LANDING_NAV.map((item, i) => (
-            <li key={item.href} className="overflow-hidden border-b border-white/10">
-              <a
+            <li
+              key={item.href}
+              className="overflow-hidden border-b border-white/10"
+            >
+              <Link
                 ref={i === 0 ? firstLink : undefined}
                 href={item.href}
-                onClick={() => setOpen(false)}
+                onClick={closeMenu}
                 style={{ transitionDelay: open ? `${200 + i * 60}ms` : "0ms" }}
                 className={cn(
                   "block py-3 text-[clamp(2rem,9vw,3.25rem)] font-semibold leading-[1.1] tracking-[-0.04em] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-lp-accent-light",
@@ -169,7 +144,7 @@ export function LandingNavbar() {
                 )}
               >
                 {item.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -181,9 +156,12 @@ export function LandingNavbar() {
             open ? "opacity-100" : "opacity-0",
           )}
         >
-          <a href="mailto:halo@bayarin.id" className="text-[15px] text-white/80 underline underline-offset-4">
+          <Link
+            href="mailto:halo@bayarin.id"
+            className="text-[15px] text-white/80 underline underline-offset-4"
+          >
             halo@bayarin.id
-          </a>
+          </Link>
           <PillLink href="/login" variant="white">
             Mulai Sekarang
           </PillLink>

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { CheckItem } from "@/components/atoms/CheckItem";
+import { TabletFrame } from "@/components/atoms/TabletFrame";
 import PillTabs from "@/components/molecules/PillTabs";
 import { RevenueWidget } from "@/components/molecules/RevenueWidget";
 import { SectionTitle } from "@/components/molecules/SectionTitle";
@@ -44,17 +45,20 @@ export function SolutionSection() {
             </ul>
           </div>
 
-          <div className="group relative h-[480px] w-full max-w-[650px] shrink-0 sm:h-[640px]">
-            <div className="absolute inset-y-0 right-0 w-full overflow-hidden rounded-[32px] sm:w-[590px]">
-              <Image
-                src="/landing/solution-cafe.webp"
-                alt="Suasana usaha kuliner"
-                width={774}
-                height={1161}
-                className="absolute left-0 top-[-50.46%] h-[163.18%] w-[107.44%] max-w-none object-cover transition-transform duration-700 group-hover:scale-105"
-              />
+          <div className="group relative w-full max-w-[650px] shrink-0 pb-[170px] sm:pb-0">
+            <div className="sm:ml-auto sm:w-[590px]">
+              <TabletFrame>
+                {/* Screenshot dashboard mode demo pada 1366×1024 (4:3), pas dengan layar bingkai tanpa terpotong. */}
+                <Image
+                  src="/landing/shot-overview-tablet.webp"
+                  alt="Dashboard Bayarin di tablet: ringkasan penjualan semua cabang"
+                  fill
+                  sizes="(min-width: 640px) 560px, 92vw"
+                  className="object-cover object-top"
+                />
+              </TabletFrame>
             </div>
-            <div className="absolute bottom-4 left-4 transition-transform duration-500 group-hover:-translate-y-2 sm:bottom-auto sm:left-0 sm:top-[367px]">
+            <div className="absolute bottom-0 left-4 transition-transform duration-500 group-hover:-translate-y-2 sm:-bottom-10 sm:left-0">
               <RevenueWidget />
             </div>
           </div>
