@@ -4,10 +4,15 @@ import '../tokens/pos_text.dart';
 import 'illustrated_dialog.dart';
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.title, required this.message, this.illustration});
   final String title;
   final String message;
   final PosIllustration? illustration;
+  const EmptyState({
+    super.key,
+    required this.title,
+    required this.message,
+    this.illustration,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +28,11 @@ class EmptyState extends StatelessWidget {
             ],
             Text(title, textAlign: TextAlign.center, style: PosText.title),
             const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: PosText.bodyMuted),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: PosText.bodyMuted,
+            ),
           ],
         ),
       ),

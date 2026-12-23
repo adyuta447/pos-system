@@ -3,6 +3,8 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_data/pos_data.dart';
 import 'package:pos_printer/pos_printer.dart';
 
+import 'demo_boot.dart';
+
 final databaseProvider = Provider<PosDatabase>((ref) {
   final db = PosDatabase();
   ref.onDispose(db.close);
@@ -19,8 +21,34 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 final transactionRepositoryProvider = Provider<TransactionRepository>(
   (ref) => LocalTransactionRepository(ref.watch(databaseProvider)),
 );
+final expenseRepositoryProvider = Provider<ExpenseRepository>(
+  (ref) => LocalExpenseRepository(ref.watch(databaseProvider)),
+);
 
-final printerServiceProvider = Provider<PrinterService>((ref) => const UnavailablePrinterService());
+final priceEventRepositoryProvider = Provider<PriceEventRepository>(
+  (ref) => LocalPriceEventRepository(ref.watch(databaseProvider)),
+);
+final priceEventsProvider = StreamProvider<List<PriceEventRule>>(
+  (ref) => ref.watch(priceEventRepositoryProvider).watch(),
+);
+
+/// Jam perangkat; diganti jam palsu di tes.
+final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+final activityRepositoryProvider = Provider<ActivityRepository>(
+  (ref) => LocalActivityRepository(ref.watch(databaseProvider)),
+);
+final activityProvider = StreamProvider<List<ActivityView>>(
+  (ref) => ref.watch(activityRepositoryProvider).watchRecent(limit: 5),
+);
+
+final whatsappRepositoryProvider = Provider<WhatsappRepository>(
+  (ref) => LocalWhatsappRepository(ref.watch(databaseProvider)),
+);
+
+final printerServiceProvider = Provider<PrinterService>(
+  (ref) => const UnavailablePrinterService(),
+);
 
 final settingsProvider = StreamProvider<StoreSettings>(
   (ref) => ref.watch(settingsRepositoryProvider).watch(),
@@ -35,13 +63,74 @@ final categoriesProvider = StreamProvider<List<CategoryView>>(
   (ref) => ref.watch(catalogRepositoryProvider).watchCategories(),
 );
 
-final transactionsByDateProvider = StreamProvider.family<List<TransactionView>, DateTime>(
-  (ref, day) => ref.watch(transactionRepositoryProvider).watchByDate(day),
+final subcategoriesProvider = StreamProvider<List<SubcategoryView>>(
+  (ref) => ref.watch(catalogRepositoryProvider).watchSubcategories(),
 );
 
-final movementsProvider = StreamProvider.family<List<StockMovementView>, String>(
-  (ref, productId) => ref.watch(catalogRepositoryProvider).watchMovements(productId),
+/// Riwayat pesan WhatsApp yang dibuka dari app, terbaru dulu.
+final whatsappMessagesProvider = StreamProvider<List<WhatsappMessageView>>(
+  (ref) => ref.watch(whatsappRepositoryProvider).watch(),
 );
+
+/// Rentang tanggal inklusif, untuk Laporan penjualan.
+final transactionsByRangeProvider = StreamProvider.autoDispose
+    .family<List<TransactionView>, DateSpan>(
+      (ref, r) => ref
+          .watch(transactionRepositoryProvider)
+          .watchByDate(r.from, until: r.to),
+    );
+
+/// Rentang tanggal inklusif, untuk Riwayat dan Biaya.
+final expensesByRangeProvider = StreamProvider.autoDispose
+    .family<List<ExpenseView>, DateSpan>(
+      (ref, r) =>
+          ref.watch(expenseRepositoryProvider).watchByDate(r.from, until: r.to),
+    );
+
+final movementsProvider =
+    StreamProvider.family<List<StockMovementView>, String>(
+      (ref, productId) =>
+          ref.watch(catalogRepositoryProvider).watchMovements(productId),
+    );
 
 /// Pre-launch: satu pengguna dengan akses penuh. v1.2: mapping role ke daftar permission.
-final permissionsProvider = Provider<Set<Permission>>((ref) => Permission.values.toSet());
+final permissionsProvider = Provider<Set<Permission>>(
+  (ref) => Permission.values.toSet().difference(
+    isDemoBuild ? demoLockedPermissions : const {},
+  ),
+);
+
+final bepRepositoryProvider = Provider<BepRepository>(
+  (ref) => LocalBepRepository(ref.watch(databaseProvider)),
+);
+
+/// Gas, minyak, dan listrik alat.
+final consumablesProvider = StreamProvider<List<ConsumableView>>(
+  (ref) => ref.watch(catalogRepositoryProvider).watchConsumables(),
+);
+
+final productCostProvider = StreamProvider.family<ProductCost, String>(
+  (ref, productId) =>
+      ref.watch(catalogRepositoryProvider).watchProductCost(productId),
+);
+
+/// Laporan BEP untuk rentang tanggal (inklusif). Bulan penuh: awal bulan sampai [endOfMonth].
+typedef BepPeriod = ({DateTime start, DateTime end});
+
+final bepReportProvider = StreamProvider.autoDispose
+    .family<BepReport, BepPeriod>(
+      (ref, p) =>
+          ref.watch(bepRepositoryProvider).watchPeriodReport(p.start, p.end),
+    );
+
+/// Produk yang harus langsung terpilih saat halaman Produk dibuka (dari notifikasi).
+final focusProductProvider = NotifierProvider<FocusProduct, String?>(
+  FocusProduct.new,
+);
+
+class FocusProduct extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String id) => state = id;
+  void clear() => state = null;
+}

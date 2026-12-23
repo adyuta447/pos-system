@@ -7,6 +7,7 @@ import {
 } from "@/config/landing";
 import "@/app/struk.css";
 import Image from "next/image";
+import Link from "next/link";
 
 const LEGAL_LINKS = [
   "Kebijakan Privasi",
@@ -53,13 +54,13 @@ export function LandingFooter() {
             <ul className="flex gap-1">
               {SOCIALS.map((social) => (
                 <li key={social.label}>
-                  <a
+                  <Link
                     href="#"
                     aria-label={social.label}
                     className="grid size-10 place-items-center rounded-full transition hover:-translate-y-0.5 hover:bg-white"
                   >
                     <Image src={social.icon} alt="" width={24} height={24} />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -76,12 +77,12 @@ export function LandingFooter() {
               <ul>
                 {FOOTER_QUICK_LINKS.map((link) => (
                   <li key={link.href}>
-                    <a
+                    <Link
                       href={link.href}
                       className="block py-2 text-[14px] leading-[1.5] text-lp-supporting transition-colors hover:text-lp-text"
                     >
                       {link.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -117,17 +118,30 @@ export function LandingFooter() {
 
         {/* Ujung struk: barcode dan salam penutup. */}
         <div className="flex flex-col items-center">
-          <div aria-hidden className="lp-barcode w-[min(320px,70vw)] opacity-80" />
-          <p aria-hidden className="mt-2 font-mono text-[12px] tracking-[0.3em] text-lp-supporting">BAYARIN 2026</p>
-          <p data-split="chars" className="mt-8 whitespace-nowrap text-center text-[clamp(2.6rem,13vw,13rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-lp-primary-darkest">
+          <div
+            aria-hidden
+            className="lp-barcode w-[min(320px,70vw)] opacity-80"
+          />
+          <p
+            aria-hidden
+            className="mt-2 font-mono text-[12px] tracking-[0.3em] text-lp-supporting"
+          >
+            BAYARIN 2026
+          </p>
+          <p
+            data-split="chars"
+            className="mt-8 whitespace-nowrap text-center text-[clamp(2.6rem,13vw,13rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-lp-primary-darkest"
+          >
             Terima kasih.
           </p>
         </div>
 
         <div className="flex flex-col gap-8 border-t border-lp-border pt-8 text-[14px] text-lp-text md:flex-row md:items-start md:justify-between">
           <div className="flex flex-col gap-1 leading-[1.5]">
-            <p>© 2026 Bayarin. Hak cipta dilindungi.</p>
-            <p className="text-[12.5px] text-lp-supporting">Ilustrasi: unDraw.</p>
+            <p>© 2026 Bayarin by Arkakode. Hak cipta dilindungi.</p>
+            <p className="text-[12.5px] text-lp-supporting">
+              Ilustrasi: Open Peeps oleh Pablo Stanley (CC BY 4.0). Kertas struk: “Paper cash receipt template” (Figma Community).
+            </p>
           </div>
           <ul className="flex flex-wrap gap-6">
             {LEGAL_LINKS.map((label) => (

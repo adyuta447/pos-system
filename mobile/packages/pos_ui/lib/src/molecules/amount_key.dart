@@ -6,9 +6,9 @@ import '../tokens/pos_text.dart';
 
 /// Satu tombol keypad nominal. [label] '⌫' tampil sebagai ikon hapus.
 class AmountKey extends StatelessWidget {
-  const AmountKey(this.label, {super.key, required this.onTap});
   final String label;
   final VoidCallback onTap;
+  const AmountKey(this.label, {super.key, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +20,7 @@ class AmountKey extends StatelessWidget {
         onTap: onTap,
         child: Center(
           child: label == '⌫'
-              ? const Icon(
+              ? Icon(
                   LucideIcons.delete,
                   size: 22,
                   color: PosColors.ink,

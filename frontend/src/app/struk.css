@@ -1,12 +1,19 @@
 /* Konsep "Struk" (DESIGN.md): kertas thermal, cap LUNAS, printer, barcode. Dipakai di landing, footer, dan 404. */
 @layer components {
   /* Kertas thermal: sedikit gading, tinta abu tua (bukan hitam pekat), tepi bergerigi bekas pisau sobek printer. */
+  /* Kertas struk dari Figma Community "Paper cash receipt template" (tekstur + bentuk bergerigi, lihat
+     public/landing/receipt). Bentuk SVG dipakai dengan skala proporsional supaya giginya tidak gepeng pada struk
+     yang lebih panjang: elemen luar memotong tepi atas, elemen dalam (pembawa tekstur) memotong tepi bawah. */
   .lp-paper {
-    background: linear-gradient(90deg, #f7f6f1, #fdfcf8 12%, #fdfcf8 88%, #f7f6f1);
-    --tooth: 0.9em;
     mask:
-      conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x,
-      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x;
+      url("/landing/receipt/paper-mask.svg") top / 100% auto no-repeat,
+      linear-gradient(transparent 1.5em, #000 1.5em);
+  }
+  .lp-paper-in {
+    background: #f4f2ee url("/landing/receipt/paper-texture.jpg") center / cover;
+    mask:
+      url("/landing/receipt/paper-mask.svg") bottom / 100% auto no-repeat,
+      linear-gradient(#000 calc(100% - 1.5em), transparent calc(100% - 1.5em));
   }
   .lp-shadow {
     filter: drop-shadow(0 18px 28px rgba(12, 58, 39, 0.14)) drop-shadow(0 1px 2px rgba(17, 17, 16, 0.08));

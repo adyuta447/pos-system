@@ -9,6 +9,7 @@ abstract class TaxSettings with _$TaxSettings {
     @Default(false) bool enabled,
     @Default('PPN') String name,
     @Default(1100) int rateBp,
+
     /// true = harga produk sudah termasuk pajak; false = pajak ditambahkan.
     @Default(false) bool inclusive,
   }) = _TaxSettings;
@@ -59,4 +60,6 @@ int? parseRate(String input) {
 
 /// Label baris pajak, contoh "PPN 11%" atau "Termasuk PB1 10%". Null bila tarif 0.
 String? formatTaxLabel(String name, int rateBp, {bool inclusive = false}) =>
-    rateBp <= 0 ? null : '${inclusive ? 'Termasuk ' : ''}$name ${formatRate(rateBp)}%';
+    rateBp <= 0
+    ? null
+    : '${inclusive ? 'Termasuk ' : ''}$name ${formatRate(rateBp)}%';

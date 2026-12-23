@@ -8,5 +8,9 @@
 *.p12
 *.key
 *.mobileprovision
-/graphify-out
-docs/superpowers
+
+/*.apk
+
+graphify-out/
+
+docs/superpowers/

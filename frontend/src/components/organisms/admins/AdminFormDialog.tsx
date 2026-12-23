@@ -22,7 +22,10 @@ export function AdminFormDialog(props: AdminFormDialogProps) {
   const form = useAdminForm(props);
 
   return (
-    <Modal title={props.editing ? "Ubah Akun Admin" : "Tambah Akun Admin"} onClose={props.onClose}>
+    <Modal
+      title={props.editing ? "Ubah Akun Admin" : "Tambah Akun Admin"}
+      onClose={props.onClose}
+    >
       <form onSubmit={form.handleSubmit} className="space-y-3">
         <FormField label="Nama Lengkap" htmlFor="admin-nama">
           <TextInput
@@ -58,19 +61,38 @@ export function AdminFormDialog(props: AdminFormDialogProps) {
           </FormField>
         )}
         <FormField label="Peran">
-          <Select ariaLabel="Peran" value={form.role} options={form.roleOptions} onChange={form.setRole} />
+          <Select
+            ariaLabel="Peran"
+            value={form.role}
+            options={form.roleOptions}
+            onChange={form.setRole}
+          />
         </FormField>
         {form.role === "branch_admin" && (
           <>
             <FormField label="UMKM">
-              <Select ariaLabel="UMKM" value={form.umkm} options={form.umkmOptions} onChange={form.setUmkm} />
+              <Select
+                ariaLabel="UMKM"
+                value={form.umkm}
+                options={form.umkmOptions}
+                onChange={form.setUmkm}
+              />
             </FormField>
             <FormField label="Cabang">
-              <Select ariaLabel="Cabang" value={form.branchId} options={form.branchOptions} onChange={form.setBranchId} />
+              <Select
+                ariaLabel="Cabang"
+                value={form.branchId}
+                options={form.branchOptions}
+                onChange={form.setBranchId}
+              />
             </FormField>
           </>
         )}
-        <DialogActions onCancel={props.onClose} submitLabel="Simpan Akun" className="pt-2" />
+        <DialogActions
+          onCancel={props.onClose}
+          submitLabel="Simpan Akun"
+          className="pt-2"
+        />
       </form>
     </Modal>
   );

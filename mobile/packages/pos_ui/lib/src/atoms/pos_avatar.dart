@@ -5,15 +5,15 @@ import '../tokens/pos_text.dart';
 
 /// Foto pengguna, atau inisial nama bila belum ada foto.
 class PosAvatar extends StatelessWidget {
-  const PosAvatar({super.key, required this.name, this.image, this.radius = 16});
   final String name;
   final ImageProvider? image;
   final double radius;
-
-  static String initials(String name) {
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return words.take(2).map((w) => w[0].toUpperCase()).join();
-  }
+  const PosAvatar({
+    super.key,
+    required this.name,
+    this.image,
+    this.radius = 16,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +25,16 @@ class PosAvatar extends StatelessWidget {
           ? null
           : Text(
               initials(name),
-              style: PosText.bodyStrong.copyWith(fontSize: radius * 0.7, color: PosColors.avatarFg),
+              style: PosText.bodyStrong.copyWith(
+                fontSize: radius * 0.7,
+                color: PosColors.avatarFg,
+              ),
             ),
     );
+  }
+
+  static String initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    return words.take(2).map((w) => w[0].toUpperCase()).join();
   }
 }

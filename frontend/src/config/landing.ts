@@ -336,31 +336,31 @@ export const SUBSCRIPTION_STEPS: SubscriptionStep[] = [
   {
     title: "Pilih paket dan daftar",
     body: "Owner memilih paket dan jumlah cabang. Tim kami membuat akun owner, lalu owner menambahkan cabang di dashboard.",
-    illustration: "/landing/illu-signup.svg",
+    illustration: "/landing/peeps/peep-signup.svg",
     alt: "Ilustrasi owner mendaftar akun",
   },
   {
     title: "Bayar langganan per cabang",
     body: "Setiap cabang punya langganan sendiri. Setelah dibayar, cabang berstatus Menunggu Aktivasi.",
-    illustration: "/landing/illu-payment.svg",
+    illustration: "/landing/peeps/peep-payment.svg",
     alt: "Ilustrasi membayar langganan lewat ponsel",
   },
   {
     title: "Superadmin mengaktifkan lisensi",
     body: "Begitu pembayaran dikonfirmasi, superadmin mengaktifkan cabang dan kode akses (license key) cabang itu terbit.",
-    illustration: "/landing/illu-approve.svg",
+    illustration: "/landing/peeps/peep-approve.svg",
     alt: "Ilustrasi admin menyetujui aktivasi cabang",
   },
   {
     title: "Masukkan kode akses di aplikasi kasir",
     body: "Admin cabang memasukkan kode akses di tablet kasir. Hanya cabang dengan kode akses aktif yang bisa memproses transaksi.",
-    illustration: "/landing/illu-tablet.svg",
+    illustration: "/landing/peeps/peep-tablet.svg",
     alt: "Ilustrasi memasukkan kode akses di tablet kasir",
   },
   {
     title: "Perpanjang sebelum jatuh tempo",
     body: "Owner diingatkan H-7 dan H-1. Jika tidak diperpanjang, kode akses dinonaktifkan sampai pembayaran berikutnya dikonfirmasi.",
-    illustration: "/landing/illu-calendar.svg",
+    illustration: "/landing/peeps/peep-calendar.svg",
     alt: "Ilustrasi menandai tanggal jatuh tempo di kalender",
   },
 ];
