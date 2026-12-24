@@ -4,6 +4,7 @@ import 'package:pos_core/pos_core.dart' show variableExpenseCategories;
 
 import 'tables.dart';
 import 'repositories.dart' show retireAppliances;
+import 'sync_triggers.dart';
 
 part 'database.g.dart';
 
@@ -42,7 +43,7 @@ class PosDatabase extends _$PosDatabase {
       );
 
   /// Naikkan setiap ada perubahan skema, tambah langkah di [migration], dan uji sebelum rilis.
-  static const currentSchemaVersion = 18;
+  static const currentSchemaVersion = 19;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -57,7 +58,10 @@ class PosDatabase extends _$PosDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await installSyncTriggers(this);
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(expenses);
@@ -167,6 +171,9 @@ class PosDatabase extends _$PosDatabase {
       }
       if (from < 18) {
         await retireAppliances(this);
+      }
+      if (from < 19) {
+        await installSyncTriggers(this);
       }
     },
     beforeOpen: (_) async {

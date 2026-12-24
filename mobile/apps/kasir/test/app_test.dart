@@ -40,6 +40,9 @@ void main() {
     await _launch(t, db);
     expect(find.text('Setup awal'), findsOneWidget);
 
+    // Terisi dari nama UMKM di lisensi; dikosongkan untuk cek validasi.
+    expect(find.widgetWithText(TextFormField, 'UMKM Uji'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextFormField, 'Nama toko'), '');
     await _tap(t, find.text('Lanjut'));
     expect(find.text('Nama toko wajib diisi'), findsOneWidget);
     await t.enterText(

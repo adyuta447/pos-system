@@ -8,6 +8,8 @@ import 'package:pos_ui/pos_ui.dart';
 
 import 'app/backup.dart';
 import 'app/demo_boot.dart';
+import 'app/license/license.dart';
+import 'app/license/license_controller.dart';
 import 'app/providers.dart';
 import 'app/receipt_printer.dart';
 import 'app/router.dart';
@@ -95,6 +97,31 @@ class _KasirAppState extends ConsumerState<KasirApp> {
   late var _splashDone = widget.splashMinimum == Duration.zero;
   var _step = 0;
 
+  /// Tablet bisa menyala berhari-hari: status lisensi dihitung ulang tiap ganti
+  /// hari WIB, dan saat app dibuka lagi karena timer tidak jalan selagi tidur.
+  late final AppLifecycleListener _lifecycle;
+  Timer? _midnight;
+
+  void _recheckLicense() {
+    ref.invalidate(licenseStatusProvider);
+    _scheduleLicenseCheck();
+  }
+
+  void _scheduleLicenseCheck() {
+    _midnight?.cancel();
+    _midnight = Timer(
+      untilNextWibMidnight(ref.read(clockProvider)()),
+      _recheckLicense,
+    );
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   /// Tahap yang tampil di splash, berganti merata selama [KasirApp.splashMinimum].
   static const _steps = [
     'Memuat pengaturan…',
@@ -105,6 +132,8 @@ class _KasirAppState extends ConsumerState<KasirApp> {
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _recheckLicense);
+    _scheduleLicenseCheck();
     if (_splashDone) return;
     final slice = widget.splashMinimum ~/ _steps.length;
     for (var i = 1; i < _steps.length; i++) {
@@ -119,9 +148,25 @@ class _KasirAppState extends ConsumerState<KasirApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Tunggu pengaturan pertama supaya redirect setup tidak berkedip.
-    final ready =
-        _splashDone && ref.watch(settingsProvider.select((s) => s.hasValue));
+    // Tunggu pengaturan dan lisensi pertama supaya redirect setup/aktivasi tidak berkedip.
+    // Keduanya di-watch sejak awal supaya dimuat selagi splash tampil.
+    final hasSettings = ref.watch(settingsProvider.select((s) => s.hasValue));
+    final hasLicense = ref.watch(
+      licenseStatusProvider.select((s) => s != null),
+    );
+    final ready = _splashDone && hasSettings && hasLicense;
+    // Lisensi berhenti aktif: tutup dialog dan halaman bayar yang masih terbuka,
+    // karena tombol simpannya tidak lagi memeriksa izin.
+    ref.listen(licenseStatusProvider, (prev, next) {
+      if (prev == LicenseStatus.active && next != LicenseStatus.active) {
+        // Setelah frame ini: refresh router yang dipicu status yang sama akan
+        // memasang lagi /bayar bila ditutup lebih dulu.
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => rootNavigatorKey.currentState?.popUntil((r) => r.isFirst),
+        );
+        WidgetsBinding.instance.ensureVisualUpdate();
+      }
+    });
     final brand = ref.watch(
       settingsProvider.select((s) => s.value?.brandColor),
     );

@@ -5,6 +5,7 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/license/license_controller.dart';
 import '../../app/providers.dart';
 import '../pengaturan/settings_forms.dart';
 
@@ -135,7 +136,12 @@ class _SetupPageState extends ConsumerState<SetupPage> {
     if (saved == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final draft = _draft ??= saved;
+    // Nama UMKM dari lisensi jadi isian awal nama toko.
+    final draft = _draft ??= saved.storeName.isEmpty
+        ? saved.copyWith(
+            storeName: ref.read(licenseProvider).value?.umkmName ?? '',
+          )
+        : saved;
     void set(StoreSettings s) => setState(() => _draft = s);
     final (title, subtitle) = _steps[_step];
     final last = _step == _steps.length - 1;

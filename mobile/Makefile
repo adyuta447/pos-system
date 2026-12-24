@@ -18,8 +18,12 @@ test:
 	@for p in $(PACKAGES); do echo "== $$p"; (cd $$p && flutter test) || exit 1; done
 
 ## Build APK release (arm & arm64) lalu salin ke root repo.
+## Wajib: make apk API_BASE_URL=https://alamat-server
 apk:
-	cd apps/kasir && flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+	@case "$(API_BASE_URL)" in https://?*) ;; *) \
+	  echo "API_BASE_URL wajib diisi dan diawali https://. Contoh: make apk API_BASE_URL=https://api.contoh.id" >&2; \
+	  exit 1 ;; esac
+	cd apps/kasir && flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=API_BASE_URL="$(API_BASE_URL)"
 	cp $(APK_OUT)/app-arm64-v8a-release.apk ../bayarin-arm64.apk
 	cp $(APK_OUT)/app-armeabi-v7a-release.apk ../bayarin-armv7.apk
 

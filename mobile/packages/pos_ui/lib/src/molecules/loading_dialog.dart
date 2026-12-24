@@ -7,10 +7,13 @@ import '../tokens/pos_colors.dart';
 /// setelah [duration]; tidak bisa ditutup dengan sentuhan, jadi tidak ada ketukan beruntun.
 Future<void> showPosLoading(BuildContext context, Duration duration) async {
   final nav = Navigator.of(context, rootNavigator: true);
-  showDialog<void>(
+  // Rute disimpan sendiri: bila sudah ditutup pihak lain (mis. kunci lisensi),
+  // pop buta akan membuang halaman di bawahnya.
+  final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
-    useRootNavigator: true,
+    barrierColor: DialogTheme.of(context).barrierColor ?? Colors.black54,
+    themes: InheritedTheme.capture(from: context, to: nav.context),
     builder: (_) => PopScope(
       canPop: false,
       child: Dialog(
@@ -23,6 +26,7 @@ Future<void> showPosLoading(BuildContext context, Duration duration) async {
       ),
     ),
   );
+  nav.push(route);
   await Future<void>.delayed(duration);
-  nav.pop();
+  if (route.isActive) nav.removeRoute(route);
 }

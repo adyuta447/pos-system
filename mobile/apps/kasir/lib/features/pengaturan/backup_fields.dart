@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pos_core/pos_core.dart';
 import 'package:pos_data/pos_data.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/backup.dart';
+import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'settings_forms.dart';
 
@@ -99,10 +101,13 @@ class BackupFields extends ConsumerWidget {
           icon: LucideIcons.download,
           onPressed: () => _backup(context, ref),
         ),
-        PosButton.secondary(
-          label: 'Pulihkan dari cadangan',
-          icon: LucideIcons.upload,
-          onPressed: () => _restore(context),
+        PermissionGate(
+          permission: Permission.manageSettings,
+          child: PosButton.secondary(
+            label: 'Pulihkan dari cadangan',
+            icon: LucideIcons.upload,
+            onPressed: () => _restore(context),
+          ),
         ),
         Text(
           'Foto produk, logo, dan QRIS tidak ikut tersimpan di berkas cadangan.',

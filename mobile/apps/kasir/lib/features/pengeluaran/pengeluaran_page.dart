@@ -6,6 +6,7 @@ import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/period_filter.dart';
+import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 
 class PengeluaranPage extends ConsumerStatefulWidget {
@@ -406,11 +407,17 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
 
   @override
   Widget build(BuildContext context) => PhoneFab(
-    fab: PosFab(label: 'Tambah biaya', onPressed: () => _openForm()),
+    fab: PermissionGate(
+      permission: Permission.manageExpenses,
+      child: PosFab(label: 'Tambah biaya', onPressed: () => _openForm()),
+    ),
     child: _content(context),
   );
 
   Widget _content(BuildContext context) {
+    final canEdit = ref.watch(
+      permissionsProvider.select((p) => p.contains(Permission.manageExpenses)),
+    );
     final list = ref.watch(expensesByRangeProvider(_period));
     final expenses = list.value ?? const <ExpenseView>[];
 
@@ -420,11 +427,14 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       trailing: [
         HeaderButton.pickDate(onPressed: _pickDay),
         if (!PosBreakpoints.isPhone(context))
-          HeaderButton.primary(
-            label: 'Tambah biaya',
-            shortLabel: 'Tambah',
-            icon: LucideIcons.plus,
-            onPressed: () => _openForm(),
+          PermissionGate(
+            permission: Permission.manageExpenses,
+            child: HeaderButton.primary(
+              label: 'Tambah biaya',
+              shortLabel: 'Tambah',
+              icon: LucideIcons.plus,
+              onPressed: () => _openForm(),
+            ),
           ),
       ],
     );
@@ -507,7 +517,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                           rowBuilder: (i) {
                             final e = visible[i];
                             return PosRow(
-                              onTap: () => _openForm(e),
+                              onTap: canEdit ? () => _openForm(e) : null,
                               cells: [
                                 NumText(formatTime(e.createdAt)),
                                 NameCell(
@@ -529,28 +539,31 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
                                       : LucideIcons.landmark,
                                 ),
                                 NumText(formatRupiah(e.amount), strong: true),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Ubah',
-                                      icon: const Icon(
-                                        LucideIcons.pencil,
-                                        size: 16,
+                                PermissionGate(
+                                  permission: Permission.manageExpenses,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Ubah',
+                                        icon: const Icon(
+                                          LucideIcons.pencil,
+                                          size: 16,
+                                        ),
+                                        onPressed: () => _openForm(e),
                                       ),
-                                      onPressed: () => _openForm(e),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Hapus',
-                                      icon: Icon(
-                                        LucideIcons.trash2,
-                                        size: 16,
-                                        color: PosColors.red,
+                                      IconButton(
+                                        tooltip: 'Hapus',
+                                        icon: Icon(
+                                          LucideIcons.trash2,
+                                          size: 16,
+                                          color: PosColors.red,
+                                        ),
+                                        onPressed: () => _confirmDelete(e),
                                       ),
-                                      onPressed: () => _confirmDelete(e),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             );

@@ -6,11 +6,13 @@ import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/backup.dart';
 import '../../app/branding.dart';
+import '../../app/demo_boot.dart';
 import '../../app/demo_seed.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'backup_fields.dart';
 import 'settings_forms.dart';
+import 'sync_fields.dart';
 
 class PengaturanPage extends ConsumerStatefulWidget {
   const PengaturanPage({super.key});
@@ -40,6 +42,7 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
       'Pajak',
       'Printer',
       if (backupSupported) 'Data',
+      if (!isDemoBuild) 'Sync',
       if (PosBreakpoints.isPhone(context)) 'Preview',
     ];
     final tab = _tab < tabs.length ? _tab : 0;
@@ -50,10 +53,13 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
         subtitle: dirty ? 'Ada yang belum disimpan' : 'Semua sudah tersimpan',
         trailing: [
           if (kDebugMode)
-            HeaderButton.ghost(
-              label: 'Data contoh',
-              icon: LucideIcons.database,
-              onPressed: _seeding ? null : _seedDemo,
+            PermissionGate(
+              permission: Permission.manageSettings,
+              child: HeaderButton.ghost(
+                label: 'Data contoh',
+                icon: LucideIcons.database,
+                onPressed: _seeding ? null : _seedDemo,
+              ),
             ),
           if (dirty)
             HeaderButton.ghost(
@@ -85,6 +91,8 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
                     child: switch (tab) {
+                      // Tanpa PermissionGate: tetap bisa saat terkunci.
+                      _ when tabs[tab] == 'Sync' => const SyncFields(),
                       0 => ProfileFields(draft: draft, onChanged: set),
                       1 => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,10 +114,15 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
                         permission: Permission.managePrinter,
                         child: PrinterFields(draft: draft, onChanged: set),
                       ),
-                      _ => const PermissionGate(
-                        permission: Permission.manageSettings,
-                        child: BackupFields(),
-                      ),
+                      // Buat cadangan hanya membaca: tetap bisa saat terkunci.
+                      // Demo tetap mengunci seluruh tab seperti sebelumnya.
+                      _ =>
+                        isDemoBuild
+                            ? const PermissionGate(
+                                permission: Permission.manageSettings,
+                                child: BackupFields(),
+                              )
+                            : const BackupFields(),
                     },
                   ),
                   // HP menaruhnya di halaman Lainnya.

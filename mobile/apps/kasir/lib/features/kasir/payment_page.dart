@@ -43,7 +43,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     if (_method == PaymentMethod.qrisManual &&
         !await _askQrisPaid(cart.total)) {
       // Belum dibayar: kembali ke keranjang, tidak ada yang disimpan.
-      if (mounted) context.pop();
+      if (mounted && _onTop) context.pop();
       return;
     }
     setState(() => _paid = cart);
@@ -79,7 +79,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               : null,
         ),
       );
-      if (mounted) context.pop();
+      if (mounted && _onTop) context.pop();
     } on OutOfStockException catch (e) {
       if (!mounted) return;
       final name =
@@ -89,7 +89,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               ?.name ??
           'Produk';
       final messenger = ScaffoldMessenger.of(context);
-      context.pop();
+      if (_onTop) context.pop();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -105,6 +105,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       ).showSnackBar(SnackBar(content: Text('Transaksi gagal disimpan. $e')));
     }
   }
+
+  /// False juga saat halaman ini sedang ditutup paksa karena lisensi terkunci.
+  bool get _onTop => ModalRoute.of(context)?.isCurrent ?? false;
 
   Future<bool> _askQrisPaid(int total) async {
     final paid = await showPosDialog<bool>(

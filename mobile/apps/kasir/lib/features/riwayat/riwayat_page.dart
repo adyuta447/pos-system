@@ -305,16 +305,19 @@ class _Detail extends ConsumerWidget {
                             ),
                           ),
                           if (!t.isVoid)
-                            PosButton.ghost(
-                              label: t.deliveryFeeCharged
-                                  ? 'Ubah kurir'
-                                  : t.deliveryFee == null
-                                  ? 'Isi ongkir'
-                                  : 'Ubah',
-                              size: PosButtonSize.sm,
-                              onPressed: () => showPosDialog<void>(
-                                context: context,
-                                builder: (_) => _DeliveryDialog(trx: t),
+                            PermissionGate(
+                              permission: Permission.writeData,
+                              child: PosButton.ghost(
+                                label: t.deliveryFeeCharged
+                                    ? 'Ubah kurir'
+                                    : t.deliveryFee == null
+                                    ? 'Isi ongkir'
+                                    : 'Ubah',
+                                size: PosButtonSize.sm,
+                                onPressed: () => showPosDialog<void>(
+                                  context: context,
+                                  builder: (_) => _DeliveryDialog(trx: t),
+                                ),
                               ),
                             ),
                         ],

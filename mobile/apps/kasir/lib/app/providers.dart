@@ -4,6 +4,8 @@ import 'package:pos_data/pos_data.dart';
 import 'package:pos_printer/pos_printer.dart';
 
 import 'demo_boot.dart';
+import 'license/license.dart';
+import 'license/license_controller.dart';
 
 final databaseProvider = Provider<PosDatabase>((ref) {
   final db = PosDatabase();
@@ -34,6 +36,18 @@ final priceEventsProvider = StreamProvider<List<PriceEventRule>>(
 
 /// Jam perangkat; diganti jam palsu di tes.
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
+
+final syncRepositoryProvider = Provider<SyncRepository>(
+  (ref) => SyncRepository(
+    ref.watch(databaseProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+/// Transaksi dan pengeluaran yang belum terkirim ke server.
+final pendingCountsProvider = StreamProvider<PendingCounts>(
+  (ref) => ref.watch(syncRepositoryProvider).watchPendingCounts(),
+);
 
 final activityRepositoryProvider = Provider<ActivityRepository>(
   (ref) => LocalActivityRepository(ref.watch(databaseProvider)),
@@ -93,11 +107,36 @@ final movementsProvider =
           ref.watch(catalogRepositoryProvider).watchMovements(productId),
     );
 
+/// Dicabut saat lisensi tidak aktif.
+const licenseLockedPermissions = {
+  Permission.processSale,
+  Permission.voidSale,
+  Permission.manageProducts,
+  Permission.manageStock,
+  Permission.manageSettings,
+  Permission.managePrinter,
+  Permission.manageExpenses,
+  Permission.writeData,
+};
+
 /// Pre-launch: satu pengguna dengan akses penuh. v1.2: mapping role ke daftar permission.
 final permissionsProvider = Provider<Set<Permission>>(
-  (ref) => Permission.values.toSet().difference(
-    isDemoBuild ? demoLockedPermissions : const {},
+  (ref) => permissionsFor(
+    demo: isDemoBuild,
+    status: ref.watch(licenseStatusProvider),
   ),
+);
+
+/// Lisensi tidak pernah mengunci build demo.
+Set<Permission> permissionsFor({
+  required bool demo,
+  required LicenseStatus? status,
+}) => Permission.values.toSet().difference(
+  demo
+      ? demoLockedPermissions
+      : status == LicenseStatus.active
+      ? const {}
+      : licenseLockedPermissions,
 );
 
 final bepRepositoryProvider = Provider<BepRepository>(

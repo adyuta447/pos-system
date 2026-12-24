@@ -5,11 +5,14 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/license/license.dart';
+import '../../app/license/license_controller.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'cart_controller.dart';
 import 'delivery_fields.dart';
 import 'discount_dialog.dart';
+import 'license_lock_panel.dart';
 
 /// Menghubungkan [CartPanel] ke [cartProvider].
 class ConnectedCartPanel extends ConsumerWidget {
@@ -317,6 +320,10 @@ class _KasirPageState extends ConsumerState<KasirPage> {
 
   @override
   Widget build(BuildContext context) {
+    final license = ref.watch(licenseStatusProvider);
+    if (license != null && license != LicenseStatus.active) {
+      return LicenseLockPanel(status: license);
+    }
     final catalog = _Catalog(
       categoryId: _categoryId,
       subcategoryId: _subcategoryId,

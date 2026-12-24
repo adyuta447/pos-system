@@ -46,9 +46,13 @@ List<PosNotification> _attention(
     for (final p in r.products)
       if (p.hppMissing) p,
   ];
+  // Ketukannya menulis ulang modal di penjualan lama, jadi terkunci saat lisensi tidak aktif.
+  final canWrite = ref
+      .watch(permissionsProvider)
+      .contains(Permission.writeData);
   final soldBefore = [
     for (final p in r.products)
-      if (!p.hppMissing && p.qtyWithoutHpp > 0) p,
+      if (canWrite && !p.hppMissing && p.qtyWithoutHpp > 0) p,
   ];
   return [
     if (notSet.isNotEmpty)

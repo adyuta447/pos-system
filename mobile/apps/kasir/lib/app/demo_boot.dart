@@ -38,6 +38,7 @@ const demoLockedPermissions = {
   Permission.manageStock,
   Permission.manageSettings,
   Permission.managePrinter,
+  Permission.manageExpenses,
 };
 
 /// Laporan BEP dikunci di demo; dicocokkan lewat rute supaya urutan menu bebas berubah.

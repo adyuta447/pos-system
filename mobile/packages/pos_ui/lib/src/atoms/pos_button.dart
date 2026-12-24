@@ -89,9 +89,12 @@ class _PosButtonState extends State<PosButton> {
   Future<void> _tap() async {
     if (_busy) return;
     setState(() => _busy = true);
+    final route = ModalRoute.of(context);
     try {
       if (_delayed) await showPosLoading(context, posActionDelay);
-      if (mounted) await widget.onPressed!();
+      // Halaman yang ditutup selagi menunggu (mis. kunci lisensi) masih
+      // terpasang selama animasi keluar; aksinya tidak boleh jalan lagi.
+      if (mounted && (route?.isActive ?? true)) await widget.onPressed!();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
