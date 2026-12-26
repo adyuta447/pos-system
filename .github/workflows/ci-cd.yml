@@ -89,7 +89,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Deploy
         run: |
-          scp deploy/docker-compose.yml deploy/Caddyfile "$DEST:deploy/"
+          scp deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh "$DEST:deploy/"
           ssh "$DEST" "cd deploy && export TAG=$GITHUB_SHA && docker compose pull && docker compose up -d && docker compose restart caddy"
       - name: Health check
         run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "https://$HOST/health"
