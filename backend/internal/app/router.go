@@ -51,6 +51,17 @@ func signingKey(cfg config.Config) (ed25519.PrivateKey, error) {
 	return key, nil
 }
 
+// checkJWTSecret refuses a guessable token secret outside development: anyone holding it can forge logins.
+func checkJWTSecret(cfg config.Config) error {
+	if cfg.AppEnv == "development" {
+		return nil
+	}
+	if cfg.JWTSecret == config.DevJWTSecret || len(cfg.JWTSecret) < 32 {
+		return errors.New("JWT_SECRET must be set to a random value of at least 32 characters, or APP_ENV=development for local dev")
+	}
+	return nil
+}
+
 // NewRouter wires all domain modules and Gin middleware into an http.Handler.
 func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 	r := gin.New()
@@ -69,6 +80,10 @@ func NewRouter(cfg config.Config, pool *sql.DB) http.Handler {
 
 	key, err := signingKey(cfg)
 	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := checkJWTSecret(cfg); err != nil {
 		log.Fatal(err)
 	}
 

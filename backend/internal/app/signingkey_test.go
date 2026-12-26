@@ -33,3 +33,17 @@ func TestSigningKey(t *testing.T) {
 		t.Fatal("invalid seed: expected error")
 	}
 }
+
+func TestCheckJWTSecret(t *testing.T) {
+	for _, secret := range []string{"", "short", config.DevJWTSecret} {
+		if err := checkJWTSecret(config.Config{AppEnv: "production", JWTSecret: secret}); err == nil {
+			t.Fatalf("production accepted secret %q", secret)
+		}
+	}
+	if err := checkJWTSecret(config.Config{AppEnv: "production", JWTSecret: "0123456789abcdef0123456789abcdef"}); err != nil {
+		t.Fatalf("strong secret rejected: %v", err)
+	}
+	if err := checkJWTSecret(config.Config{AppEnv: "development", JWTSecret: config.DevJWTSecret}); err != nil {
+		t.Fatalf("development: %v", err)
+	}
+}
