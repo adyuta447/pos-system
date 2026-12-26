@@ -18,7 +18,11 @@ class SecureLicenseStore implements LicenseStore {
   @override
   Future<LicenseEntry?> read() async {
     try {
-      final raw = await _storage.read(key: _key);
+      // Keystore di sebagian tablet (mis. Huawei) bisa tidak pernah membalas; tanpa batas
+      // waktu splash menunggu selamanya. Habis waktu = dianggap belum ada lisensi.
+      final raw = await _storage
+          .read(key: _key)
+          .timeout(const Duration(seconds: 5));
       if (raw == null) return null;
       return LicenseEntry.fromJson(jsonDecode(raw) as Map<String, Object?>);
     } catch (_) {
