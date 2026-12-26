@@ -1,4 +1,9 @@
-# Deploy ke Azure for Students
+# Deploy
+
+- **Web:** Vercel (https://bayarinid.vercel.app), otomatis saat push ke `main`. Alamat API diatur di `frontend/.env.production`.
+- **API dan database:** VM Azure for Students, langkah di bawah.
+
+Kalau alamat web berubah, ganti juga `CORS_ALLOWED_ORIGINS` di `deploy/docker-compose.yml`.
 
 ## 1. Buat resource di portal
 Pakai subscription **Azure for Students**. Pilih region yang diizinkan akun Anda.
@@ -79,7 +84,7 @@ ssh-keyscan DOMAIN | gh secret set DEPLOY_KNOWN_HOSTS
 gh variable set DEPLOY_USER --body azureuser
 gh variable set DEPLOY_HOST --body DOMAIN
 ```
-Setelah itu setiap push ke `main` otomatis dites, di-build, lalu di-deploy. Selama `DEPLOY_HOST` kosong, tahap deploy dilewati.
+Setelah itu API otomatis dites, di-build, lalu di-deploy setiap push ke `main`. Selama `DEPLOY_HOST` kosong, tahap deploy dilewati.
 
 Migrasi database **tidak** dijalankan otomatis: jalankan file baru (langkah 5) sebelum merge kode yang membutuhkannya.
 
