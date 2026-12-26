@@ -178,10 +178,12 @@ void main() {
         expect(t.takeException(), isNull, reason: where);
     noError('Kasir');
 
-    for (final tab in ['Riwayat', 'Produk', 'Laporan']) {
+    for (final tab in ['Riwayat', 'Produk']) {
       await tapAndSettle(t, _nav(tab));
       noError(tab);
     }
+    await openTool(t, 'Laporan');
+    noError('Laporan');
     // Periode berisi data, lalu digulir sampai bawah supaya semua kartu ikut dibangun.
     await tapAndSettle(t, find.text('30 hari'));
     noError('Laporan 30 hari');
@@ -189,7 +191,14 @@ void main() {
     await settle(t);
     noError('Laporan bawah');
 
-    for (final page in ['Biaya', 'Bahan', 'BEP', 'WhatsApp', 'Pengaturan']) {
+    for (final page in ['Biaya', 'Bahan', 'BEP', 'Laporan', 'WhatsApp']) {
+      await openTool(t, page);
+      noError(page);
+      // Kembali dari halaman Tools menuju daftarnya.
+      await _back(t);
+      expect(find.widgetWithText(MenuCard, page), findsOneWidget);
+    }
+    for (final page in ['Pengaturan']) {
       await tapAndSettle(t, _nav('Lainnya'));
       await tapAndSettle(t, find.text(page));
       noError(page);

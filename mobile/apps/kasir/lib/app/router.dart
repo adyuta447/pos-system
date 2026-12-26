@@ -10,6 +10,7 @@ import '../features/laporan/laporan_page.dart';
 import '../features/pengaturan/pengaturan_page.dart';
 import '../features/pengeluaran/pengeluaran_page.dart';
 import '../features/produk/bahan_page.dart';
+import '../features/produk/event_harga_page.dart';
 import '../features/produk/produk_page.dart';
 import '../features/riwayat/riwayat_page.dart';
 import '../features/setup/setup_page.dart';
@@ -134,6 +135,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/pengaturan',
                 builder: (_, _) => const PengaturanPage(),
+              ),
+            ],
+          ),
+          // Ditaruh setelah Pengaturan supaya nomor cabang lain tidak bergeser.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/event-harga',
+                builder: (_, _) => const EventHargaPage(),
               ),
             ],
           ),

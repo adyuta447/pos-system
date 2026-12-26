@@ -9,12 +9,7 @@ import '../tokens/pos_theme.dart';
 import 'form_dialog.dart';
 import 'pos_dialog.dart';
 
-/// Rentang yang ikut terpilih untuk satu tanggal yang diketuk.
-typedef PeriodFor = ({DateTime start, DateTime end}) Function(DateTime picked);
-
-/// Pilih satu tanggal, tapi kalender langsung menandai seluruh periode yang akan dilaporkan
-/// ([rangeFor]), jadi pengguna tidak menebak-nebak. [format] menulis tanggal di ringkasan bawah.
-/// Mengembalikan tanggal yang diketuk (tanpa jam), atau null bila dibatalkan.
+const _weekdays = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 Future<DateTime?> showPosPeriodPicker(
   BuildContext context, {
   required String title,
@@ -34,8 +29,6 @@ Future<DateTime?> showPosPeriodPicker(
   ),
 ))?.picked;
 
-/// Pilih rentang bebas: ketuk tanggal awal lalu tanggal akhir (kalender menandai rentangnya).
-/// Satu ketukan lalu Pilih = satu hari. Mengembalikan null bila dibatalkan.
 Future<DateSpan?> showPosRangePicker(
   BuildContext context, {
   required String title,
@@ -56,12 +49,17 @@ Future<DateSpan?> showPosRangePicker(
   return r == null ? null : (from: r.start, to: r.end);
 }
 
+typedef PeriodFor = ({DateTime start, DateTime end}) Function(DateTime picked);
+
 typedef _Picked = ({DateTime picked, DateTime start, DateTime end});
 
-// shortcut: inisial hari Indonesia saja, tambahkan bila aplikasi perlu bahasa lain.
-const _weekdays = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
-
 class _CalendarDialog extends StatefulWidget {
+  final String title;
+  final DateTime initialFrom;
+  final DateTime initialTo;
+  final DateTime lastDate;
+  final PeriodFor? rangeFor;
+  final String Function(DateTime) format;
   const _CalendarDialog({
     required this.title,
     required this.initialFrom,
@@ -70,12 +68,6 @@ class _CalendarDialog extends StatefulWidget {
     required this.format,
     this.rangeFor,
   });
-  final String title;
-  final DateTime initialFrom;
-  final DateTime initialTo;
-  final DateTime lastDate;
-  final PeriodFor? rangeFor;
-  final String Function(DateTime) format;
 
   @override
   State<_CalendarDialog> createState() => _CalendarDialogState();
@@ -94,26 +86,14 @@ class _CalendarDialogState extends State<_CalendarDialog> {
   bool get _canNext =>
       DateTime(_month.year, _month.month + 1).isBefore(widget.lastDate);
 
-  ({DateTime start, DateTime end}) get _range =>
-      widget.rangeFor?.call(_from) ?? (start: _from, end: _to);
-
   String get _hint => widget.rangeFor != null
       ? 'Periode laporan'
       : _awaitingEnd
       ? 'Ketuk tanggal akhir, atau Pilih untuk satu hari'
       : 'Ketuk tanggal awal, lalu tanggal akhir';
 
-  void _tap(DateTime d) => setState(() {
-    if (widget.rangeFor != null) {
-      _from = d;
-    } else if (_awaitingEnd && !d.isBefore(_from)) {
-      _to = d;
-      _awaitingEnd = false;
-    } else {
-      _from = _to = d;
-      _awaitingEnd = true;
-    }
-  });
+  ({DateTime start, DateTime end}) get _range =>
+      widget.rangeFor?.call(_from) ?? (start: _from, end: _to);
 
   @override
   Widget build(BuildContext context) {
@@ -271,4 +251,16 @@ class _CalendarDialogState extends State<_CalendarDialog> {
       ),
     );
   }
+
+  void _tap(DateTime d) => setState(() {
+    if (widget.rangeFor != null) {
+      _from = d;
+    } else if (_awaitingEnd && !d.isBefore(_from)) {
+      _to = d;
+      _awaitingEnd = false;
+    } else {
+      _from = _to = d;
+      _awaitingEnd = true;
+    }
+  });
 }

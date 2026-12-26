@@ -37,7 +37,7 @@ void main() {
       ),
     );
     await settle(t);
-    await tapAndSettle(t, find.text('Bahan').first);
+    await openTool(t, 'Bahan');
     await tapAndSettle(t, find.text('Tambah'));
     await tapAndSettle(t, find.text('Bahan habis pakai').last);
     await t.enterText(find.widgetWithText(TextFormField, 'Nama'), 'Gas');
@@ -58,7 +58,7 @@ void main() {
     await tapAndSettle(t, find.text('Simpan'));
     expect(find.text('Termasuk sewa'), findsWidgets);
 
-    await tapAndSettle(t, find.text('Biaya').first);
+    await openTool(t, 'Biaya');
     await tapAndSettle(t, find.text('Tambah biaya'));
     await tapAndSettle(t, find.text('Tidak ditautkan'));
     await tapAndSettle(t, find.text('Gas').last);

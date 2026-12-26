@@ -13,6 +13,8 @@ import 'package:pos_ui/pos_ui.dart';
 import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/main.dart';
 
+import 'helpers.dart';
+
 Future<void> _settle(WidgetTester t) async {
   // Tombol utama menunggu jeda singkat sebelum aksinya berjalan.
   await t.pump(posActionDelay);
@@ -108,8 +110,7 @@ void main() {
         );
       },
     );
-    await t.tap(find.text('Biaya').first);
-    await _settle(t);
+    await openTool(t, 'Biaya');
     return db;
   }
 
@@ -119,7 +120,7 @@ void main() {
     await _settle(t);
   }
 
-  testWidgets('filter jenis dan sumber menyaring tabel dan kartu', (t) async {
+  testWidgets('filter jenis menyaring tabel dan kartu', (t) async {
     final db = await bootBiaya(t);
     expect(find.text('Sewa'), findsOneWidget);
     expect(find.text('Gas'), findsOneWidget);
@@ -127,36 +128,29 @@ void main() {
     expect(find.text('Sewa'), findsNothing);
     expect(find.text('Gas'), findsOneWidget);
     expect(find.text('Susu'), findsOneWidget);
-    await tapChip(t, 'Tunai (Laci)');
-    expect(find.text('Susu'), findsNothing);
-    expect(find.text('Gas'), findsOneWidget);
-    // Kartu: Total biaya dan Tunai = Rp100.000, Non-tunai = Rp0.
+    // Kartu: Total biaya Rp150.000 = Tunai Rp100.000 + Non-tunai Rp50.000.
+    expect(find.text('Rp150.000'), findsWidgets);
     expect(find.text('Rp100.000'), findsWidgets);
-    expect(find.text('Rp0'), findsOneWidget);
+    expect(find.text('Rp50.000'), findsWidgets);
     await close(t, db);
   });
 
-  testWidgets('hitungan chip mengikuti filter lain', (t) async {
+  testWidgets('hanya filter jenis; tidak ada filter sumber kas', (t) async {
     final db = await bootBiaya(t);
     int count(String label) => t.widget<CategoryChip>(chip(label)).count;
     expect(count('Biaya Per Porsi'), 2);
-    await tapChip(t, 'Non-tunai');
-    expect(count('Biaya Per Porsi'), 1);
     expect(count('Biaya Bulanan'), 1);
+    expect(find.text('Filter sumber kas'), findsNothing);
+    expect(chip('Tunai (Laci)'), findsNothing);
     await close(t, db);
   });
 
-  testWidgets('kombinasi tanpa hasil: chip tetap ada dan bisa dipulihkan', (
-    t,
-  ) async {
+  testWidgets('pilih Semua memulihkan daftar', (t) async {
     final db = await bootBiaya(t);
     await tapChip(t, 'Biaya Bulanan');
-    await tapChip(t, 'Tunai (Laci)');
-    expect(find.text('Tidak ada biaya yang cocok'), findsOneWidget);
-    expect(chip('Biaya Bulanan'), findsOneWidget);
-    // 'Semua' kedua = baris sumber kas.
-    await t.tap(chip('Semua').last);
-    await _settle(t);
+    expect(find.text('Gas'), findsNothing);
+    await tapChip(t, 'Semua');
+    expect(find.text('Gas'), findsOneWidget);
     expect(find.text('Sewa'), findsOneWidget);
     await close(t, db);
   });

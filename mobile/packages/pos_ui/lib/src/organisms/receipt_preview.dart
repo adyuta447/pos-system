@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:pos_core/pos_core.dart';
 
-/// Struk dengan font monospace dari baris yang sama dengan yang dikirim ke printer,
-/// jadi lebarnya ([chars] karakter) dan pemotongan barisnya sama dengan hasil cetak.
 class ReceiptPreview extends StatelessWidget {
   static const _pad = 16.0;
   final List<ReceiptLine> lines;
@@ -83,7 +81,6 @@ class ReceiptPreview extends StatelessWidget {
               for (final l in lines)
                 Text(
                   l.text,
-                  // Lebar struk dihitung per karakter: tidak ikut skala font sistem.
                   textScaler: TextScaler.noScaling,
                   maxLines: 1,
                   softWrap: false,
@@ -95,8 +92,6 @@ class ReceiptPreview extends StatelessWidget {
             ],
           ),
         );
-        // Seluruh struk selalu terlihat: bila lebih tinggi dari ruang yang ada, struk diperkecil
-        // (bukan dipotong atau harus digulir).
         if (!c.hasBoundedHeight) {
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(vertical: 4),

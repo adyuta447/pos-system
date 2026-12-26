@@ -185,9 +185,8 @@ class _EventHargaFormState extends ConsumerState<EventHargaForm> {
     final allOn =
         visible.isNotEmpty && visible.every((p) => _prices.containsKey(p.id));
 
-    return PosFormDialog(
+    return PosFormPage(
       title: _e == null ? 'Buat event harga' : 'Ubah event harga',
-      maxWidth: 640,
       formKey: _form,
       dirty: _edited,
       busy: _saving,

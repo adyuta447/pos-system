@@ -27,7 +27,7 @@ class PosSegmented extends StatelessWidget {
     this.compact = false,
   }) : assert(icons == null || icons.length == labels.length);
 
-  static const _pad = 4.0;
+  static const _pad = 3.0; // + garis 1px = 4
   static const _itemPad = 16.0;
   static const _iconW = 26.0;
 
@@ -58,19 +58,7 @@ class PosSegmented extends StatelessWidget {
         child: Container(
           height: compact ? 36 : 40,
           alignment: Alignment.center,
-          decoration: on
-              ? BoxDecoration(
-                  color: PosColors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 3,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                )
-              : null,
+          decoration: on ? posRaised(radius: 999) : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -97,7 +85,8 @@ class PosSegmented extends StatelessWidget {
       padding: const EdgeInsets.all(_pad),
       decoration: BoxDecoration(
         color: PosColors.subtle,
-        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: PosColors.line),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: LayoutBuilder(
         builder: (context, box) {

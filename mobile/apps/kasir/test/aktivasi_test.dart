@@ -73,9 +73,7 @@ Future<PosDatabase> _launch(
     ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        licenseStoreProvider.overrideWithValue(
-          store ?? MemoryLicenseStore(),
-        ),
+        licenseStoreProvider.overrideWithValue(store ?? MemoryLicenseStore()),
         posApiProvider.overrideWithValue(
           PosApi(client, baseUrl: 'http://test'),
         ),
@@ -185,9 +183,7 @@ void main() {
   ) async {
     final db = await _launch(
       t,
-      MockClient(
-        (_) async => http.Response('{"code":"LICENSE_INVALID"}', 422),
-      ),
+      MockClient((_) async => http.Response('{"code":"LICENSE_INVALID"}', 422)),
     );
     await _verify(t, 'salah');
     expect(
@@ -231,17 +227,19 @@ void main() {
     await _close(t, db);
   });
 
-  test('activate rejects a key for another branch and keeps the old entry',
-      () async {
-    final store = MemoryLicenseStore(testLicense());
-    final c = _container(store, _verified(branchId: 'branch-2'));
-    await expectLater(
-      c.read(licenseProvider.notifier).activate('POS1.a.b'),
-      throwsA(isA<BranchMismatch>()),
-    );
-    expect((await store.read())!.syncToken, 'test-token');
-    expect(c.read(licenseProvider).value!.syncToken, 'test-token');
-  });
+  test(
+    'activate rejects a key for another branch and keeps the old entry',
+    () async {
+      final store = MemoryLicenseStore(testLicense());
+      final c = _container(store, _verified(branchId: 'branch-2'));
+      await expectLater(
+        c.read(licenseProvider.notifier).activate('POS1.a.b'),
+        throwsA(isA<BranchMismatch>()),
+      );
+      expect((await store.read())!.syncToken, 'test-token');
+      expect(c.read(licenseProvider).value!.syncToken, 'test-token');
+    },
+  );
 
   test('activate keeps deviceId and lastSyncedAt from the old entry', () async {
     final synced = DateTime.utc(2026, 12, 1, 3);
@@ -257,23 +255,25 @@ void main() {
     expect((await store.read())!.toJson(), entry.toJson());
   });
 
-  test('first activation creates a deviceId; markRevoked and recordSync save',
-      () async {
-    final store = MemoryLicenseStore();
-    final c = _container(store, _verified());
-    final controller = c.read(licenseProvider.notifier);
-    final entry = await controller.activate('POS1.a.b');
-    expect(entry.deviceId, isNotEmpty);
-    expect(c.read(licenseStatusProvider), LicenseStatus.active);
+  test(
+    'first activation creates a deviceId; markRevoked and recordSync save',
+    () async {
+      final store = MemoryLicenseStore();
+      final c = _container(store, _verified());
+      final controller = c.read(licenseProvider.notifier);
+      final entry = await controller.activate('POS1.a.b');
+      expect(entry.deviceId, isNotEmpty);
+      expect(c.read(licenseStatusProvider), LicenseStatus.active);
 
-    final at = DateTime.utc(2026, 12, 2);
-    await controller.recordSync(at);
-    await controller.markRevoked();
-    final saved = (await store.read())!;
-    expect(saved.lastSyncedAt, at);
-    expect(saved.revoked, isTrue);
-    expect(c.read(licenseStatusProvider), LicenseStatus.revoked);
-  });
+      final at = DateTime.utc(2026, 12, 2);
+      await controller.recordSync(at);
+      await controller.markRevoked();
+      final saved = (await store.read())!;
+      expect(saved.lastSyncedAt, at);
+      expect(saved.revoked, isTrue);
+      expect(c.read(licenseStatusProvider), LicenseStatus.revoked);
+    },
+  );
 
   test('redirect rules', () {
     String? go(

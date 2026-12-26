@@ -3,15 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/pos_text.dart';
 import 'illustrated_dialog.dart';
 
+/// Keadaan kosong: selalu dengan ilustrasi unDraw (bawaan [PosIllustration.historyEmpty]).
 class EmptyState extends StatelessWidget {
   final String title;
   final String message;
-  final PosIllustration? illustration;
+  final PosIllustration illustration;
   const EmptyState({
     super.key,
     required this.title,
     required this.message,
-    this.illustration,
+    this.illustration = PosIllustration.historyEmpty,
   });
 
   @override
@@ -22,10 +23,8 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (illustration case final i?) ...[
-              PosIllustrationImage(i, height: 150),
-              const SizedBox(height: 20),
-            ],
+            PosIllustrationImage(illustration, height: 150),
+            const SizedBox(height: 20),
             Text(title, textAlign: TextAlign.center, style: PosText.title),
             const SizedBox(height: 6),
             Text(

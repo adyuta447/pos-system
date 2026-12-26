@@ -3,6 +3,9 @@ abstract final class PosRadius {
   static const md = 10.0;
   static const lg = 12.0;
   static const xl = 16.0;
+
+  /// Isian: setinggi field satu baris jadi pill, field banyak baris tetap rapi.
+  static const field = 24.0;
 }
 
 abstract final class PosSpacing {

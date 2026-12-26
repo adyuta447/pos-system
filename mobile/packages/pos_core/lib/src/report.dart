@@ -39,7 +39,9 @@ class SalesReport {
     List<TransactionView> transactions, {
     required DateTime from,
     required DateTime to,
-    int top = 10,
+
+    /// null = semua produk.
+    int? top = 10,
   }) {
     final valid = transactions.where((t) => !t.isVoid).toList();
     int sum(Iterable<TransactionView> ts) => ts.fold(0, (s, t) => s + t.total);
@@ -106,7 +108,7 @@ class SalesReport {
       bars: bars,
       topProducts:
           (products.values.toList()..sort((a, b) => b.qty.compareTo(a.qty)))
-              .take(top)
+              .take(top ?? products.length)
               .toList(),
     );
   }

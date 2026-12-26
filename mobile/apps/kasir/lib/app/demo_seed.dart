@@ -8,14 +8,8 @@ import 'package:pos_data/pos_data.dart';
 String _key(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// [manual]: sewa, listrik, gas, dll. dicatat sendiri-sendiri.
-/// [sewaTermasuk]: satu sewa lapak sudah mencakup listrik dan gas (berkuota).
 enum DemoScheme { manual, sewaTermasuk }
 
-/// Data contoh satu bulan warung nasi (tgl 1 s.d. kemarin bulan ini) untuk mencoba BEP:
-/// produk + resep, ~70 transaksi/hari, belanja bahan harian sesuai stok, gaji harian, biaya tetap.
-/// Hanya untuk debug: menambah data, tidak menghapus apa pun. Atomik: gagal = tidak ada yang tersimpan.
-/// Throws [StateError] bila data contoh sudah pernah diisi. Returns jumlah transaksi.
 Future<int> seedDemoMonth(
   PosDatabase db, {
   DateTime? today,
@@ -34,7 +28,6 @@ Future<int> seedDemoMonth(
   }
   return db.transaction(() async {
     final n = await _seed(db, today, seed, scheme);
-    // Data contoh bukan aktivitas pengguna: jangan jadi notifikasi.
     await LocalActivityRepository(db).clearAll();
     return n;
   });
@@ -65,7 +58,6 @@ Future<int> _seed(
     throw StateError('Tanggal 1: belum ada hari lalu di bulan ini.');
   }
 
-  // --- Bahan (harga pasar 2026, perkiraan).
   Future<String> c(ConsumableView v) => catalog.saveConsumable(v);
   const ing = ConsumableKind.ingredient;
   final beras = await c(
@@ -147,7 +139,7 @@ Future<int> _seed(
       lastPrice: 87800,
       portionsPerUnit: 250,
       includedInRent: inRent,
-      monthlyQuota: inRent ? 10 : null, // tabung
+      monthlyQuota: inRent ? 10 : null,
     ),
   );
   final minyak = await c(
@@ -160,7 +152,6 @@ Future<int> _seed(
       portionsPerUnit: 120,
     ),
   );
-  // --- Produk + resep. Takaran bahan baku disimpan × ingredientAmountScale.
   final catId = await catalog.saveCategory(name: 'Menu Contoh');
   final siapSaji = await catalog.saveSubcategory(
     categoryId: catId,
@@ -178,7 +169,6 @@ Future<int> _seed(
           Map<String, int> ing,
           List<String> shared,
 
-          /// Tambahan di luar bahan yang tidak ditakar (Rp per porsi).
           Map<String, int> extra,
           int lo,
           int hi,
@@ -263,7 +253,6 @@ Future<int> _seed(
     );
   }
 
-  // Kemasan beli: (isi, harga).
   final pack = {
     beras: (5000, 72000),
     ayam: (8, 48000),
@@ -307,8 +296,6 @@ Future<int> _seed(
     date: day,
   );
 
-  // --- Tiap hari: rencana porsi -> belanja pagi secukupnya (sisa stok dibawa) -> penjualan.
-  // Akhir pekan ramai 30%. Penjualan lewat checkout asli lalu tanggalnya dimundurkan.
   var count = 0;
   for (final day in days) {
     final busy = day.weekday >= DateTime.saturday ? 1.3 : 1.0;
@@ -358,7 +345,6 @@ Future<int> _seed(
         25000 + rnd.nextInt(3) * 5000,
       );
     }
-    // Gaji harian 2 karyawan: biaya tetap yang dibayar tiap hari.
     await spend(
       day,
       'Gaji',
@@ -407,7 +393,6 @@ Future<int> _seed(
       final t = await trx.checkout(cart, method, received: cart.total);
       final at = day.add(Duration(hours: 10, minutes: rnd.nextInt(11 * 60)));
       count++;
-      // Drift simpan DateTime sebagai detik unix. updates: Riwayat/Laporan ikut diperbarui.
       final sec = Variable.withInt(at.millisecondsSinceEpoch ~/ 1000);
       await db.customUpdate(
         'UPDATE transactions SET business_date = ?, created_at = ?, updated_at = ?, receipt_no = ? '
@@ -429,7 +414,6 @@ Future<int> _seed(
     }
   }
 
-  // --- Biaya tetap bulanan.
   final fixed = [
     if (inRent)
       ('Sewa', 'Sewa lapak (termasuk listrik & gas)', 2500000, 0)

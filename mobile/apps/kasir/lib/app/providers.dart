@@ -52,8 +52,9 @@ final pendingCountsProvider = StreamProvider<PendingCounts>(
 final activityRepositoryProvider = Provider<ActivityRepository>(
   (ref) => LocalActivityRepository(ref.watch(databaseProvider)),
 );
+// shortcut: Notification Center memuat 100 aktivitas terakhir, tanpa paginasi; tambah paginasi bila perlu riwayat lebih panjang.
 final activityProvider = StreamProvider<List<ActivityView>>(
-  (ref) => ref.watch(activityRepositoryProvider).watchRecent(limit: 5),
+  (ref) => ref.watch(activityRepositoryProvider).watchRecent(limit: 100),
 );
 
 final whatsappRepositoryProvider = Provider<WhatsappRepository>(

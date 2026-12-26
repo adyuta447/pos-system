@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_spacing.dart';
 import '../tokens/pos_text.dart';
 
 /// Kolom isian yang nilainya dipilih lewat dialog (tanggal, jam), bukan diketik.
@@ -22,7 +23,7 @@ class PosPickerField extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(PosRadius.field),
       onTap: onTap,
       child: InputDecorator(
         decoration: InputDecoration(

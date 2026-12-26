@@ -14,6 +14,8 @@ import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/app/whatsapp_sender.dart';
 import 'package:pos_kasir/main.dart';
 
+import 'helpers.dart';
+
 /// Toko siap pakai dengan dua pesan WhatsApp yang pernah dikirim (struk ke dua pelanggan).
 Future<PosDatabase> _seeded() async {
   final db = PosDatabase(NativeDatabase.memory());
@@ -112,7 +114,7 @@ void main() {
       );
       await _settle(t);
 
-      await _tap(t, find.text('WhatsApp'));
+      await openTool(t, 'WhatsApp');
       expect(find.text('INV-LAMA-0001'), findsOneWidget);
       expect(find.text('0811-1111-1111'), findsOneWidget);
       expect(find.text('Kirim ulang'), findsNWidgets(2));

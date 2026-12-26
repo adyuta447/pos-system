@@ -116,9 +116,9 @@ void main() {
           ),
         );
         await settle(t);
-        await tapAndSettle(t, find.text('Produk').first);
-        await tapAndSettle(t, find.text('Event Harga'));
+        await openTool(t, 'Event Harga');
         await tapAndSettle(t, find.text('Buat event'));
+        expect(find.byType(PosFormPage), findsOneWidget);
         await t.enterText(
           find.widgetWithText(TextFormField, 'Nama event'),
           'Promo',

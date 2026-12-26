@@ -15,6 +15,8 @@ Widget _wrap(Widget child, {double width = 400}) => MaterialApp(
   ),
 );
 
+String _rp(int v) => 'Rp$v';
+
 void main() {
   setUpAll(() async {
     // Metrik font asli, supaya cek overflow sama dengan di tablet.
@@ -571,6 +573,32 @@ void main() {
   });
 
   testWidgets(
+    'SalesBarChart: garis kedua ikut batas sumbu dan legenda bernilai',
+    (t) async {
+      await t.pumpWidget(
+        _wrap(
+          const SizedBox(
+            height: 260,
+            child: SalesBarChart(
+              line: true,
+              height: 120,
+              seriesLabel: 'Terjual',
+              compare: [50000, 150000],
+              bars: [(label: '1', value: 20000), (label: '2', value: 40000)],
+              format: _rp,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Target'), findsOneWidget);
+      expect(find.text('Rp40000'), findsOneWidget); // nilai terakhir tiap garis
+      expect(find.text('Rp150000'), findsOneWidget);
+      expect(find.text('200rb'), findsOneWidget); // niceMax(150rb), bukan 40rb
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'OptionRow: centang memberi latar dan menampilkan kontrol tambahan',
     (t) async {
       var on = false;
@@ -612,16 +640,37 @@ void main() {
     },
   );
 
+  testWidgets('NotificationBell: lencana hanya yang belum dibaca', (t) async {
+    var pressed = 0;
+    await t.pumpWidget(
+      _wrap(
+        NotificationBell(
+          onPressed: () => pressed++,
+          items: const [
+            PosNotification(title: 'A', message: 'a', urgent: true),
+            PosNotification(title: 'B', message: 'b', unread: false),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('1'), findsOneWidget);
+    await t.tap(find.byTooltip('Notifikasi'));
+    expect(pressed, 1);
+    await t.pumpWidget(
+      _wrap(NotificationBell(items: const [], onPressed: () {})),
+    );
+    expect(find.text('0'), findsNothing); // tanpa lencana
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
-    'NotificationBell: lencana belum dibaca, kelompok, dan tap langsung ke tujuan',
+    'NotificationCenterPage: semua baris, tap langsung ke tujuan, Bersihkan',
     (t) async {
       var tapped = 0;
-      var opened = 0;
       var cleared = 0;
       await t.pumpWidget(
         _wrap(
-          NotificationBell(
-            onOpened: () => opened++,
+          NotificationCenterPage(
             onClear: () => cleared++,
             items: [
               PosNotification(
@@ -632,45 +681,25 @@ void main() {
               ),
               const PosNotification(
                 title: 'Produk ditambah: Kopi',
-                message: '14:59',
+                message: 'Kopi',
+                time: 'Hari ini 14:59',
                 unread: false,
               ),
             ],
           ),
         ),
       );
-      expect(find.text('1'), findsOneWidget); // hanya yang belum dibaca
-      await t.tap(find.byTooltip('Notifikasi'));
-      await t.pumpAndSettle();
-      expect(opened, 1);
+      expect(find.text('Notification Center'), findsOneWidget);
       expect(find.text('Produk ditambah: Kopi'), findsOneWidget);
-      expect(find.text('Bersihkan'), findsOneWidget);
-      expect(tapped, 0);
-      await t.tap(
-        find.text('2 produk HPP belum diatur'),
-      ); // tanpa tombol terpisah
-      await t.pumpAndSettle();
-      expect(
-        find.text('Produk ditambah: Kopi'),
-        findsNothing,
-      ); // dialog tertutup
+      expect(find.text('Hari ini 14:59'), findsOneWidget);
+      await t.tap(find.text('2 produk HPP belum diatur'));
       expect(tapped, 1);
-      expect(cleared, 0);
-      await t.tap(find.byTooltip('Notifikasi'));
-      await t.pumpAndSettle();
       await t.tap(find.text('Bersihkan'));
-      await t.pumpAndSettle();
       expect(cleared, 1);
-      expect(
-        find.text('Produk ditambah: Kopi'),
-        findsNothing,
-      ); // dialog tertutup
 
-      await t.pumpWidget(_wrap(const NotificationBell(items: [])));
-      expect(find.text('0'), findsNothing); // tanpa lencana
-      await t.tap(find.byTooltip('Notifikasi'));
-      await t.pumpAndSettle();
+      await t.pumpWidget(_wrap(const NotificationCenterPage(items: [])));
       expect(find.text('Belum ada notifikasi'), findsOneWidget);
+      expect(find.text('Bersihkan'), findsNothing);
       expect(t.takeException(), isNull);
     },
   );

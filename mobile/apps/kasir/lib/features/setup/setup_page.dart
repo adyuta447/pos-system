@@ -134,7 +134,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
   Widget build(BuildContext context) {
     final saved = ref.watch(settingsProvider).value;
     if (saved == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: PosSkeleton());
     }
     // Nama UMKM dari lisensi jadi isian awal nama toko.
     final draft = _draft ??= saved.storeName.isEmpty

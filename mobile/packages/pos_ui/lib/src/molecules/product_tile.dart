@@ -3,6 +3,7 @@ import 'package:pos_core/pos_core.dart';
 
 import '../atoms/price_text.dart';
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_spacing.dart';
 import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
@@ -22,99 +23,100 @@ class ProductTile extends StatelessWidget {
     final p = product;
     final selected = qty > 0;
     final fg = p.soldOut ? PosColors.muted : PosColors.ink;
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(PosRadius.xl);
     return Material(
-      color: p.soldOut ? PosColors.background : PosColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(
-          color: selected ? context.brand : PosColors.line,
-          width: selected ? 1.5 : 1,
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: posRaised(
+          radius: PosRadius.xl,
+          color: p.soldOut ? PosColors.background : null,
+          border: selected ? context.brand : PosColors.line,
+          borderWidth: selected ? 1.5 : 1,
         ),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: p.soldOut ? null : onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (p.eventName != null)
-              Positioned(
-                top: 0,
-                right: 0,
-                left: 14,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: _Ribbon(eventEndLabel(p.eventEndAt)),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: p.soldOut ? null : onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (p.eventName != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  left: 14,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: _Ribbon(eventEndLabel(p.eventEndAt)),
+                  ),
                 ),
-              ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                14,
-                p.eventName == null ? 14 : 24,
-                14,
-                p.eventName == null ? 14 : 10,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: PosText.itemName.copyWith(color: fg),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  p.eventName == null ? 14 : 24,
+                  14,
+                  p.eventName == null ? 14 : 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: PosText.itemName.copyWith(color: fg),
+                          ),
+                        ),
+                        if (selected) _QtyDot(qty),
+                      ],
+                    ),
+                    const Spacer(),
+                    if (p.normalPrice case final normal? when normal != p.price)
+                      Text(
+                        formatRupiah(normal),
+                        style: PosText.caption.copyWith(
+                          decoration: TextDecoration.lineThrough,
                         ),
                       ),
-                      if (selected) _QtyDot(qty),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (p.normalPrice case final normal? when normal != p.price)
-                    Text(
-                      formatRupiah(normal),
-                      style: PosText.caption.copyWith(
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      PriceText(
-                        p.price,
-                        style: PosText.price.copyWith(color: fg),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        // Mengecil di tile sempit, tidak dipotong "...".
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            p.soldOut
-                                ? 'Habis'
-                                : p.lowStock
-                                ? 'Sisa ${p.stock}'
-                                : 'Stok ${p.stock}',
-                            maxLines: 1,
-                            style: PosText.caption.copyWith(
-                              color: p.soldOut
-                                  ? PosColors.red
+                    Row(
+                      children: [
+                        PriceText(
+                          p.price,
+                          style: PosText.price.copyWith(color: fg),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          // Mengecil di tile sempit, tidak dipotong "...".
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              p.soldOut
+                                  ? 'Habis'
                                   : p.lowStock
-                                  ? PosColors.amber
-                                  : PosColors.muted,
+                                  ? 'Sisa ${p.stock}'
+                                  : 'Stok ${p.stock}',
+                              maxLines: 1,
+                              style: PosText.caption.copyWith(
+                                color: p.soldOut
+                                    ? PosColors.red
+                                    : p.lowStock
+                                    ? PosColors.amber
+                                    : PosColors.muted,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -132,7 +134,7 @@ class _Ribbon extends StatelessWidget {
     decoration: BoxDecoration(
       color: PosColors.red,
       borderRadius: const BorderRadius.only(
-        topRight: Radius.circular(11),
+        topRight: Radius.circular(PosRadius.xl - 1),
         bottomLeft: Radius.circular(10),
       ),
     ),

@@ -4,8 +4,8 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
-import '../../app/permission_gate.dart';
 import '../../app/period_filter.dart';
+import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
 import '../kasir/delivery_fields.dart';
@@ -17,222 +17,61 @@ class RiwayatPage extends ConsumerStatefulWidget {
   ConsumerState<RiwayatPage> createState() => _RiwayatPageState();
 }
 
-class _RiwayatPageState extends ConsumerState<RiwayatPage> {
-  var _period = presetPeriod(0);
-  var _preset = 0;
-  String? _selectedId;
+class _DeliveryDialog extends ConsumerStatefulWidget {
+  final TransactionView trx;
+  const _DeliveryDialog({required this.trx});
 
   @override
-  Widget build(BuildContext context) {
-    final list = ref.watch(transactionsByRangeProvider(_period));
-    final expenseList = ref.watch(expensesByRangeProvider(_period));
-    final trxs = list.value ?? const <TransactionView>[];
-    final expenses = expenseList.value ?? const <ExpenseView>[];
-    final selected = trxs.where((t) => t.id == _selectedId).firstOrNull;
-    final header = PageHeader(
-      title: 'Riwayat & laporan',
-      subtitle: periodLabel(_period),
-      trailing: [
-        PeriodFilter(
-          period: _period,
-          preset: _preset,
-          onChanged: (period, preset) => setState(() {
-            _period = period;
-            _preset = preset;
-            _selectedId = null;
-          }),
-        ),
-      ],
-    );
-    if (trxs.isEmpty && expenses.isEmpty) {
-      return Column(
-        children: [
-          header,
-          const Divider(),
-          Expanded(
-            child: (list.isLoading || expenseList.isLoading)
-                ? const Center(child: CircularProgressIndicator())
-                : const EmptyState(
-                    illustration: PosIllustration.historyEmpty,
-                    title: 'Belum ada transaksi',
-                    message: 'Transaksi dan biaya di tanggal ini bakal muncul di sini.',
-                  ),
-          ),
-        ],
-      );
-    }
-    if (trxs.isEmpty) {
-      return Column(
-        children: [
-          header,
-          const Divider(),
-          Expanded(
-            child: _TransactionList(
-              transactions: trxs,
-              expenses: expenses,
-              selectedId: null,
-              dense: false,
-              onSelect: (_) {},
-            ),
-          ),
-        ],
-      );
-    }
-    return ListDetailLayout(
-      onCloseDetail: () => setState(() => _selectedId = null),
-      header: header,
-      list: _TransactionList(
-        transactions: trxs,
-        expenses: expenses,
-        selectedId: selected?.id,
-        // Layar kecil + detail terbuka: kolom Item disembunyikan (ada di detail).
-        dense: selected != null && PosBreakpoints.isCompact(context),
-        // Tap baris yang sama lagi untuk menutup detail.
-        onSelect: (id) =>
-            setState(() => _selectedId = _selectedId == id ? null : id),
-      ),
-      detail: selected == null
-          ? null
-          : _Detail(
-              trx: selected,
-              onClose: () => setState(() => _selectedId = null),
-            ),
-    );
-  }
+  ConsumerState<_DeliveryDialog> createState() => _DeliveryDialogState();
 }
 
-class _TransactionList extends StatelessWidget {
-  const _TransactionList({
-    required this.transactions,
-    required this.expenses,
-    required this.selectedId,
-    required this.dense,
-    required this.onSelect,
-  });
-  final List<TransactionView> transactions;
-  final List<ExpenseView> expenses;
-  final String? selectedId;
-  final bool dense;
-  final ValueChanged<String> onSelect;
+class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
+  late int? _fee = widget.trx.deliveryFee;
+  late String? _courier = widget.trx.deliveryCourier;
 
   @override
   Widget build(BuildContext context) {
-    // PRD: transaksi void tidak dihitung di total.
-    final valid = transactions.where((t) => !t.isVoid);
-    int sumTrx(Iterable<TransactionView> ts) =>
-        ts.fold(0, (s, t) => s + t.total);
-    int sumExp(Iterable<ExpenseView> es) => es.fold(0, (s, e) => s + e.amount);
-
-    final pemasukan = sumTrx(valid);
-    final pengeluaran = sumExp(expenses);
-    final selisihBersih = pemasukan - pengeluaran;
-    final tunaiMasuk = sumTrx(
-      valid.where((t) => t.method == PaymentMethod.cash),
-    );
-    final tunaiKeluar = sumExp(
-      expenses.where((e) => e.source == ExpensePaymentSource.cash),
-    );
-    final sisaTunaiLaci = tunaiMasuk - tunaiKeluar;
-    final qrisMasuk = sumTrx(
-      valid.where((t) => t.method == PaymentMethod.qrisManual),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-      child: Column(
-        children: [
-          StatRow(
-            cards: [
-              StatCard(label: 'Pemasukan', value: formatRupiah(pemasukan)),
-              StatCard(label: 'Biaya', value: formatRupiah(pengeluaran)),
-              StatCard(
-                label: 'Selisih bersih',
-                value: formatRupiah(selisihBersih),
-              ),
-              StatCard(label: 'Tunai laci', value: formatRupiah(sisaTunaiLaci)),
-              StatCard(label: 'QRIS', value: formatRupiah(qrisMasuk)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: transactions.isEmpty
-                ? const EmptyState(
-                    illustration: PosIllustration.historyEmpty,
-                    title: 'Belum ada penjualan',
-                    message:
-                        'Biaya di tanggal ini sudah masuk ringkasan di atas.',
-                  )
-                : DataTableCard(
-                    columns: [
-                      PosColumn('No. struk', width: dense ? null : 184),
-                      const PosColumn('Tanggal', width: 96),
-                      // Detail terbuka di layar sempit: jam ada di detail, Total harus terlihat.
-                      PosColumn('Jam', width: 48, optional: dense),
-                      if (!dense) const PosColumn('Item', optional: true),
-                      const PosColumn('Metode', width: 96),
-                      const PosColumn('Total', width: 104, alignEnd: true),
-                    ],
-                    rowCount: transactions.length,
-                    rowBuilder: (i) {
-                      final t = transactions[i];
-                      return PosRow(
-                        selected: t.id == selectedId,
-                        onTap: () => onSelect(t.id),
-                        cells: [
-                          NameCell(t.receiptNo),
-                          NumText(formatShortDate(t.createdAt)),
-                          NumText(formatTime(t.createdAt)),
-                          if (!dense)
-                            Text(
-                              '${t.itemCount} item, ${t.items.map((i) => i.name).join(', ')}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          t.isVoid
-                              ? const PosBadge(
-                                  'Void',
-                                  tone: PosBadgeTone.danger,
-                                  solid: true,
-                                )
-                              : PaymentMethodBadge(t.method),
-                          NumText(
-                            formatRupiah(t.total),
-                            strong: !t.isVoid,
-                            color: t.isVoid ? PosColors.muted : null,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-          ),
-        ],
+    return PosFormDialog(
+      title: 'Ongkir ${widget.trx.receiptNo}',
+      dirty:
+          _fee != widget.trx.deliveryFee ||
+          _courier != widget.trx.deliveryCourier,
+      body: DeliveryFields(
+        feeEditable: !widget.trx.deliveryFeeCharged,
+        fee: _fee,
+        courier: _courier,
+        onChanged: (f, c) => setState(() {
+          _fee = f;
+          _courier = c;
+        }),
       ),
+      actions: [
+        PosButton.secondary(
+          label: 'Batal',
+          size: PosButtonSize.md,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        PosButton.primary(
+          label: 'Simpan',
+          size: PosButtonSize.md,
+          onPressed: _courier == null
+              ? null
+              : () async {
+                  await ref
+                      .read(transactionRepositoryProvider)
+                      .setDelivery(widget.trx.id, fee: _fee, courier: _courier);
+                  if (context.mounted) Navigator.pop(context);
+                },
+        ),
+      ],
     );
   }
 }
 
 class _Detail extends ConsumerWidget {
-  const _Detail({required this.trx, required this.onClose});
   final TransactionView trx;
   final VoidCallback onClose;
-
-  Future<void> _void(BuildContext context, WidgetRef ref) async {
-    final reason = await showPosDialog<String>(
-      context: context,
-      builder: (_) => _VoidDialog(trx: trx),
-    );
-    if (reason == null) return;
-    await ref
-        .read(transactionRepositoryProvider)
-        .voidTransaction(trx.id, reason);
-    if (context.mounted) {
-      await showNotice(
-        context,
-        title: 'Transaksi di-void',
-        message: '${trx.receiptNo} di-void, stoknya sudah balik.',
-      );
-    }
-  }
+  const _Detail({required this.trx, required this.onClose});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -240,7 +79,8 @@ class _Detail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Kepala dan daftar item digulir bersama; total dan tombol aksi tetap di bawah.
+        // Kepala, item, dan total digulir bersama; hanya tombol aksi tetap di bawah supaya
+        // item tidak terhimpit habis di layar pendek / font besar.
         Expanded(
           child: ListView(
             children: [
@@ -346,6 +186,28 @@ class _Detail extends ConsumerWidget {
                   ],
                 ),
               ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
+                  children: [
+                    TotalsSummary(
+                      subtotal: t.subtotal,
+                      discount: t.discount,
+                      taxLabel: t.taxLabel,
+                      tax: t.taxAmount,
+                      total: t.total,
+                      deliveryFee: t.deliveryFeeCharged ? t.deliveryFee : null,
+                    ),
+                    if (t.method == PaymentMethod.cash) ...[
+                      const SizedBox(height: 12),
+                      SummaryRow('Tunai diterima', formatRupiah(t.received)),
+                      const SizedBox(height: 8),
+                      SummaryRow('Kembalian', formatRupiah(t.change)),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -354,21 +216,6 @@ class _Detail extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              TotalsSummary(
-                subtotal: t.subtotal,
-                discount: t.discount,
-                taxLabel: t.taxLabel,
-                tax: t.taxAmount,
-                total: t.total,
-                deliveryFee: t.deliveryFeeCharged ? t.deliveryFee : null,
-              ),
-              if (t.method == PaymentMethod.cash) ...[
-                const SizedBox(height: 12),
-                SummaryRow('Tunai diterima', formatRupiah(t.received)),
-                const SizedBox(height: 8),
-                SummaryRow('Kembalian', formatRupiah(t.change)),
-              ],
-              const SizedBox(height: 16),
               // Salinan, sama seperti Cetak ulang.
               PosButton.secondary(
                 label: 'Kirim struk ke WhatsApp',
@@ -412,63 +259,243 @@ class _Detail extends ConsumerWidget {
       ],
     );
   }
+
+  Future<void> _void(BuildContext context, WidgetRef ref) async {
+    final reason = await showPosDialog<String>(
+      context: context,
+      builder: (_) => _VoidDialog(trx: trx),
+    );
+    if (reason == null) return;
+    await ref
+        .read(transactionRepositoryProvider)
+        .voidTransaction(trx.id, reason);
+    if (context.mounted) {
+      await showNotice(
+        context,
+        title: 'Transaksi di-void',
+        message: '${trx.receiptNo} di-void, stoknya sudah balik.',
+      );
+    }
+  }
 }
 
-class _DeliveryDialog extends ConsumerStatefulWidget {
-  const _DeliveryDialog({required this.trx});
-  final TransactionView trx;
-
-  @override
-  ConsumerState<_DeliveryDialog> createState() => _DeliveryDialogState();
-}
-
-class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
-  late int? _fee = widget.trx.deliveryFee;
-  late String? _courier = widget.trx.deliveryCourier;
+class _RiwayatPageState extends ConsumerState<RiwayatPage> {
+  var _period = presetPeriod(0);
+  var _preset = 0;
+  String? _selectedId;
 
   @override
   Widget build(BuildContext context) {
-    return PosFormDialog(
-      title: 'Ongkir ${widget.trx.receiptNo}',
-      dirty:
-          _fee != widget.trx.deliveryFee ||
-          _courier != widget.trx.deliveryCourier,
-      body: DeliveryFields(
-        feeEditable: !widget.trx.deliveryFeeCharged,
-        fee: _fee,
-        courier: _courier,
-        onChanged: (f, c) => setState(() {
-          _fee = f;
-          _courier = c;
-        }),
-      ),
-      actions: [
-        PosButton.secondary(
-          label: 'Batal',
-          size: PosButtonSize.md,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        PosButton.primary(
-          label: 'Simpan',
-          size: PosButtonSize.md,
-          onPressed: _courier == null
-              ? null
-              : () async {
-                  await ref
-                      .read(transactionRepositoryProvider)
-                      .setDelivery(widget.trx.id, fee: _fee, courier: _courier);
-                  if (context.mounted) Navigator.pop(context);
-                },
+    final list = ref.watch(transactionsByRangeProvider(_period));
+    final expenseList = ref.watch(expensesByRangeProvider(_period));
+    final trxs = list.value ?? const <TransactionView>[];
+    final expenses = expenseList.value ?? const <ExpenseView>[];
+    final selected = trxs.where((t) => t.id == _selectedId).firstOrNull;
+    final header = PageHeader(
+      title: 'Riwayat & laporan',
+      subtitle: periodLabel(_period),
+      trailing: [
+        PeriodFilter(
+          period: _period,
+          preset: _preset,
+          onChanged: (period, preset) => setState(() {
+            _period = period;
+            _preset = preset;
+            _selectedId = null;
+          }),
         ),
       ],
+    );
+    if (trxs.isEmpty && expenses.isEmpty) {
+      return Column(
+        children: [
+          header,
+          Expanded(
+            child: (list.isLoading || expenseList.isLoading)
+                ? const PosSkeleton()
+                : const EmptyState(
+                    illustration: PosIllustration.historyEmpty,
+                    title: 'Belum ada transaksi',
+                    message: 'Transaksi dan biaya di tanggal ini bakal muncul di sini.',
+                  ),
+          ),
+        ],
+      );
+    }
+    if (trxs.isEmpty) {
+      return Column(
+        children: [
+          header,
+          _Stats(transactions: trxs, expenses: expenses),
+          Expanded(
+            child: _TransactionList(
+              transactions: trxs,
+              selectedId: null,
+              dense: false,
+              onSelect: (_) {},
+            ),
+          ),
+        ],
+      );
+    }
+    return ListDetailLayout(
+      onCloseDetail: () => setState(() => _selectedId = null),
+      header: header,
+      top: _Stats(transactions: trxs, expenses: expenses),
+      list: _TransactionList(
+        transactions: trxs,
+        selectedId: selected?.id,
+        // Layar kecil + detail terbuka: kolom Item disembunyikan (ada di detail).
+        dense: selected != null && PosBreakpoints.isCompact(context),
+        // Tap baris yang sama lagi untuk menutup detail.
+        onSelect: (id) =>
+            setState(() => _selectedId = _selectedId == id ? null : id),
+      ),
+      detail: selected == null
+          ? null
+          : _Detail(
+              trx: selected,
+              onClose: () => setState(() => _selectedId = null),
+            ),
+    );
+  }
+}
+
+/// Ringkasan uang periode ini; selebar penuh di atas tabel.
+class _Stats extends StatelessWidget {
+  final List<TransactionView> transactions;
+  final List<ExpenseView> expenses;
+  const _Stats({required this.transactions, required this.expenses});
+
+  @override
+  Widget build(BuildContext context) {
+    // PRD: transaksi void tidak dihitung di total.
+    final valid = transactions.where((t) => !t.isVoid);
+    int sumTrx(Iterable<TransactionView> ts) =>
+        ts.fold(0, (s, t) => s + t.total);
+    int sumExp(Iterable<ExpenseView> es) => es.fold(0, (s, e) => s + e.amount);
+
+    final pemasukan = sumTrx(valid);
+    final pengeluaran = sumExp(expenses);
+    final selisihBersih = pemasukan - pengeluaran;
+    final tunaiMasuk = sumTrx(
+      valid.where((t) => t.method == PaymentMethod.cash),
+    );
+    final tunaiKeluar = sumExp(
+      expenses.where((e) => e.source == ExpensePaymentSource.cash),
+    );
+    final sisaTunaiLaci = tunaiMasuk - tunaiKeluar;
+    final qrisMasuk = sumTrx(
+      valid.where((t) => t.method == PaymentMethod.qrisManual),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      child: StatRow(
+        cards: [
+          StatCard(
+            icon: LucideIcons.trendingUp,
+            label: 'Pemasukan',
+            value: formatRupiah(pemasukan),
+          ),
+          StatCard(
+            icon: LucideIcons.trendingDown,
+            label: 'Biaya',
+            value: formatRupiah(pengeluaran),
+          ),
+          StatCard(
+            icon: LucideIcons.scale,
+            label: 'Selisih bersih',
+            value: formatRupiah(selisihBersih),
+          ),
+          StatCard(
+            icon: LucideIcons.banknote,
+            label: 'Tunai',
+            value: formatRupiah(sisaTunaiLaci),
+          ),
+          StatCard(
+            icon: LucideIcons.qrCode,
+            label: 'QRIS',
+            value: formatRupiah(qrisMasuk),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TransactionList extends StatelessWidget {
+  final List<TransactionView> transactions;
+  final String? selectedId;
+  final bool dense;
+  final ValueChanged<String> onSelect;
+  const _TransactionList({
+    required this.transactions,
+    required this.selectedId,
+    required this.dense,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: transactions.isEmpty
+          ? const EmptyState(
+              illustration: PosIllustration.historyEmpty,
+              title: 'Belum ada penjualan',
+              message: 'Biaya di tanggal ini sudah masuk ringkasan di atas.',
+            )
+          : DataTableCard(
+              columns: [
+                PosColumn('No. struk', width: dense ? null : 184),
+                const PosColumn('Tanggal', width: 96),
+                // Ruang sempit (font besar, detail terbuka): Jam dilepas dulu, Item tetap.
+                const PosColumn('Jam', width: 48, optional: true),
+                if (!dense) const PosColumn('Item'),
+                const PosColumn('Metode', width: 96),
+                const PosColumn('Total', width: 104, alignEnd: true),
+              ],
+              rowCount: transactions.length,
+              rowBuilder: (i) {
+                final t = transactions[i];
+                return PosRow(
+                  selected: t.id == selectedId,
+                  onTap: () => onSelect(t.id),
+                  cells: [
+                    NameCell(t.receiptNo),
+                    NumText(formatShortDate(t.createdAt)),
+                    NumText(formatTime(t.createdAt)),
+                    if (!dense)
+                      Text(
+                        '${t.itemCount} item, ${t.items.map((i) => i.name).join(', ')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    t.isVoid
+                        ? const PosBadge(
+                            'Void',
+                            tone: PosBadgeTone.danger,
+                            solid: true,
+                          )
+                        : PaymentMethodBadge(t.method),
+                    NumText(
+                      formatRupiah(t.total),
+                      strong: !t.isVoid,
+                      color: t.isVoid ? PosColors.muted : null,
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 }
 
 /// Pop dengan alasan void, atau null bila batal.
 class _VoidDialog extends StatefulWidget {
-  const _VoidDialog({required this.trx});
   final TransactionView trx;
+  const _VoidDialog({required this.trx});
 
   @override
   State<_VoidDialog> createState() => _VoidDialogState();
@@ -477,12 +504,6 @@ class _VoidDialog extends StatefulWidget {
 class _VoidDialogState extends State<_VoidDialog> {
   final _form = GlobalKey<FormState>();
   final _reason = TextEditingController();
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -524,5 +545,11 @@ class _VoidDialogState extends State<_VoidDialog> {
         ),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
   }
 }

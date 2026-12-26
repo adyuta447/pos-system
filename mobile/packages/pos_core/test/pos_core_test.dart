@@ -239,6 +239,16 @@ void main() {
       expect(r.topProducts.length, 2);
     });
 
+    test('top: dibatasi, atau null = semua produk', () {
+      expect(SalesReport.build(trxs, from: day, to: day, top: 1).topProducts, [
+        (name: 'Teh', qty: 3, amount: 15000),
+      ]);
+      expect(
+        SalesReport.build(trxs, from: day, to: day, top: null).topProducts,
+        hasLength(2),
+      );
+    });
+
     test('range: one bar per day, empty days included', () {
       final r = SalesReport.build(
         trxs,

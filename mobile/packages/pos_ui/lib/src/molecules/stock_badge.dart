@@ -3,7 +3,6 @@ import 'package:pos_core/pos_core.dart';
 
 import '../atoms/pos_badge.dart';
 
-/// Status stok produk dengan warna solid.
 class StockBadge extends StatelessWidget {
   final ProductView product;
   const StockBadge({super.key, required this.product});

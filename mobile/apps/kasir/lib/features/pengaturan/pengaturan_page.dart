@@ -31,7 +31,7 @@ class _PengaturanPageState extends ConsumerState<PengaturanPage> {
   @override
   Widget build(BuildContext context) {
     final saved = ref.watch(settingsProvider).value;
-    if (saved == null) return const Center(child: CircularProgressIndicator());
+    if (saved == null) return const PosSkeleton();
     final draft = _draft ??= saved;
     final dirty = draft != saved;
     void set(StoreSettings s) => setState(() => _draft = s);

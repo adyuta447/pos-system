@@ -8,6 +8,7 @@ import '../../app/format.dart';
 import '../../app/period_filter.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import '../../app/tools_scope.dart';
 
 class PengeluaranPage extends ConsumerStatefulWidget {
   const PengeluaranPage({super.key});
@@ -16,16 +17,16 @@ class PengeluaranPage extends ConsumerStatefulWidget {
   ConsumerState<PengeluaranPage> createState() => _PengeluaranPageState();
 }
 
-class _ExpenseFormDialog extends ConsumerStatefulWidget {
+class _ExpenseFormPage extends ConsumerStatefulWidget {
   final DateTime day;
   final ExpenseView? existing;
-  const _ExpenseFormDialog({required this.day, this.existing});
+  const _ExpenseFormPage({required this.day, this.existing});
 
   @override
-  ConsumerState<_ExpenseFormDialog> createState() => _ExpenseFormDialogState();
+  ConsumerState<_ExpenseFormPage> createState() => _ExpenseFormPageState();
 }
 
-class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
+class _ExpenseFormPageState extends ConsumerState<_ExpenseFormPage> {
   final _form = GlobalKey<FormState>();
   late String _category;
   late final TextEditingController _item;
@@ -74,19 +75,18 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
     ];
     final (itemLabel, itemHint) = _itemMeta(_category);
     final suggestions = _buildSuggestions();
-    return PosFormDialog(
+    return PosFormPage(
       title: widget.existing == null ? 'Tambah biaya' : 'Ubah biaya',
-      maxWidth: 640,
+      subtitle: formatDate(widget.day),
       formKey: _form,
       dirty: _edited,
       busy: _saving,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Kategori'),
-            dropdownColor: PosColors.surface,
+          PosDropdownField<String>(
+            value: _category,
+            label: 'Kategori',
             items: [
               for (final preset in categories)
                 DropdownMenuItem(value: preset, child: Text(preset)),
@@ -284,14 +284,11 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
         children: [
           Expanded(
             flex: 2,
-            child: DropdownButtonFormField<String?>(
+            child: PosDropdownField<String?>(
               key: ValueKey(selected?.id),
-              initialValue: selected?.id,
-              decoration: const InputDecoration(
-                labelText: 'Pembelian bahan (opsional)',
-                helperText: 'Harga terakhir bahan ikut diperbarui',
-              ),
-              dropdownColor: PosColors.surface,
+              value: selected?.id,
+              label: 'Pembelian bahan (opsional)',
+              helperText: 'Harga terakhir bahan ikut diperbarui',
               items: [
                 const DropdownMenuItem<String?>(child: Text('Tidak ditautkan')),
                 for (final c in options)
@@ -403,7 +400,6 @@ class _ExpenseFormDialogState extends ConsumerState<_ExpenseFormDialog> {
 class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
   var _period = presetPeriod(0);
   CostType? _costType;
-  ExpensePaymentSource? _source;
 
   @override
   Widget build(BuildContext context) => PhoneFab(
@@ -422,6 +418,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     final expenses = list.value ?? const <ExpenseView>[];
 
     final header = PageHeader(
+      leading: ToolsScope.backButton(context),
       title: 'Biaya',
       subtitle: periodLabel(_period),
       trailing: [
@@ -443,10 +440,9 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       return Column(
         children: [
           header,
-          const Divider(),
           Expanded(
             child: list.isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const PosSkeleton()
                 : const EmptyState(
                     illustration: PosIllustration.historyEmpty,
                     title: 'Belum ada biaya',
@@ -457,11 +453,7 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
       );
     }
 
-    final visible = filterExpenses(
-      expenses,
-      costType: _costType,
-      source: _source,
-    );
+    final visible = filterExpenses(expenses, costType: _costType);
     int sum(Iterable<ExpenseView> items) =>
         items.fold(0, (s, e) => s + e.amount);
     final total = sum(visible);
@@ -475,7 +467,6 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     return Column(
       children: [
         header,
-        const Divider(),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
@@ -483,12 +474,18 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
               children: [
                 StatRow(
                   cards: [
-                    StatCard(label: 'Total biaya', value: formatRupiah(total)),
                     StatCard(
+                      icon: LucideIcons.trendingDown,
+                      label: 'Total biaya',
+                      value: formatRupiah(total),
+                    ),
+                    StatCard(
+                      icon: LucideIcons.banknote,
                       label: 'Tunai (Laci)',
                       value: formatRupiah(totalCash),
                     ),
                     StatCard(
+                      icon: LucideIcons.creditCard,
                       label: 'Non-tunai',
                       value: formatRupiah(totalNonCash),
                     ),
@@ -626,22 +623,8 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
             values: const [null, CostType.fixed, CostType.variable],
             label: (t) => t?.label ?? 'Semua',
             current: _costType,
-            count: (t) =>
-                filterExpenses(expenses, costType: t, source: _source).length,
+            count: (t) => filterExpenses(expenses, costType: t).length,
             onPick: (t) => setState(() => _costType = t),
-          ),
-          group<ExpensePaymentSource>(
-            title: 'Filter sumber kas',
-            values: const [
-              null,
-              ExpensePaymentSource.cash,
-              ExpensePaymentSource.nonCash,
-            ],
-            label: (s) => s?.label ?? 'Semua',
-            current: _source,
-            count: (s) =>
-                filterExpenses(expenses, costType: _costType, source: s).length,
-            onPick: (s) => setState(() => _source = s),
           ),
         ],
       ),
@@ -671,9 +654,9 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
   }
 
   Future<void> _openForm([ExpenseView? existing]) async {
-    final saved = await showPosDialog<bool>(
-      context: context,
-      builder: (_) => _ExpenseFormDialog(day: _period.to, existing: existing),
+    final saved = await pushFormPage<bool>(
+      context,
+      _ExpenseFormPage(day: _period.to, existing: existing),
     );
     if (saved == true && mounted) {
       await showNotice(
@@ -690,7 +673,6 @@ class _PengeluaranPageState extends ConsumerState<PengeluaranPage> {
     setState(() {
       _period = picked;
       _costType = null;
-      _source = null;
     });
   }
 }

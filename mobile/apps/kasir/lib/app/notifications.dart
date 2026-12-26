@@ -8,25 +8,32 @@ import 'format.dart';
 import 'providers.dart';
 
 /// Tombol notifikasi di ujung kanan top bar semua halaman (lewat [PageHeaderScope]).
-/// Isinya: yang perlu diperhatikan (dari laporan BEP bulan berjalan) dan semua aktivitas
-/// tambah/ubah/hapus. Ketuk satu baris = langsung ke bagian terkait.
+/// Ketuk = halaman [NotificationCenter] berisi semua notifikasi.
 class AppNotificationBell extends ConsumerWidget {
   const AppNotificationBell({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) => NotificationBell(
+    items: _items(context, ref),
+    onPressed: () {
+      ref.read(activityRepositoryProvider).markAllSeen();
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(builder: (_) => const NotificationCenter()),
+      );
+    },
+  );
+}
+
+/// Semua notifikasi: yang perlu diperhatikan (laporan BEP bulan berjalan) di depan, lalu
+/// aktivitas tambah/ubah/hapus. Isinya ikut berubah selagi halaman terbuka.
+class NotificationCenter extends ConsumerWidget {
+  const NotificationCenter({super.key});
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final start = DateTime(DateTime.now().year, DateTime.now().month);
-    final report = ref
-        .watch(bepReportProvider((start: start, end: periodEndFrom(start))))
-        .value;
     final activity = ref.watch(activityProvider).value ?? const [];
-    return NotificationBell(
-      // Hanya 5 teratas supaya tidak menumpuk; yang perlu perhatian di depan.
-      items: [
-        if (report != null) ..._attention(context, ref, report),
-        for (final a in activity) _activity(context, ref, a),
-      ].take(_maxItems).toList(),
-      onOpened: ref.read(activityRepositoryProvider).markAllSeen,
+    return NotificationCenterPage(
+      items: _items(context, ref),
       // Yang perlu perhatian hilang sendiri saat sudah ditangani; yang dibersihkan = aktivitas.
       onClear: activity.isEmpty
           ? null
@@ -35,7 +42,17 @@ class AppNotificationBell extends ConsumerWidget {
   }
 }
 
-const _maxItems = 5;
+List<PosNotification> _items(BuildContext context, WidgetRef ref) {
+  final start = DateTime(DateTime.now().year, DateTime.now().month);
+  final report = ref
+      .watch(bepReportProvider((start: start, end: periodEndFrom(start))))
+      .value;
+  final activity = ref.watch(activityProvider).value ?? const [];
+  return [
+    if (report != null) ..._attention(context, ref, report),
+    for (final a in activity) _activity(context, ref, a),
+  ];
+}
 
 List<PosNotification> _attention(
   BuildContext context,
@@ -61,7 +78,7 @@ List<PosNotification> _attention(
         message: notSet.map((p) => p.name).join(', '),
         urgent: true,
         // Langsung ke produk pertama yang HPP-nya belum diatur.
-        onTap: () => _open(
+        onTap: _open(
           context,
           ref,
           ActivityEntity.product,
@@ -84,7 +101,7 @@ List<PosNotification> _attention(
             'BEP belum bisa dihitung. Catat sewa, gaji, internet, atau listrik di menu Biaya '
             'sebagai Biaya Bulanan.',
         urgent: true,
-        onTap: () => _open(context, ref, ActivityEntity.expense),
+        onTap: _open(context, ref, ActivityEntity.expense),
       ),
   ];
 }
@@ -98,7 +115,7 @@ PosNotification _activity(
   message: a.title,
   time: _time(a.at),
   unread: !a.seen,
-  onTap: () => _open(
+  onTap: _open(
     context,
     ref,
     a.entity,
@@ -109,24 +126,32 @@ PosNotification _activity(
   ),
 );
 
-/// Pindah ke halaman data itu; produk langsung terpilih.
-void _open(
+/// Tutup Notification Center lalu pindah ke halaman data itu; produk langsung terpilih.
+/// Navigator, router, dan notifier diambil sekarang: setelah halaman ditutup, context dan
+/// ref-nya sudah tidak berlaku.
+VoidCallback _open(
   BuildContext context,
   WidgetRef ref,
   ActivityEntity entity, {
   String? productId,
 }) {
-  if (productId != null) ref.read(focusProductProvider.notifier).set(productId);
-  context.go(switch (entity) {
-    ActivityEntity.product ||
-    ActivityEntity.category ||
-    ActivityEntity.subcategory ||
-    ActivityEntity.priceEvent => '/produk',
-    ActivityEntity.consumable => '/bahan',
-    ActivityEntity.expense => '/pengeluaran',
-    ActivityEntity.sale => '/riwayat',
-    ActivityEntity.settings => '/pengaturan',
-  });
+  final nav = Navigator.of(context, rootNavigator: true);
+  final router = GoRouter.of(context);
+  final focus = ref.read(focusProductProvider.notifier);
+  return () {
+    nav.pop();
+    if (productId != null) focus.set(productId);
+    router.go(switch (entity) {
+      ActivityEntity.product ||
+      ActivityEntity.category ||
+      ActivityEntity.subcategory => '/produk',
+      ActivityEntity.priceEvent => '/event-harga',
+      ActivityEntity.consumable => '/bahan',
+      ActivityEntity.expense => '/pengeluaran',
+      ActivityEntity.sale => '/riwayat',
+      ActivityEntity.settings => '/pengaturan',
+    });
+  };
 }
 
 String _time(DateTime t) {

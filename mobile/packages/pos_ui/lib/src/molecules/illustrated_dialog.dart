@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../atoms/dialog_close_button.dart';
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_spacing.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 
 /// Dialog dengan ilustrasi di atas, judul, isi, dan tombol aksi berjajar.
@@ -26,8 +28,11 @@ class IllustratedDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      child: ConstrainedBox(
+      backgroundColor: Colors.transparent,
+      child: Container(
         constraints: const BoxConstraints(maxWidth: 440),
+        decoration: posRaised(radius: PosRadius.field),
+        clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
             SingleChildScrollView(
@@ -82,6 +87,10 @@ enum PosIllustration {
   paymentSuccess('payment_success'),
   paymentQris('payment_qris'),
   historyEmpty('history_empty'),
+  productEmpty('product_empty'),
+  ingredientEmpty('ingredient_empty'),
+  priceEventEmpty('price_event_empty'),
+  whatsappEmpty('whatsapp_empty'),
   warning('product_delete');
 
   final String file;

@@ -88,10 +88,7 @@ class _HolidayPickerState extends State<_HolidayPicker> {
               onPressed: _load,
             ),
           ] else if (all == null)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const PosSkeleton(rows: 3)
           else if (all.isEmpty)
             Text('Tidak ada tanggal baru.', style: PosText.body)
           else

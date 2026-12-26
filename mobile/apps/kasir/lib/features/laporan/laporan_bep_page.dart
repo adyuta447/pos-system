@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import '../pengaturan/settings_forms.dart';
+import '../../app/tools_scope.dart';
 import 'bep_detail_tabs.dart';
 import 'bep_export.dart';
 
@@ -85,6 +86,7 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
     final async = ref.watch(bepReportProvider(_period));
     final report = async.value;
     final header = PageHeader(
+      leading: ToolsScope.backButton(context),
       title: 'Laporan BEP',
       subtitle: bepPeriodLabel(_period.start, _period.end),
       trailing: [
@@ -94,10 +96,8 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
           child: HeaderButton(
             label: 'Atur BEP',
             icon: LucideIcons.slidersHorizontal,
-            onPressed: () => showPosDialog<void>(
-              context: context,
-              builder: (_) => const _BepSettingsDialog(),
-            ),
+            onPressed: () =>
+                pushFormPage<void>(context, const _BepSettingsPage()),
           ),
         ),
         HeaderButton.primary(
@@ -114,8 +114,7 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
       return Column(
         children: [
           header,
-          const Divider(),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          const Expanded(child: PosSkeleton()),
         ],
       );
     }
@@ -178,11 +177,7 @@ class _LaporanBepPageState extends ConsumerState<LaporanBepPage> {
   BepTabContent _content(BepReport r) => switch (_tab) {
     BepDetailTab.ringkasan => (
       table: _productTable(r),
-      side: [
-        labaPanel(r),
-        arusKasPanel(r),
-        biayaTetapPanel(r),
-      ],
+      side: [labaPanel(r), arusKasPanel(r), biayaTetapPanel(r)],
     ),
     BepDetailTab.laba => labaTab(r),
     BepDetailTab.harian => harianTab(r),
@@ -211,79 +206,128 @@ class _ReportList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = report;
-    final today = dateOnly(DateTime.now());
-    final inPeriod = !today.isBefore(r.start) && !today.isAfter(r.end);
-    final todaySales = inPeriod
-        ? r.days
-            .where((d) => dateOnly(d.date) == today)
-            .fold(0, (s, d) => s + d.sales)
-        : null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StatRow(
-            cards: [
-              StatCard(
-                label: 'Omzet terhitung',
-                value: rpOrDash(r.salesWithHpp),
-              ),
-              StatCard(
-                label: 'Untung bersih bulan ini',
-                value: rpOrDash(r.profit),
-              ),
-              StatCard(
-                label: 'Biaya bulanan sebulan',
-                value: rpOrDash(r.fixedCost),
-              ),
-              StatCard(
-                label: inPeriod ? 'Omzet hari ini / target' : 'Target harian',
-                value: todaySales == null
-                    ? rpOrDash(r.dailyBepRupiah)
-                    : '${formatRupiah(todaySales)} / ${rpOrDash(r.dailyBepRupiah)}',
-              ),
-              StatCard(
-                label: 'Target balik modal (periode ini)',
-                value: rpOrDash(r.bep.bepRupiah),
-              ),
-            ],
-          ),
-          for (final u in r.consumables.where((u) => u.overQuota)) ...[
-            const SizedBox(height: 12),
-            AlertBanner(
-              '${u.consumable.name} lewat jatah sewa: terjual '
-              '${formatThousands(u.weightedPortionsSold)} porsi, jatahnya cukup untuk '
-              '${formatThousands(u.consumable.quotaPortions!)} porsi.',
-              tone: AlertTone.warning,
+    // Penjualan terkumpul vs target terkumpul (target harian × hari, maks. target balik modal).
+    // shortcut: target bertambah tiap hari kalender termasuk hari libur; hitung hari buka saja
+    // bila selisihnya mengganggu.
+    var sum = 0;
+    final sold = [
+      for (final d in pastDays(r))
+        (label: '${d.date.day}', value: sum += d.sales),
+    ];
+    final perDay = r.dailyBepRupiah;
+    final bep = r.bep.bepRupiah;
+    final target = perDay == null || bep == null
+        ? null
+        : [for (var i = 1; i <= sold.length; i++) (perDay * i).clamp(0, bep)];
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Layar pendek: kartu + grafik + tabel tidak muat, jadi semuanya digulir dan tabel
+        // diberi tinggi tetap. Layar tinggi: tabel mengisi sisa ruang.
+        final scroll = box.maxHeight < _fitHeight;
+        final column = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            StatRow(
+              cards: [
+                StatCard(
+                  icon: LucideIcons.trendingUp,
+                  label: 'Penjualan',
+                  value: rpOrDash(r.salesWithHpp),
+                ),
+                StatCard(
+                  icon: LucideIcons.wallet,
+                  label: 'Untung bersih',
+                  value: rpOrDash(r.profit),
+                ),
+                StatCard(
+                  icon: LucideIcons.calendar,
+                  label: 'Biaya bulanan',
+                  value: rpOrDash(r.fixedCost),
+                ),
+                StatCard(
+                  icon: LucideIcons.flag,
+                  label: 'Target balik modal',
+                  value: rpOrDash(r.bep.bepRupiah),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 16),
-          Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: PosSegmented(
-                  labels: [for (final t in BepDetailTab.values) t.label],
-                  selected: tab.index,
-                  onChanged: (i) => onTab(BepDetailTab.values[i]),
+            for (final u in r.consumables.where((u) => u.overQuota)) ...[
+              const SizedBox(height: 12),
+              AlertBanner(
+                '${u.consumable.name} lewat jatah sewa: terjual '
+                '${formatThousands(u.weightedPortionsSold)} porsi, jatahnya cukup untuk '
+                '${formatThousands(u.consumable.quotaPortions!)} porsi.',
+                tone: AlertTone.warning,
+              ),
+            ],
+            // Pengganti kartu "Hari ini / target": satu grafik, dua garis.
+            if (sold.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              TitledCard(
+                title: 'Penjualan vs target balik modal',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      'Penjualan menumpuk tiap hari. Garis terjual di atas garis target '
+                      'berarti jualan sudah di jalur balik modal.',
+                      style: PosText.bodyMuted,
+                    ),
+                    // Grafik butuh tinggi pasti; dibuat pendek supaya tabel tetap lega.
+                    SizedBox(
+                      height: 250,
+                      child: SalesBarChart(
+                        line: true,
+                        height: 120,
+                        seriesLabel: 'Terjual',
+                        compareLabel: 'Target balik modal',
+                        compare: target,
+                        bars: sold,
+                        format: formatRupiah,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (onOpenDetail != null)
-                PosButton.secondary(
-                  label: 'Rincian',
-                  icon: LucideIcons.panelRight,
-                  size: PosButtonSize.sm,
-                  onPressed: onOpenDetail,
-                ),
             ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(child: table),
-        ],
-      ),
+            const SizedBox(height: 16),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: PosSegmented(
+                    labels: [for (final t in BepDetailTab.values) t.label],
+                    selected: tab.index,
+                    onChanged: (i) => onTab(BepDetailTab.values[i]),
+                  ),
+                ),
+                if (onOpenDetail != null)
+                  PosButton.secondary(
+                    label: 'Rincian',
+                    icon: LucideIcons.panelRight,
+                    size: PosButtonSize.sm,
+                    onPressed: onOpenDetail,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (scroll)
+              SizedBox(height: 400, child: table)
+            else
+              Expanded(child: table),
+          ],
+        );
+        const padding = EdgeInsets.fromLTRB(24, 16, 24, 16);
+        return scroll
+            ? SingleChildScrollView(padding: padding, child: column)
+            : Padding(padding: padding, child: column);
+      },
     );
   }
+
+  /// Tinggi minimal agar kartu angka, grafik, tab, dan tabel muat tanpa digulir.
+  static const _fitHeight = 900.0;
 }
 
 /// Tabel produk di tab Ringkasan (hanya baca; HPP diatur di menu Produk).
@@ -296,12 +340,7 @@ DataTableCard _productTable(BepReport report) {
       PosColumn('Modal', width: 96, alignEnd: true, optional: true),
       PosColumn('Untung/porsi', width: 96, alignEnd: true),
       PosColumn('Terjual', width: 72, alignEnd: true),
-      PosColumn(
-        'Target porsi',
-        width: 112,
-        alignEnd: true,
-        optional: true,
-      ),
+      PosColumn('Target porsi', width: 112, alignEnd: true, optional: true),
       PosColumn('Porsi / hari', width: 92, alignEnd: true, optional: true),
       PosColumn('Status', width: 160),
     ],
@@ -350,14 +389,14 @@ DataTableCard _productTable(BepReport report) {
   );
 }
 
-class _BepSettingsDialog extends ConsumerStatefulWidget {
-  const _BepSettingsDialog();
+class _BepSettingsPage extends ConsumerStatefulWidget {
+  const _BepSettingsPage();
 
   @override
-  ConsumerState<_BepSettingsDialog> createState() => _BepSettingsDialogState();
+  ConsumerState<_BepSettingsPage> createState() => _BepSettingsPageState();
 }
 
-class _BepSettingsDialogState extends ConsumerState<_BepSettingsDialog> {
+class _BepSettingsPageState extends ConsumerState<_BepSettingsPage> {
   final _form = GlobalKey<FormState>();
   StoreSettings? _draft;
   var _saving = false;
@@ -378,17 +417,16 @@ class _BepSettingsDialogState extends ConsumerState<_BepSettingsDialog> {
   Widget build(BuildContext context) {
     final saved = ref.watch(settingsProvider).value;
     if (saved == null) {
-      return const PosFormDialog(
+      return const PosFormPage(
         title: 'Pengaturan BEP',
-        body: Center(child: CircularProgressIndicator()),
+        body: PosSkeleton(),
         actions: [],
       );
     }
     final draft = _draft ??= saved;
     final dirty = draft != saved;
-    return PosFormDialog(
+    return PosFormPage(
       title: 'Pengaturan BEP',
-      maxWidth: 480,
       formKey: _form,
       dirty: dirty,
       busy: _saving,

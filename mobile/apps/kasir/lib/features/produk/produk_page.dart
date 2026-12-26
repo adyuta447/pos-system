@@ -8,7 +8,6 @@ import '../../app/images.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import 'category_dialog.dart';
-import 'event_harga_page.dart';
 import 'hpp_form.dart';
 import 'product_form.dart';
 import 'stock_dialog.dart';
@@ -353,8 +352,6 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
       context: context,
       builder: (_) => const CategoryDialog(),
     );
-    void openEvents() => Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const EventHargaPage()));
     final header = PageHeader(
       title: 'Produk',
       trailing: [
@@ -374,11 +371,6 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                   onPressed: openCategories,
                 ),
               ),
-              HeaderButton(
-                label: 'Event Harga',
-                icon: LucideIcons.badgePercent,
-                onPressed: openEvents,
-              ),
             ],
           )
         else ...[
@@ -389,11 +381,6 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
               icon: LucideIcons.tags,
               onPressed: openCategories,
             ),
-          ),
-          HeaderButton(
-            label: 'Event Harga',
-            icon: LucideIcons.badgePercent,
-            onPressed: openEvents,
           ),
           PermissionGate(
             permission: Permission.manageProducts,
@@ -412,9 +399,9 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
       return Column(
         children: [
           header,
-          const Divider(),
           const Expanded(
             child: EmptyState(
+              illustration: PosIllustration.productEmpty,
               title: 'Belum ada produk',
               message: 'Ketuk Tambah produk biar bisa mulai jualan.',
             ),
@@ -425,15 +412,27 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
     return ListDetailLayout(
       onCloseDetail: () => setState(() => _selectedId = null),
       header: header,
-      list: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
         child: Column(
           children: [
             StatRow(
               cards: [
-                StatCard(label: 'Produk', value: '${products.length}'),
-                StatCard(label: 'Menipis', value: '$low'),
-                StatCard(label: 'Habis', value: '$out'),
+                StatCard(
+                  icon: LucideIcons.package,
+                  label: 'Produk',
+                  value: '${products.length}',
+                ),
+                StatCard(
+                  icon: LucideIcons.triangleAlert,
+                  label: 'Menipis',
+                  value: '$low',
+                ),
+                StatCard(
+                  icon: LucideIcons.packageX,
+                  label: 'Habis',
+                  value: '$out',
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -464,73 +463,69 @@ class _ProdukPageState extends ConsumerState<ProdukPage> {
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            Expanded(
-              child: DataTableCard(
-                columns: [
-                  const PosColumn('Nama'),
-                  if (!dense)
-                    const PosColumn('Kategori', width: 220, optional: true),
-                  const PosColumn('Harga', width: 92, alignEnd: true),
-                  if (!dense)
-                    const PosColumn(
-                      'Modal',
-                      width: 92,
-                      alignEnd: true,
-                      optional: true,
-                    ),
-                  const PosColumn('Stok', width: 60, alignEnd: true),
-                  const PosColumn('Status', width: 84),
-                  if (!dense)
-                    const PosColumn('Diubah', width: 240, optional: true),
-                ],
-                rowCount: visible.length,
-                empty: const EmptyState(
-                  title: 'Produk tidak ditemukan',
-                  message: 'Coba kata kunci lain.',
-                ),
-                rowBuilder: (i) {
-                  final p = visible[i];
-                  return PosRow(
-                    selected: p.id == selected?.id,
-                    // Tap baris yang sama lagi untuk menutup detail.
-                    onTap: () => setState(
-                      () => _selectedId = _selectedId == p.id ? null : p.id,
-                    ),
-                    cells: [
-                      NameCell(
-                        p.name,
-                        caption: p.sku == null ? null : 'SKU ${p.sku}',
-                      ),
-                      if (!dense)
-                        Text(
-                          _categoryLabel(p, allSubs),
-                          style: PosText.bodyMuted,
-                        ),
-                      NumText(formatRupiah(p.price), strong: true),
-                      if (!dense)
-                        switch (p.hpp) {
-                          final h? => NumText(formatRupiah(h)),
-                          null => const PosBadge(
-                            'Belum',
-                            tone: PosBadgeTone.warning,
-                            solid: true,
-                          ),
-                        },
-                      NumText(formatThousands(p.stock), strong: true),
-                      StockBadge(product: p),
-                      if (!dense)
-                        NumText(
-                          p.updatedAt == null
-                              ? ''
-                              : formatCompactDateTime(p.updatedAt!),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
           ],
+        ),
+      ),
+      list: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: DataTableCard(
+          columns: [
+            const PosColumn('Nama'),
+            if (!dense) const PosColumn('Kategori', width: 220, optional: true),
+            const PosColumn('Harga', width: 92, alignEnd: true),
+            if (!dense)
+              const PosColumn(
+                'Modal',
+                width: 92,
+                alignEnd: true,
+                optional: true,
+              ),
+            const PosColumn('Stok', width: 60, alignEnd: true),
+            const PosColumn('Status', width: 84),
+            if (!dense) const PosColumn('Diubah', width: 240, optional: true),
+          ],
+          rowCount: visible.length,
+          empty: const EmptyState(
+            illustration: PosIllustration.productEmpty,
+            title: 'Produk tidak ditemukan',
+            message: 'Coba kata kunci lain.',
+          ),
+          rowBuilder: (i) {
+            final p = visible[i];
+            return PosRow(
+              selected: p.id == selected?.id,
+              // Tap baris yang sama lagi untuk menutup detail.
+              onTap: () => setState(
+                () => _selectedId = _selectedId == p.id ? null : p.id,
+              ),
+              cells: [
+                NameCell(
+                  p.name,
+                  caption: p.sku == null ? null : 'SKU ${p.sku}',
+                ),
+                if (!dense)
+                  Text(_categoryLabel(p, allSubs), style: PosText.bodyMuted),
+                NumText(formatRupiah(p.price), strong: true),
+                if (!dense)
+                  switch (p.hpp) {
+                    final h? => NumText(formatRupiah(h)),
+                    null => const PosBadge(
+                      'Belum',
+                      tone: PosBadgeTone.warning,
+                      solid: true,
+                    ),
+                  },
+                NumText(formatThousands(p.stock), strong: true),
+                StockBadge(product: p),
+                if (!dense)
+                  NumText(
+                    p.updatedAt == null
+                        ? ''
+                        : formatCompactDateTime(p.updatedAt!),
+                  ),
+              ],
+            );
+          },
         ),
       ),
       detail: selected == null

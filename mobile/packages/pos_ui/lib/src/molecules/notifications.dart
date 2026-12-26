@@ -2,15 +2,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../atoms/pos_badge.dart';
-import '../atoms/pos_button.dart';
 import '../organisms/data_table_card.dart';
+import '../tokens/pos_breakpoints.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_text.dart';
 import 'empty_state.dart';
-import 'form_dialog.dart';
+import 'header_button.dart';
 import 'illustrated_dialog.dart';
 import 'name_cell.dart';
-import 'pos_dialog.dart';
+import 'page_header.dart';
 
 /// Satu pemberitahuan: judul dan penjelasan. [onTap] membawa langsung ke bagian terkait.
 /// [unread] dihitung di lencana tombol bel; [urgent] = perlu ditangani (mewarnai lencana itu).
@@ -34,18 +34,15 @@ class PosNotification {
 }
 
 /// Tombol bel (ikon saja) dengan lencana jumlah yang belum dibaca, untuk ujung kanan top bar.
-/// [onOpened] dipanggil saat daftar dibuka (mis. menandai sudah dibaca). [onClear] non-null
-/// menampilkan tombol Bersihkan di daftar.
+/// [onPressed] biasanya membuka [NotificationCenterPage].
 class NotificationBell extends StatelessWidget {
   const NotificationBell({
     super.key,
     required this.items,
-    this.onOpened,
-    this.onClear,
+    required this.onPressed,
   });
   final List<PosNotification> items;
-  final VoidCallback? onOpened;
-  final VoidCallback? onClear;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -61,10 +58,7 @@ class NotificationBell extends StatelessWidget {
             backgroundColor: PosColors.surface,
             shape: CircleBorder(side: BorderSide(color: PosColors.line)),
           ),
-          onPressed: () {
-            onOpened?.call();
-            showNotifications(context, items, onClear: onClear);
-          },
+          onPressed: onPressed,
         ),
         if (unread.isNotEmpty)
           Positioned(
@@ -84,63 +78,73 @@ class NotificationBell extends StatelessWidget {
   }
 }
 
-/// Daftar pemberitahuan dalam dialog, memakai tabel yang sama dengan halaman lain.
-/// [PosNotification.onTap] dijalankan setelah dialog tertutup, jadi yang membuka dialog lain
-/// atau pindah halaman tidak bertumpuk.
-Future<void> showNotifications(
-  BuildContext context,
-  List<PosNotification> items, {
-  VoidCallback? onClear,
-}) async {
-  final picked = await showPosDialog<PosNotification>(
-    context: context,
-    builder: (d) => PosFormDialog(
-      title: 'Notifikasi',
-      compact: true,
-      body: DataTableCard(
-        shrinkWrap: true,
-        showHeader: false,
-        columns: const [PosColumn('')],
-        rowCount: items.length,
-        empty: const EmptyState(
-          illustration: PosIllustration.paymentSuccess,
-          title: 'Belum ada notifikasi',
-          message: 'Semuanya sudah beres.',
-        ),
-        rowBuilder: (i) {
-          final n = items[i];
-          return PosRow(
-            onTap: n.onTap == null ? null : () => Navigator.pop(d, n),
-            cells: [
-              NameCell(
-                n.title,
-                caption: n.message,
-                trailing: n.time == null
-                    ? null
-                    : Text(n.time!, style: PosText.caption),
+/// Halaman "Notification Center": semua pemberitahuan dalam satu tabel.
+/// Ketuk baris = [PosNotification.onTap]; pemanggil yang memutuskan halaman ini ditutup atau
+/// tidak (mis. pindah menu = tutup, dialog konfirmasi = tetap di atasnya).
+/// [onClear] non-null menampilkan tombol Bersihkan.
+class NotificationCenterPage extends StatelessWidget {
+  const NotificationCenterPage({super.key, required this.items, this.onClear});
+  final List<PosNotification> items;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = PosBreakpoints.isPhone(context) ? 16.0 : 24.0;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHeader(
+              leading: IconButton(
+                tooltip: 'Kembali',
+                icon: const Icon(LucideIcons.arrowLeft),
+                color: PosColors.ink,
+                onPressed: () => Navigator.of(context).maybePop(),
               ),
-            ],
-          );
-        },
-      ),
-      actions: [
-        if (onClear != null)
-          PosButton.secondary(
-            label: 'Bersihkan',
-            icon: LucideIcons.trash2,
-            size: PosButtonSize.md,
-            onPressed: () {
-              onClear();
-              Navigator.pop(d);
-            },
-          ),
-        PosButton.secondary(
-          label: 'Tutup',
-          size: PosButtonSize.md,
-          onPressed: () => Navigator.pop(d),
+              title: 'Notification Center',
+              subtitle: '${items.length} notifikasi',
+              trailing: [
+                if (onClear case final clear?)
+                  HeaderButton(
+                    label: 'Bersihkan',
+                    icon: LucideIcons.trash2,
+                    onPressed: clear,
+                  ),
+              ],
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(side, 8, side, side),
+                child: DataTableCard(
+                  showHeader: false,
+                  columns: const [PosColumn('')],
+                  rowCount: items.length,
+                  empty: const EmptyState(
+                    illustration: PosIllustration.paymentSuccess,
+                    title: 'Belum ada notifikasi',
+                    message: 'Semuanya sudah beres.',
+                  ),
+                  rowBuilder: (i) {
+                    final n = items[i];
+                    return PosRow(
+                      onTap: n.onTap,
+                      cells: [
+                        NameCell(
+                          n.title,
+                          caption: n.message,
+                          trailing: n.time == null
+                              ? null
+                              : Text(n.time!, style: PosText.caption),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
-  picked?.onTap?.call();
+      ),
+    );
+  }
 }

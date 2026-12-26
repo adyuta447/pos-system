@@ -13,6 +13,8 @@ import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/main.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'helpers.dart';
+
 Future<void> _settle(WidgetTester t) async {
   // Tombol utama menunggu jeda singkat sebelum aksinya berjalan.
   await t.pump(posActionDelay);
@@ -61,8 +63,7 @@ void main() {
       ),
     );
     await _settle(t);
-    await t.tap(find.text('WhatsApp').first);
-    await _settle(t);
+    await openTool(t, 'WhatsApp');
 
     Color? titleColor() =>
         t.widget<Text>(find.text('Belum ada pesan')).style?.color;

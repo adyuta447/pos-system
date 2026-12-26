@@ -10,6 +10,7 @@ import 'images.dart';
 import 'notifications.dart';
 import 'providers.dart';
 import 'receipt_printer.dart';
+import 'tools_scope.dart';
 
 /// Sidebar plus halaman terpilih; tiap halaman menyimpan state-nya saat berpindah.
 class HomeShell extends ConsumerStatefulWidget {
@@ -30,36 +31,65 @@ const _destinations = [
   PosNavItem(LucideIcons.chartLine, 'BEP'),
   PosNavItem(LucideIcons.chartColumn, 'Laporan'),
   PosNavItem(LucideIcons.messageCircle, 'WhatsApp'),
+  PosNavItem(LucideIcons.settings, 'Pengaturan'),
+  PosNavItem(LucideIcons.badgePercent, 'Event Harga'),
 ];
 
 /// Cabang Pengaturan; dibuka lewat foto profil, bukan menu.
 const _settings = 8;
 
-/// Bar bawah HP; sisanya ada di halaman Lainnya.
-const _tabs = [0, 1, 3, 6];
-const _others = [2, 4, 5, 7];
-
-/// Posisi "halaman Lainnya" di riwayat tombol kembali.
+/// Halaman di luar router (nilai negatif): Lainnya (HP) dan Tools.
 const _morePage = -1;
+const _toolsPage = -2;
+
+/// Biaya, Bahan, Event Harga, BEP, Laporan, WhatsApp: dikumpulkan di halaman Tools supaya menu
+/// utama ringkas.
+const _tools = [2, 4, 9, 5, 6, 7];
+
+/// Sidebar tablet.
+const _nav = [0, 1, 3, _toolsPage];
+
+/// Bar bawah HP; Pengaturan ada di halaman Lainnya.
+const _tabs = [0, 1, 3, _toolsPage];
+
+const _descriptions = {
+  2: 'Catat belanja bahan, sewa, gaji, dan biaya lain.',
+  4: 'Bahan baku, gas, dan minyak beserta harganya.',
+  5: 'Titik balik modal, untung bersih, dan arus kas.',
+  6: 'Penjualan per hari, produk terlaris, dan grafiknya.',
+  7: 'Struk dan pesan yang dikirim ke pelanggan.',
+  9: 'Harga sementara untuk promo, harga normal tetap tersimpan.',
+};
+
+PosNavItem _item(int i) => i == _toolsPage
+    ? const PosNavItem(LucideIcons.wrench, 'Tools')
+    : _destinations[i];
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  var _more = false;
+  /// [_morePage] / [_toolsPage] sedang tampil; null = cabang router.
+  int? _hub;
 
   /// Halaman yang dikunjungi lewat navigasi, untuk tombol kembali di HP.
   final _history = <int>[];
 
-  int get _location => _more ? _morePage : widget.shell.currentIndex;
+  int get _location => _hub ?? widget.shell.currentIndex;
 
-  /// Buka halaman Lainnya atau cabang [i].
+  /// Item navigasi yang menyala: halaman Tools dan isinya = Tools.
+  int get _navKey {
+    final i = _location;
+    return i == _toolsPage || _tools.contains(i) ? _toolsPage : i;
+  }
+
+  /// Buka halaman Lainnya/Tools atau cabang [i].
   void _show(int i) {
     if (isDemoBuild &&
-        i != _morePage &&
+        i >= 0 &&
         widget.shell.route.branches[i].defaultRoute?.path == demoLockedPath) {
       showDemoLocked(context);
       return;
     }
-    setState(() => _more = i == _morePage);
-    if (i != _morePage) {
+    setState(() => _hub = i < 0 ? i : null);
+    if (i >= 0) {
       widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
     }
   }
@@ -70,9 +100,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _back() {
-    // Halaman yang dibuka dari Lainnya kembali ke daftarnya dulu.
-    if (!_more && !_tabs.contains(widget.shell.currentIndex)) {
-      return _show(_morePage);
+    // Halaman yang dibuka dari Tools/Lainnya kembali ke daftarnya dulu.
+    final i = widget.shell.currentIndex;
+    if (_hub == null && !_tabs.contains(i)) {
+      return _show(_tools.contains(i) ? _toolsPage : _morePage);
     }
     _show(_history.isEmpty ? 0 : _history.removeLast());
   }
@@ -80,8 +111,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void didUpdateWidget(HomeShell old) {
     super.didUpdateWidget(old);
-    // Pindah halaman dari luar bar (kartu BEP, notifikasi) menutup halaman Lainnya.
-    if (old.shell.currentIndex != widget.shell.currentIndex) _more = false;
+    // Pindah halaman dari luar bar (kartu BEP, notifikasi) menutup Lainnya/Tools.
+    if (old.shell.currentIndex != widget.shell.currentIndex) _hub = null;
   }
 
   @override
@@ -101,10 +132,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
     final page = PageHeaderScope(
       end: const AppNotificationBell(),
-      child: widget.shell,
+      child: ToolsScope(open: () => _show(_toolsPage), child: widget.shell),
+    );
+    final tools = PageHeaderScope(
+      end: const AppNotificationBell(),
+      child: _ToolsPage(onSelect: _selectTab),
     );
     if (PosBreakpoints.isPhone(context)) {
-      final tab = _more ? -1 : _tabs.indexOf(widget.shell.currentIndex);
+      final tab = _hub == _morePage ? -1 : _tabs.indexOf(_navKey);
       return PopScope(
         canPop: _location == 0 && _history.isEmpty,
         onPopInvokedWithResult: (didPop, _) {
@@ -115,10 +150,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           body: SafeArea(
             bottom: false,
             child: IndexedStack(
-              index: _more ? 1 : 0,
+              index: switch (_hub) {
+                _morePage => 1,
+                _toolsPage => 2,
+                _ => 0,
+              },
               children: [
                 page,
                 _MorePage(onSelect: _show, avatar: avatar, name: s.userName),
+                tools,
               ],
             ),
           ),
@@ -130,8 +170,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             destinations: [
               for (final i in _tabs)
                 NavigationDestination(
-                  icon: Icon(_destinations[i].icon),
-                  label: _destinations[i].label,
+                  icon: Icon(_item(i).icon),
+                  label: _item(i).label,
                 ),
               const NavigationDestination(
                 icon: Icon(LucideIcons.menu),
@@ -149,10 +189,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: Row(
           children: [
             PosSidebar(
-              items: _destinations,
-              selected: widget.shell.currentIndex,
-              onSelect: _show,
-              logo: fileImage(s.logoPath),
+              items: [for (final i in _nav) _item(i)],
+              selected: _nav.indexOf(_navKey),
+              onSelect: (k) => _show(_nav[k]),
               footer: Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 4,
@@ -169,8 +208,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ],
               ),
             ),
-            const VerticalDivider(width: 1),
-            Expanded(child: page),
+            Expanded(
+              child: IndexedStack(
+                index: _hub == _toolsPage ? 1 : 0,
+                children: [page, tools],
+              ),
+            ),
           ],
         ),
       ),
@@ -192,7 +235,6 @@ class _MorePage extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       const PageHeader(title: 'Lainnya'),
-      const Divider(),
       Expanded(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -206,46 +248,45 @@ class _MorePage extends StatelessWidget {
               onTap: () => onSelect(_settings),
             ),
             const SizedBox(height: 8),
-            // Kartu besar dua kolom: semua fitur terlihat sekaligus.
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final i in _others)
-                  LayoutBuilder(
-                    builder: (context, _) => SizedBox(
-                      width: (MediaQuery.sizeOf(context).width - 32 - 12) / 2,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => onSelect(i),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: posOutlined(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 12,
-                            children: [
-                              Icon(
-                                _destinations[i].icon,
-                                size: 28,
-                                color: PosColors.ink,
-                              ),
-                              Text(
-                                _destinations[i].label,
-                                style: PosText.itemName,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
           ],
         ),
       ),
       const PoweredBy(),
     ],
   );
+}
+
+/// Pintu masuk Biaya, Bahan, Event Harga, BEP, Laporan, dan WhatsApp.
+class _ToolsPage extends StatelessWidget {
+  const _ToolsPage({required this.onSelect});
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = PosBreakpoints.isPhone(context) ? 16.0 : 24.0;
+    return Column(
+      children: [
+        const PageHeader(
+          title: 'Tools',
+          subtitle: 'Biaya, bahan, event harga, BEP, laporan, dan WhatsApp',
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(side, 8, side, side),
+            child: MenuGrid(
+              children: [
+                for (final i in _tools)
+                  MenuCard(
+                    icon: _destinations[i].icon,
+                    title: _destinations[i].label,
+                    description: _descriptions[i]!,
+                    onTap: () => onSelect(i),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

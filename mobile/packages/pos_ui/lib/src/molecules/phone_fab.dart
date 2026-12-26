@@ -4,11 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/pos_breakpoints.dart';
 import '../tokens/pos_theme.dart';
 
-/// HP: [fab] melayang di kanan bawah [child]. Tablet: hanya [child] (aksinya ada di header).
 class PhoneFab extends StatelessWidget {
-  const PhoneFab({super.key, required this.fab, required this.child});
   final Widget fab;
   final Widget child;
+  const PhoneFab({super.key, required this.fab, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -22,11 +21,10 @@ class PhoneFab extends StatelessWidget {
   }
 }
 
-/// Tombol aksi utama melayang dengan ikon tambah dan label.
 class PosFab extends StatelessWidget {
-  const PosFab({super.key, required this.label, required this.onPressed});
   final String label;
   final VoidCallback? onPressed;
+  const PosFab({super.key, required this.label, required this.onPressed});
 
   @override
   Widget build(BuildContext context) => FloatingActionButton.extended(
