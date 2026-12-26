@@ -20,8 +20,11 @@ export function toApiError(err: unknown): ApiError {
   if (err instanceof ApiError) return err;
   const res = axios.isAxiosError(err) ? err.response : undefined;
   if (!res) return new ApiError("Tidak dapat terhubung ke server.", 0);
-  const body = res.data as Partial<Envelope<{ errors?: Record<string, string[]> } | null>> | undefined;
-  return new ApiError(body?.message ?? `Permintaan gagal (${res.status}).`, res.status, body?.data?.errors);
+  // Backend menaruh `errors` di level atas; `data.errors` adalah format lama.
+  const body = res.data as
+    | (Partial<Envelope<{ errors?: Record<string, string[]> } | null>> & { errors?: Record<string, string[]> })
+    | undefined;
+  return new ApiError(body?.message ?? `Permintaan gagal (${res.status}).`, res.status, body?.errors ?? body?.data?.errors);
 }
 
 interface ApiClientOptions {

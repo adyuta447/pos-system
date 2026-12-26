@@ -4,7 +4,7 @@ import { DemoLock } from "@/components/atoms/DemoLock";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useBranchesView } from "@/hooks/useBranchesView";
 import { cn } from "@/lib/cn";
 

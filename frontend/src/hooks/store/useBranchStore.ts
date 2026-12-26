@@ -1,4 +1,4 @@
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useApi } from "@/hooks/useApi";
 import { toBranchItem, withLicense } from "@/lib/api/mappers";
 import {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { groupBranchesByUmkm } from "@/lib/groupBranches";
 
 /** State tabel UMKM: baris yang dibuka dan umpan balik salin kunci lisensi. */

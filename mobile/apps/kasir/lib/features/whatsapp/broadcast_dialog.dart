@@ -18,9 +18,13 @@ class BroadcastDialog extends ConsumerStatefulWidget {
     super.key,
     required this.phones,
     required this.message,
+    this.imagePath,
   });
   final List<String> phones;
   final String message;
+
+  /// Gambar (QRIS) yang dilampirkan di setiap chat; null = hanya teks.
+  final String? imagePath;
 
   /// Jeda sebelum chat berikutnya dibuka otomatis setelah kembali dari WhatsApp.
   static const countdown = 3;
@@ -112,6 +116,7 @@ class _BroadcastDialogState extends ConsumerState<BroadcastDialog>
           widget.phones[_index],
           widget.message,
           kind: WhatsappKind.broadcast,
+          imagePath: widget.imagePath,
         );
     if (!mounted) return;
     setState(() {
@@ -149,13 +154,13 @@ class _BroadcastDialogState extends ConsumerState<BroadcastDialog>
     }
 
     final status = _awaitingReturn
-        ? 'Tekan Kirim di WhatsApp, lalu kembali ke aplikasi ini.'
+        ? 'Tekan Kirim di WhatsApp, lalu balik lagi ke sini.'
         : _left != null
         ? 'Membuka chat berikutnya dalam $_left detik…'
         : _running
         ? 'Membuka WhatsApp…'
-        : 'Chat dibuka satu per satu. Setelah menekan Kirim di WhatsApp, kembali ke '
-              'aplikasi ini dan chat berikutnya terbuka sendiri.';
+        : 'Chat dibuka satu per satu. Habis tekan Kirim di WhatsApp, balik lagi ke '
+              'sini dan chat berikutnya kebuka otomatis.';
     final current = _done ? widget.phones.last : widget.phones[_index];
     return PosFormDialog(
       title: _running || _awaitingReturn || _index > 0
@@ -176,7 +181,7 @@ class _BroadcastDialogState extends ConsumerState<BroadcastDialog>
           ),
           const SizedBox(height: 20),
           Text(
-            '${_awaitingReturn ? 'Terakhir dibuka' : 'Berikutnya'}: ${displayPhone(current)}',
+            '${_awaitingReturn ? 'Terakhir dibuka' : 'Berikutnya'} ${displayPhone(current)}',
             style: PosText.bodyStrong,
           ),
           const SizedBox(height: 8),

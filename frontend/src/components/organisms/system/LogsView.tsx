@@ -3,7 +3,7 @@
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
 import { SearchInput } from "@/components/molecules/SearchInput";
-import type { AuditLogItem } from "@/data/mock";
+import type { AuditLogItem } from "@/types";
 import { useSearchFilter } from "@/hooks/useSearchFilter";
 
 interface LogsViewProps {

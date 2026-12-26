@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import type { PageId, UserRole } from "@/config/nav";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { SidebarContent } from "./SidebarContent";
 
 interface MobileSidebarDrawerProps {

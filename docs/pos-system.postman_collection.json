@@ -14,6 +14,11 @@
     { "key": "subscription_id", "value": "" },
     { "key": "license_id", "value": "" },
     { "key": "license_key", "value": "" },
+    { "key": "expires_at", "value": "" },
+    { "key": "sync_token", "value": "" },
+    { "key": "device_id", "value": "postman-tablet-1" },
+    { "key": "from", "value": "2026-12-01" },
+    { "key": "to", "value": "2026-12-31" },
     { "key": "transaction_id", "value": "" },
     { "key": "notification_id", "value": "" }
   ],
@@ -218,205 +223,252 @@
       "name": "UMKMs, Branches & Settings (Owner / Branch Admin)",
       "item": [
         {
-          "name": "Create UMKM (Owner)",
-          "event": [
+          "name": "Owner",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const data = pm.response.json().data;",
-                  "  if (data && data.id) {",
-                  "    pm.collectionVariables.set('umkm_id', data.id);",
-                  "  }",
-                  "}"
-                ]
+              "name": "UMKM",
+              "item": [
+                {
+                  "name": "Create UMKM (Owner)",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code === 201) {",
+                          "  const data = pm.response.json().data;",
+                          "  if (data && data.id) {",
+                          "    pm.collectionVariables.set('umkm_id', data.id);",
+                          "  }",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms"]
+                    }
+                  }
+                },
+                {
+                  "name": "List My UMKMs (Owner)",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms"]
+                    }
+                  }
+                },
+                {
+                  "name": "Update UMKM (Owner)",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Warung Maju Jaya 2\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 12, Jakarta\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/umkms/{{umkm_id}}",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "umkms", "{{umkm_id}}"]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Branch",
+              "item": [
+                {
+                  "name": "Create Branch",
+                  "event": [
+                    {
+                      "listen": "test",
+                      "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                          "if (pm.response.code === 201) {",
+                          "  const res = pm.response.json();",
+                          "  if (res.data && res.data.id) {",
+                          "    pm.collectionVariables.set('branch_id', res.data.id);",
+                          "  }",
+                          "}"
+                        ]
+                      }
+                    }
+                  ],
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"umkm_id\": \"{{umkm_id}}\",\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches"]
+                    }
+                  }
+                },
+                {
+                  "name": "List Branches",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches"],
+                      "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
+                    }
+                  }
+                },
+                {
+                  "name": "Update Branch",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Cabang Sudirman Baru\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"is_active\": true\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}"]
+                    }
+                  }
+                },
+                {
+                  "name": "Get Branch Settings",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                    }
+                  }
+                },
+                {
+                  "name": "Update Branch Settings",
+                  "request": {
+                    "method": "PUT",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                    }
+                  }
+                },
+                {
+                  "name": "Create Branch Admin (Owner)",
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warung.id\",\n  \"password\": \"secret123\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
+                    }
+                  }
+                },
+                {
+                  "name": "List Branch Admins (Owner)",
+                  "request": {
+                    "method": "GET",
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "web-users"],
+                      "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
+                    }
+                  }
+                },
+                {
+                  "name": "Create Branch Admin Web User",
+                  "request": {
+                    "method": "POST",
+                    "header": [{ "key": "Content-Type", "value": "application/json" }],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warungmaju.id\",\n  \"password\": \"secret123\"\n}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
+                      "host": ["{{base_url}}"],
+                      "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Branch Admin",
+          "item": [
+            {
+              "name": "Get My UMKM (Branch Admin)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/umkm",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "umkm"]
+                }
+              }
+            },
+            {
+              "name": "Get Branch Settings",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                }
+              }
+            },
+            {
+              "name": "Update Branch Settings",
+              "request": {
+                "method": "PUT",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
+                }
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Warung Maju Jaya\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 10, Jakarta\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms"]
-            }
-          }
-        },
-        {
-          "name": "List My UMKMs (Owner)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms"]
-            }
-          }
-        },
-        {
-          "name": "Update UMKM (Owner)",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Warung Maju Jaya 2\",\n  \"phone\": \"08123456789\",\n  \"address\": \"Jl. Merdeka No. 12, Jakarta\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkms/{{umkm_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkms", "{{umkm_id}}"]
-            }
-          }
-        },
-        {
-          "name": "Get My UMKM (Branch Admin)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/umkm",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "umkm"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const res = pm.response.json();",
-                  "  if (res.data && res.data.id) {",
-                  "    pm.collectionVariables.set('branch_id', res.data.id);",
-                  "  }",
-                  "}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"umkm_id\": \"{{umkm_id}}\",\n  \"name\": \"Cabang Sudirman\",\n  \"address\": \"Jl. Sudirman No. 5\",\n  \"phone\": \"08129998887\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch Admin (Owner)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warung.id\",\n  \"password\": \"secret123\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
-            }
-          }
-        },
-        {
-          "name": "List Branch Admins (Owner)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "web-users"],
-              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
-            }
-          }
-        },
-        {
-          "name": "List Branches",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches"],
-              "query": [{ "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }]
-            }
-          }
-        },
-        {
-          "name": "Update Branch",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Cabang Sudirman Baru\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"is_active\": true\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}"]
-            }
-          }
-        },
-        {
-          "name": "Get Branch Settings",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
-            }
-          }
-        },
-        {
-          "name": "Update Branch Settings",
-          "request": {
-            "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"setup_done\": true,\n  \"store_name\": \"Warung Maju - Sudirman\",\n  \"address\": \"Jl. Sudirman No. 15\",\n  \"phone\": \"08129998887\",\n  \"receipt_header\": \"Selamat Datang\",\n  \"receipt_footer\": \"Terima kasih telah berbelanja\",\n  \"logo_url\": \"\",\n  \"qris_image_url\": \"https://example.com/qris.png\",\n  \"receipt_prefix\": \"INV\",\n  \"daily_reset\": true,\n  \"tax_enabled\": true,\n  \"tax_name\": \"PPN\",\n  \"tax_rate_bp\": 1100,\n  \"tax_inclusive\": false\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/settings",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "settings"]
-            }
-          }
-        },
-        {
-          "name": "Create Branch Admin Web User",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Siti Admin\",\n  \"email\": \"siti@warungmaju.id\",\n  \"password\": \"secret123\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/web-users",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "web-users"]
-            }
-          }
+          ]
         }
       ]
     },
@@ -512,9 +564,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.subscription && data.subscription.id) {",
-                  "    pm.collectionVariables.set('subscription_id', data.subscription && data.subscription.id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('subscription_id', data.id);",
                   "  }",
                   "}"
                 ]
@@ -523,10 +575,13 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"payment_method\": \"transfer BCA\",\n  \"payment_proof_url\": \"https://example.com/bukti.jpg\",\n  \"notes\": \"\"\n}"
+              "mode": "formdata",
+              "formdata": [
+                { "key": "proof", "type": "file", "src": "" },
+                { "key": "payment_method", "value": "transfer", "type": "text" },
+                { "key": "notes", "value": "", "type": "text" }
+              ]
             },
             "url": {
               "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/subscriptions",
@@ -547,6 +602,17 @@
           }
         },
         {
+          "name": "Get Payment Proof",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/subscriptions/{{subscription_id}}/proof",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "subscriptions", "{{subscription_id}}", "proof"]
+            }
+          }
+        },
+        {
           "name": "List Branch Licenses",
           "request": {
             "method": "GET",
@@ -554,22 +620,6 @@
               "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/licenses",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "branches", "{{branch_id}}", "licenses"]
-            }
-          }
-        },
-        {
-          "name": "Activate License Key",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"license_key\": \"{{license_key}}\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/branches/{{branch_id}}/licenses/activate",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "branches", "{{branch_id}}", "licenses", "activate"]
             }
           }
         }
@@ -587,9 +637,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.subscriptions && data.subscriptions[0] && data.subscriptions[0].id) {",
-                  "    pm.collectionVariables.set('subscription_id', data.subscriptions && data.subscriptions[0] && data.subscriptions[0].id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data[0] && data[0].id) {",
+                  "    pm.collectionVariables.set('subscription_id', data[0].id);",
                   "  }",
                   "}"
                 ]
@@ -607,6 +657,33 @@
           }
         },
         {
+          "name": "Default Expiry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.expires_at) {",
+                  "    pm.collectionVariables.set('expires_at', data.expires_at);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/subscriptions/{{subscription_id}}/default-expiry",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "subscriptions", "{{subscription_id}}", "default-expiry"]
+            }
+          }
+        },
+        {
           "name": "Confirm Subscription & Issue Key",
           "event": [
             {
@@ -615,12 +692,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "  const data = pm.response.json();",
-                  "  if (data.license && data.license.id) {",
-                  "    pm.collectionVariables.set('license_id', data.license && data.license.id);",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.id) {",
+                  "    pm.collectionVariables.set('license_id', data.id);",
                   "  }",
-                  "  if (data.license && data.license.license_key) {",
-                  "    pm.collectionVariables.set('license_key', data.license && data.license.license_key);",
+                  "  if (data && data.license_key) {",
+                  "    pm.collectionVariables.set('license_key', data.license_key);",
                   "  }",
                   "}"
                 ]
@@ -632,7 +709,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"duration_days\": 30,\n  \"notes\": \"\"\n}"
+              "raw": "{\n  \"expires_at\": \"{{expires_at}}\",\n  \"notes\": \"\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/admin/subscriptions/{{subscription_id}}/confirm",
@@ -683,6 +760,130 @@
       ]
     },
     {
+      "name": "Licenses (Tablet, Public)",
+      "item": [
+        {
+          "name": "Verify License (Tablet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.sync_token) {",
+                  "    pm.collectionVariables.set('sync_token', data.sync_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"license_key\": \"{{license_key}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/licenses/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "licenses", "verify"]
+            }
+          }
+        },
+        {
+          "name": "License Public Key",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/licenses/public-key",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "licenses", "public-key"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tablet Sync",
+      "item": [
+        {
+          "name": "Sync full batch",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"settings\": {\n    \"work_days_per_week\": 6,\n    \"closed_dates\": [\n      \"2026-12-25\"\n    ]\n  },\n  \"categories\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Makanan\",\n      \"active\": true,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-01T01:00:00Z\",\n      \"deleted_at\": null\n    }\n  ],\n  \"products\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Nasi Ayam Goreng\",\n      \"sku\": \"MKN-001\",\n      \"price\": 20000,\n      \"stock\": 35,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 11056,\n      \"electricity_per_portion\": 26,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T06:10:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Es Teh Manis\",\n      \"sku\": null,\n      \"price\": 5000,\n      \"stock\": 8,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 1500,\n      \"electricity_per_portion\": 0,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T06:10:00Z\",\n      \"deleted_at\": null\n    }\n  ],\n  \"transactions\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e21\",\n      \"receipt_no\": \"INV-20261211-001\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Dine in\",\n      \"payment_method\": \"cash\",\n      \"subtotal\": 50000,\n      \"tax_name\": \"\",\n      \"tax_rate_bp\": 0,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 0,\n      \"total\": 50000,\n      \"received\": 100000,\n      \"change_amount\": 50000,\n      \"status\": \"completed\",\n      \"void_reason\": null,\n      \"voided_at\": null,\n      \"delivery_fee\": null,\n      \"delivery_fee_charged\": false,\n      \"delivery_courier\": null,\n      \"created_at\": \"2026-12-11T03:15:00Z\",\n      \"updated_at\": \"2026-12-11T03:15:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e31\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 2,\n          \"line_total\": 40000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T03:15:00Z\",\n          \"updated_at\": \"2026-12-11T03:15:00Z\"\n        },\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e32\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n          \"product_name\": \"Es Teh Manis\",\n          \"price\": 5000,\n          \"qty\": 2,\n          \"line_total\": 10000,\n          \"hpp\": 1500,\n          \"created_at\": \"2026-12-11T03:15:00Z\",\n          \"updated_at\": \"2026-12-11T03:15:00Z\"\n        }\n      ]\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e22\",\n      \"receipt_no\": \"INV-20261211-002\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Take away\",\n      \"payment_method\": \"qris_manual\",\n      \"subtotal\": 20000,\n      \"tax_name\": \"\",\n      \"tax_rate_bp\": 0,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 0,\n      \"total\": 20000,\n      \"received\": 20000,\n      \"change_amount\": 0,\n      \"status\": \"void\",\n      \"void_reason\": \"Pelanggan membatalkan pesanan\",\n      \"voided_at\": \"2026-12-11T05:50:00Z\",\n      \"delivery_fee\": null,\n      \"delivery_fee_charged\": false,\n      \"delivery_courier\": null,\n      \"created_at\": \"2026-12-11T05:40:00Z\",\n      \"updated_at\": \"2026-12-11T05:50:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e33\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 1,\n          \"line_total\": 20000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T05:40:00Z\",\n          \"updated_at\": \"2026-12-11T05:40:00Z\"\n        }\n      ]\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e23\",\n      \"receipt_no\": \"INV-20261211-003\",\n      \"business_date\": \"2026-12-11\",\n      \"order_type\": \"Delivery\",\n      \"payment_method\": \"cash\",\n      \"subtotal\": 20000,\n      \"tax_name\": \"PPN\",\n      \"tax_rate_bp\": 1100,\n      \"tax_inclusive\": false,\n      \"tax_amount\": 2200,\n      \"total\": 32200,\n      \"received\": 32200,\n      \"change_amount\": 0,\n      \"status\": \"completed\",\n      \"void_reason\": null,\n      \"voided_at\": null,\n      \"delivery_fee\": 10000,\n      \"delivery_fee_charged\": true,\n      \"delivery_courier\": \"Gojek\",\n      \"created_at\": \"2026-12-11T06:05:00Z\",\n      \"updated_at\": \"2026-12-11T06:05:00Z\",\n      \"items\": [\n        {\n          \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e34\",\n          \"product_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n          \"product_name\": \"Nasi Ayam Goreng\",\n          \"price\": 20000,\n          \"qty\": 1,\n          \"line_total\": 20000,\n          \"hpp\": 11056,\n          \"created_at\": \"2026-12-11T06:05:00Z\",\n          \"updated_at\": \"2026-12-11T06:05:00Z\"\n        }\n      ]\n    }\n  ],\n  \"expenses\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e41\",\n      \"business_date\": \"2026-12-11\",\n      \"category\": \"Sewa\",\n      \"item\": null,\n      \"note\": \"Sewa kios bulan Desember\",\n      \"amount\": 2500000,\n      \"payment_source\": \"cash\",\n      \"cost_type\": \"fixed\",\n      \"is_pln_bill\": false,\n      \"created_at\": \"2026-12-11T10:00:00Z\",\n      \"updated_at\": \"2026-12-11T10:00:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e42\",\n      \"business_date\": \"2026-12-11\",\n      \"category\": \"Listrik\",\n      \"item\": \"Token PLN\",\n      \"note\": null,\n      \"amount\": 450000,\n      \"payment_source\": \"non_cash\",\n      \"cost_type\": \"fixed\",\n      \"is_pln_bill\": true,\n      \"created_at\": \"2026-12-11T10:05:00Z\",\n      \"updated_at\": \"2026-12-11T10:05:00Z\",\n      \"deleted_at\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "Auth: device token dari Verify License (variabel sync_token), bukan token web. Kirim pengaturan, kategori, daftar produk lengkap (stok dan HPP), transaksi beserta item (selesai, void, delivery dengan ongkir), dan pengeluaran (biaya tetap, tagihan PLN). Idempoten: boleh dikirim berulang. Respons 200 memuat accepted per entitas dan rejected per data yang gagal."
+          }
+        },
+        {
+          "name": "Sync products only",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"products\": [\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e11\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Nasi Ayam Goreng\",\n      \"sku\": \"MKN-001\",\n      \"price\": 20000,\n      \"stock\": 30,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 11056,\n      \"electricity_per_portion\": 26,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T09:00:00Z\",\n      \"deleted_at\": null\n    },\n    {\n      \"id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e12\",\n      \"category_id\": \"6f1d2c3a-8b4e-4f5a-9c7d-0a1b2c3d4e01\",\n      \"name\": \"Es Teh Manis\",\n      \"sku\": null,\n      \"price\": 5000,\n      \"stock\": 6,\n      \"min_stock\": 10,\n      \"active\": true,\n      \"hpp\": 1500,\n      \"electricity_per_portion\": 0,\n      \"created_at\": \"2026-12-01T01:00:00Z\",\n      \"updated_at\": \"2026-12-11T09:00:00Z\",\n      \"deleted_at\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "Hanya key products yang dikirim, jadi kategori, transaksi, dan pengeluaran tidak berubah. products adalah daftar lengkap produk cabang: produk yang tidak ada di daftar ditandai terhapus. Kategori produk harus sudah ada di cabang (jalankan Sync full batch lebih dulu), kalau tidak data ditolak REFERENCE_CONFLICT."
+          }
+        },
+        {
+          "name": "Sync empty products list (soft-deletes all)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{sync_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\",\n  \"products\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/sync",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "sync"]
+            },
+            "description": "PERHATIAN: products berisi array kosong berarti SEMUA produk cabang ini ditandai terhapus dan hilang dari GET /stocks. Tanpa key products tidak ada yang berubah. Kirim Sync full batch lagi untuk mengembalikan produk."
+          }
+        }
+      ]
+    },
+    {
       "name": "Reports (Owner)",
       "item": [
         {
@@ -718,6 +919,104 @@
                 { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true }
               ]
             }
+          }
+        },
+        {
+          "name": "BEP per branch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/bep?from={{from}}&to={{to}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "bep"],
+              "query": [
+                { "key": "from", "value": "{{from}}" },
+                { "key": "to", "value": "{{to}}" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "BEP (titik impas) per cabang untuk rentang tanggal from..to (YYYY-MM-DD). Owner melihat semua cabang; branch_id dan umkm_id opsional. Data berasal dari hasil sync tablet."
+          }
+        },
+        {
+          "name": "Finance per branch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/finance?from={{from}}&to={{to}}&period=monthly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "finance"],
+              "query": [
+                { "key": "from", "value": "{{from}}" },
+                { "key": "to", "value": "{{to}}" },
+                { "key": "period", "value": "monthly" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Laporan keuangan per cabang, total, dan series per period (daily atau monthly) untuk rentang from..to. branch_id dan umkm_id opsional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock (Owner)",
+      "item": [
+        {
+          "name": "List Stocks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true },
+                { "key": "search", "value": "nasi", "disabled": true },
+                { "key": "low_stock", "value": "true", "disabled": true }
+              ]
+            },
+            "description": "Stok produk hasil sync tablet (hanya baca), terpaginasi. limit 1-200. Aktifkan search (nama produk), low_stock=true, umkm_id, atau branch_id bila perlu."
+          }
+        },
+        {
+          "name": "Search Stocks by Product Name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50&search=nasi",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "search", "value": "nasi" },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Cari stok berdasarkan nama produk (tanpa membedakan huruf besar/kecil)."
+          }
+        },
+        {
+          "name": "List Low Stock Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/stocks?page=1&limit=50&low_stock=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "stocks"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "low_stock", "value": "true" },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true }
+              ]
+            },
+            "description": "Hanya produk dengan stock <= min_stock."
           }
         }
       ]
@@ -769,6 +1068,34 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "transactions", "{{transaction_id}}"]
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses (Owner / Branch Admin)",
+      "item": [
+        {
+          "name": "List Expenses",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/expenses?page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "expenses"],
+              "query": [
+                { "key": "umkm_id", "value": "{{umkm_id}}", "disabled": true },
+                { "key": "branch_id", "value": "{{branch_id}}", "disabled": true },
+                { "key": "from", "value": "2026-12-01", "disabled": true },
+                { "key": "to", "value": "2026-12-31", "disabled": true },
+                { "key": "category", "value": "Bahan", "disabled": true },
+                { "key": "cost_type", "value": "variable", "disabled": true },
+                { "key": "payment_source", "value": "cash", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            },
+            "description": "Read-only list of tablet-synced expenses. Owner may filter by umkm_id and branch_id; branch_admin is pinned to their own branch."
           }
         }
       ]

@@ -2,7 +2,7 @@ import { StackedText } from "@/components/atoms/StackedText";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
-import { formatRupiah, formatRupiahOrDash } from "@/data/mock";
+import { formatRupiah, formatRupiahOrDash } from "@/lib/currency";
 import type { ReportData } from "@/lib/api/mappers";
 
 interface ReportsBranchTableProps {

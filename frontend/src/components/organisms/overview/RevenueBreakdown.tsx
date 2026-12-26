@@ -3,7 +3,7 @@
 import { ArrowRight, Wallet } from "lucide-react";
 import { DateRangePill } from "@/components/molecules/DateRangePill";
 import { Panel } from "@/components/molecules/Panel";
-import { formatRupiahOrDash } from "@/data/mock";
+import { formatRupiahOrDash } from "@/lib/currency";
 import { useRevenueBreakdown } from "@/hooks/useRevenueBreakdown";
 
 interface RevenueBreakdownProps {

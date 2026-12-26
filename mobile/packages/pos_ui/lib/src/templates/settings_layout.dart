@@ -1,10 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../molecules/pos_segmented.dart';
+import '../tokens/pos_breakpoints.dart';
 import 'split_layout.dart';
 
 /// Tab pengaturan di atas form, dan panel preview di kanan.
 class SettingsLayout extends StatelessWidget {
+  final Widget? header;
+  final List<String> tabs;
+  final int selected;
+  final ValueChanged<int> onTab;
+  final Widget body;
+  final Widget preview;
   const SettingsLayout({
     super.key,
     this.header,
@@ -14,12 +21,6 @@ class SettingsLayout extends StatelessWidget {
     required this.body,
     required this.preview,
   });
-  final Widget? header;
-  final List<String> tabs;
-  final int selected;
-  final ValueChanged<int> onTab;
-  final Widget body;
-  final Widget preview;
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +33,24 @@ class SettingsLayout extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: PosSegmented(labels: tabs, selected: selected, onChanged: onTab),
+              child: PosSegmented(
+                labels: tabs,
+                selected: selected,
+                onChanged: onTab,
+              ),
             ),
           ),
-          Expanded(child: body),
+          Expanded(
+            // HP: isian yang diketik harus bisa digulir ke atas keyboard.
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: PosBreakpoints.isPhone(context)
+                    ? MediaQuery.viewInsetsOf(context).bottom
+                    : 0,
+              ),
+              child: body,
+            ),
+          ),
         ],
       ),
       right: preview,

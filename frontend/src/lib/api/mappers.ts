@@ -1,4 +1,4 @@
-import type { AdminAccount, BranchItem, PosTxn, PosTxnStatus } from "../../data/mock";
+import type { AdminAccount, BranchItem, CashEntry, PosTxn, PosTxnDetail, PosTxnStatus } from "../../types/pos";
 import { formatDisplayDate } from "../date.ts";
 
 export type TxnDto = {
@@ -18,6 +18,26 @@ export type TxnDto = {
   change_amount: number | null;
   status: string;
   created_at: string;
+  delivery_fee?: number | null;
+  delivery_fee_charged?: boolean;
+  delivery_courier?: string | null;
+};
+
+export type TxnItemDto = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  price: number;
+  qty: number;
+  line_total: number;
+  hpp: number | null;
+};
+
+export type TxnDetailDto = TxnDto & {
+  items?: TxnItemDto[];
+  delivery_fee: number | null;
+  delivery_fee_charged: boolean;
+  delivery_courier: string | null;
 };
 
 export type BranchDto = { id: string; umkm_id: string; name: string; address: string | null; phone: string | null; is_active: boolean };
@@ -32,6 +52,25 @@ export type SummaryDto = {
   payment_methods: { payment_method: string; revenue: number; transactions: number }[];
   branches: { branch_id: string; branch_name: string; revenue: number; transactions: number }[];
   series: { date: string; revenue: number; transactions: number }[];
+};
+
+export type FinanceFiguresDto = {
+  sales: number;
+  tax_amount: number;
+  hpp: number;
+  sales_without_hpp: number;
+  fixed_cost: number;
+  profit: number;
+  cash_out: number;
+  cash_flow: number;
+};
+
+export type FinanceDto = {
+  from: string;
+  to: string;
+  period: "daily" | "monthly";
+  branches: (FinanceFiguresDto & { branch_id: string; branch_name: string })[];
+  total: FinanceFiguresDto;
 };
 
 export type SettingsDto = {
@@ -72,6 +111,23 @@ export function toPosTxn(dto: TxnDto): PosTxn {
     total: dto.total,
     createdAt: `${String(created.getHours()).padStart(2, "0")}:${String(created.getMinutes()).padStart(2, "0")}`,
     date: formatDisplayDate(new Date(y, m - 1, d)),
+  };
+}
+
+export function toPosTxnDetail(dto: TxnDetailDto): PosTxnDetail {
+  return {
+    ...toPosTxn(dto),
+    items: (dto.items ?? []).map((it) => ({
+      id: it.id,
+      productName: it.product_name,
+      qty: it.qty,
+      price: it.price,
+      lineTotal: it.line_total,
+      hpp: it.hpp ?? null,
+    })),
+    deliveryFee: dto.delivery_fee ?? null,
+    deliveryFeeCharged: dto.delivery_fee_charged ?? false,
+    deliveryCourier: dto.delivery_courier ?? null,
   };
 }
 
@@ -128,25 +184,28 @@ export function withLicense(branch: BranchItem, licenses: LicenseDto[]): BranchI
   };
 }
 
-/** Angka Laporan Keuangan. Pengeluaran belum punya API, jadi bernilai null ("Belum ada data"). */
-export function reportFromSummary(summary: SummaryDto | null, branches: BranchItem[]) {
+/** Angka Laporan Keuangan dari GET /reports/summary dan GET /reports/finance. */
+export function reportFromSummary(summary: SummaryDto | null, branches: BranchItem[], finance?: FinanceDto | null) {
   const method = (m: string) => summary?.payment_methods.find((p) => p.payment_method === m)?.revenue ?? 0;
   return {
     validTxnCount: summary?.totals.transactions ?? null,
     pemasukan: summary?.totals.revenue ?? null,
-    pengeluaran: null as number | null,
-    selisihBersih: null as number | null,
+    pengeluaran: finance ? finance.total.cash_out : null,
+    selisihBersih: finance ? finance.total.profit : null,
     tunaiMasuk: summary ? method("cash") : null,
     qrisMasuk: summary ? method("qris") : null,
-    branchRows: (summary?.branches ?? []).map((row) => ({
-      branch: branches.find((b) => b.id === row.branch_id) ?? {
-        id: row.branch_id, name: row.branch_name, umkmName: "", city: "", adminName: "",
-        status: "Aktif" as const, licenseKey: "", validUntil: "", monthlyFee: 0,
-      },
-      income: row.revenue,
-      expense: null as number | null,
-      net: null as number | null,
-    })),
+    branchRows: (summary?.branches ?? []).map((row) => {
+      const fin = finance?.branches.find((b) => b.branch_id === row.branch_id);
+      return {
+        branch: branches.find((b) => b.id === row.branch_id) ?? {
+          id: row.branch_id, name: row.branch_name, umkmName: "", city: "", adminName: "",
+          status: "Aktif" as const, licenseKey: "", validUntil: "", monthlyFee: 0,
+        },
+        income: row.revenue,
+        expense: fin ? fin.cash_out : null,
+        net: fin ? fin.profit : null,
+      };
+    }),
   };
 }
 
@@ -261,5 +320,42 @@ export function toPayment(dto: PaymentDto): Payment {
     licenseKey: dto.license_key ?? "",
     expiresAt: dto.expires_at ? wibDate(dto.expires_at) : "",
     licenseRevoked: dto.license_status === "revoked",
+  };
+}
+
+export type ExpenseDto = {
+  id: string;
+  umkm_id: string;
+  branch_id: string;
+  branch_name: string;
+  business_date: string;
+  category: string;
+  item: string | null;
+  note: string | null;
+  qty: number;
+  amount: number;
+  payment_source: "cash" | "non_cash";
+  cost_type: "variable" | "fixed";
+  is_pln_bill: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export function toCashEntry(dto: ExpenseDto): CashEntry {
+  const [y, m, d] = dto.business_date.split("-").map(Number);
+  const itemText = dto.item?.trim();
+  const itemPart = itemText ? (dto.qty > 1 ? `${itemText} (${dto.qty}x)` : itemText) : "";
+  const notePart = dto.note?.trim() ?? "";
+  const combinedNote = [itemPart, notePart].filter(Boolean).join(" — ") || "—";
+
+  return {
+    id: dto.id,
+    branchId: dto.branch_id,
+    branchName: dto.branch_name,
+    category: dto.category,
+    note: combinedNote,
+    source: dto.payment_source === "cash" ? "Tunai (Laci)" : "Non-tunai",
+    amount: dto.amount,
+    date: formatDisplayDate(new Date(y, m - 1, d)),
   };
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { LoadState } from "@/components/molecules/LoadState";
 import { BranchFormDialog, type BranchFormValues } from "@/components/organisms/system/BranchFormDialog";
 import { BranchesView } from "@/components/organisms/system/BranchesView";
@@ -8,11 +7,12 @@ import { PaymentFormDialog } from "@/components/organisms/system/PaymentFormDial
 import { PaymentHistoryDialog } from "@/components/organisms/system/PaymentHistoryDialog";
 import { UmkmFormDialog, type UmkmFormValues } from "@/components/organisms/system/UmkmFormDialog";
 import { UmkmListPanel } from "@/components/organisms/system/UmkmListPanel";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useDashboardContext } from "@/hooks/useDashboardContext";
 import { useDemoGuard } from "@/hooks/useDemoGuard";
 import { createBranch, createUmkm } from "@/lib/api/resources";
 import { umkmRows } from "@/lib/groupBranches";
+import { useMemo, useState } from "react";
 
 export default function BranchesPage() {
   const { branchStore, role } = useDashboardContext();

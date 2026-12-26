@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useDisclosure } from "@/hooks/useDisclosure";
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer";
 import type { PageId, UserRole } from "@/config/nav";
-import type { BranchItem, PosTxn } from "@/data/mock";
+import type { BranchItem, PosTxn } from "@/types";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 

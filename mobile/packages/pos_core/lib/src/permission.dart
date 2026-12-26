@@ -8,4 +8,9 @@ enum Permission {
   viewReports,
   manageSettings,
   managePrinter,
+  manageExpenses,
+
+  /// Menulis data yang tidak punya izin sendiri: hanya lisensi yang menguncinya,
+  /// build demo tidak.
+  writeData,
 }

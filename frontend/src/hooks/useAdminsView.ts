@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { UserRole } from "@/config/nav";
-import type { AdminAccount } from "@/data/mock";
+import type { AdminAccount } from "@/types";
 
 interface UseAdminsViewProps {
   admins: AdminAccount[];

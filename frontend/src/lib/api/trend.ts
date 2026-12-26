@@ -1,4 +1,4 @@
-import type { LinePoint, SalesRange } from "../../data/mock";
+import type { LinePoint, SalesRange } from "../../types/sales";
 import { WEEKDAYS_ID } from "../date.ts";
 import type { ApiRange } from "./period.ts";
 import type { SummaryDto } from "./mappers.ts";

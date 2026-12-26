@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CASH_COPY, SOURCE_OPTIONS, type CashKind } from "@/config/cash";
-import type { CashEntry } from "@/data/mock";
+import type { CashEntry } from "@/types";
 
 interface UseCashEntriesViewProps {
   kind: CashKind;

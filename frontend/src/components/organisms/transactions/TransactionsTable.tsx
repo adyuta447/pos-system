@@ -3,7 +3,7 @@
 import { Panel } from "@/components/molecules/Panel";
 import { LoadState } from "@/components/molecules/LoadState";
 import { SearchInput } from "@/components/molecules/SearchInput";
-import type { PosTxn, PosTxnStatus } from "@/data/mock";
+import type { PosTxn, PosTxnStatus } from "@/types";
 import { useTransactionsTable } from "@/hooks/useTransactionsTable";
 import { TransactionDetailDialog } from "./TransactionDetailDialog";
 import { TransactionRow } from "./TransactionRow";

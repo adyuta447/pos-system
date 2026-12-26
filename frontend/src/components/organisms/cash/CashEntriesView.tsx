@@ -2,7 +2,8 @@
 
 import { KpiCard } from "@/components/molecules/KpiCard";
 import type { CashKind } from "@/config/cash";
-import { formatRupiah, type CashEntry } from "@/data/mock";
+import { formatRupiah } from "@/lib/currency";
+import type { BranchItem, CashEntry } from "@/types";
 import { useCashEntriesView } from "@/hooks/useCashEntriesView";
 import { CashEntriesTable } from "./CashEntriesTable";
 import { CashEntryFilters } from "./CashEntryFilters";
@@ -10,10 +11,11 @@ import { CashEntryFilters } from "./CashEntryFilters";
 interface CashEntriesViewProps {
   kind: CashKind;
   entries: CashEntry[];
+  branches: BranchItem[];
 }
 
 /** Halaman Pemasukan dan Pengeluaran: ringkasan dan daftar laporan dengan filter. */
-export function CashEntriesView({ kind, entries }: CashEntriesViewProps) {
+export function CashEntriesView({ kind, entries, branches }: CashEntriesViewProps) {
   const view = useCashEntriesView({ kind, entries });
   const { copy } = view;
   const label = copy.noun.toUpperCase();
@@ -46,7 +48,7 @@ export function CashEntriesView({ kind, entries }: CashEntriesViewProps) {
 
       <div className="grid min-w-0 content-start gap-3">
         <CashEntryFilters view={view} />
-        <CashEntriesTable view={view} />
+        <CashEntriesTable view={view} branches={branches} />
       </div>
     </div>
   );

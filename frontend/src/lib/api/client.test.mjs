@@ -62,6 +62,14 @@ test("422 menyimpan fieldErrors", async () => {
   );
 });
 
+test("422 membaca errors di level atas", async () => {
+  const body = { message: "Validation failed", data: null, status: 422, errors: { email: ["required"] } };
+  await assert.rejects(
+    client().get("/x", { adapter: fakeAdapter(422, body) }),
+    (err) => err.fieldErrors?.email?.[0] === "required",
+  );
+});
+
 test("tanpa response memakai pesan koneksi", async () => {
   const adapter = async () => {
     const err = new Error("Network Error");

@@ -101,7 +101,7 @@ Fitur berikut ada di PRD pre-launch dan dibawa ke v1.0. Prioritas mengikuti PRD 
 5. Owner membuat akun Admin Cabang untuk tiap cabang
 6. Owner menginformasikan pembayaran subscription ke superadmin
 7. Superadmin konfirmasi pembayaran → buat active key cabang
-8. Cabang aktif → Admin Cabang dan Kasir dapat mulai beroperasi
+8. Cabang aktif → tablet yang baru dipasang meminta active key dan memverifikasinya online sebelum setup awal; setelah itu Admin Cabang dan Kasir dapat mulai beroperasi
    - _Error: Jika pembayaran belum dikonfirmasi, cabang tidak dapat diaktifkan_
 
 ### Flow 2: Transaksi Kasir (Cash)
@@ -151,8 +151,8 @@ Fitur berikut ada di PRD pre-launch dan dibawa ke v1.0. Prioritas mengikuti PRD 
 2. Owner melakukan pembayaran Rp30.000 per cabang ke rekening penyedia
 3. Owner konfirmasi pembayaran ke superadmin (via channel yang disepakati)
 4. Superadmin membuat active key untuk bulan berikutnya
-5. Cabang otomatis ter-extend masa aktifnya
-   - _Error: Jika tidak diperpanjang, cabang nonaktif otomatis setelah masa aktif habis_
+5. Active key baru dimasukkan di tablet; masa aktif tablet mengikuti tanggal expired di key tersebut
+   - _Error: Jika tidak diperpanjang, setelah masa aktif habis semua penulisan data di tablet dikunci (lihat Subscription & Active Key)_
 
 ## Technical Specifications
 
@@ -198,7 +198,7 @@ Setiap platform punya pengguna dan fitur sendiri. Satu role tidak punya akses di
 **Web (Superadmin dan Owner)**
 
 - **Superadmin:** tim internal penyedia aplikasi. Membuat akun Owner untuk UMKM baru dan membuat active key cabang setelah pembayaran dikonfirmasi. Tidak mengelola data toko.
-- **Owner:** mengelola cabang, membuat akun admin cabang, melihat dashboard, laporan keuangan, dan riwayat transaksi semua cabang, serta membuat PIN absensi. Tidak mengelola produk, stok, atau tarif pajak.
+- **Owner:** mengelola cabang, membuat akun admin cabang, melihat dashboard, laporan keuangan, BEP dan target penjualan, stok, dan riwayat transaksi semua cabang, serta membuat PIN absensi. Hanya melihat stok; tidak mengelola produk, stok, atau tarif pajak.
 
 **Tablet (Admin Cabang dan Kasir)**
 
@@ -209,7 +209,7 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 
 **Catatan:**
 
-- Owner tidak bisa melihat stok dari web, karena stok lokal untuk pengembangan sementara.
+- Owner melihat stok tiap cabang dari web (hanya baca). Stok berasal dari tablet dan tampil sesuai sync terakhir; stok tidak bisa diubah dari web.
 - Riwayat transaksi di web hanya berisi transaksi yang sudah tersinkron. Sync transaksi bersifat opsional, jadi data yang tampil bisa tidak lengkap.
 
 #### Akun & Cabang
@@ -281,6 +281,7 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 - **Q7:** Hosting/infrastructure di mana? (VPS, cloud provider, managed service)
 - **Q8:** Apakah ada batas maksimum produk per cabang atau transaksi per hari pada tier subscription yang ada?
 - **Q9:** Bagaimana jika cabang nonaktif karena subscription habis — data historis tetap dapat diakses owner atau terkunci?
+- **Q10:** Apakah lisensi diikat ke perangkat (`device_id`)? Saat ini satu key bisa diverifikasi di banyak tablet. Pengikatan butuh perubahan backend dan cara owner/superadmin melepas ikatan saat ganti tablet.
 
 ### Assumptions
 
@@ -295,7 +296,7 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 
 ## Sync & Konflik Stok
 
-**Model operasi kasir:** Hybrid. Transaksi selalu ditulis ke database lokal (Drift) dulu, lalu di-sync ke backend saat ada koneksi.
+**Model operasi kasir:** Hybrid. Transaksi selalu ditulis ke database lokal (Drift) dulu, lalu di-sync ke backend saat kasir menekan tombol Sync (memerlukan koneksi).
 
 **Aturan logout:** Kasir boleh logout paksa saat belum sync, dengan warning jumlah transaksi yang belum tersinkron. Data tetap tersimpan lokal sampai sync berhasil. Sync transaksi bersifat opsional saat online (lihat Ruang lingkup sync).
 
@@ -305,7 +306,7 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 - Semua perubahan stok dicatat sebagai mutasi (delta, alasan, waktu, ID unik UUID v7). Tidak ada overwrite nilai stok.
 - Stok = saldo awal + jumlah seluruh mutasi.
 - Tidak ada pihak yang menang saat konflik. Mutasi stok hanya berasal dari tablet cabang.
-- Untuk pengembangan sementara, mutasi stok tidak dikirim ke server. Sync transaksi bersifat opsional, sehingga tidak ada duplikat karena UUID v7.
+- Untuk pengembangan sementara, mutasi stok tidak dikirim ke server. Tablet mengirim nilai stok terakhir setiap produk bersama daftar produknya, dan server menyimpannya apa adanya. Sync transaksi bersifat opsional, sehingga tidak ada duplikat karena UUID v7.
 
 **Stok negatif setelah sync:**
 
@@ -322,9 +323,11 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 
 **Nomor struk:** Menggunakan prefix per cabang. Setiap cabang punya prefix sendiri sehingga nomor struk antar cabang tidak bentrok.
 
-**Batas offline:** Tidak ada batas waktu maksimal. Tablet boleh tetap offline dan beroperasi sampai kasir melakukan logout. Sync dilakukan saat logout (lihat Aturan logout di atas) dan saat online secara berkala.
+**Batas offline:** Tidak ada batas waktu maksimal. Tablet boleh tetap offline dan beroperasi sampai kasir melakukan logout, selama lisensi masih aktif (lihat Subscription & Active Key). Untuk pengembangan sementara, sync hanya manual lewat tombol Sync di Pengaturan, bukan saat logout atau berkala.
 
 **Asumsi:** Satu cabang hanya memiliki satu tablet kasir. Dengan asumsi ini, prefix per cabang sudah cukup untuk mencegah bentrok nomor struk, dan sinkronisasi antar tablet tidak diperlukan.
+
+**Nomor struk di server tidak wajib unik:** Di tablet, nomor struk tetap unik dan berurutan per hari per cabang. Di cloud, identitas transaksi hanya ID-nya (UUID v7). Tablet yang di-restore, dipasang ulang, atau diganti bisa memakai ulang nomor struk; server tetap menerima kedua transaksi dan memasukkannya ke laporan, sehingga riwayat di web bisa menampilkan dua struk dengan nomor sama. Aturan nomor struk unik per cabang dilonggarkan hanya untuk data di server.
 
 ## Subscription & Active Key
 
@@ -332,28 +335,31 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 
 **Aturan key:**
 
-- Active key bersifat sekali pakai. Setiap key hanya berlaku untuk satu periode bulanan pada satu cabang.
+- Setiap key hanya berlaku untuk satu periode bulanan pada satu cabang. Key direncanakan sekali pakai, tetapi untuk pengembangan sementara belum diterapkan: satu key bisa diverifikasi ulang, termasuk di tablet lain (lihat Q10).
 - Key dibuat oleh pihak penyedia aplikasi setelah pembayaran dikonfirmasi.
 - UMKM memasukkan key di aplikasi (owner atau admin cabang), lalu aplikasi memverifikasi ke server. Verifikasi memerlukan koneksi internet.
+- Aktivasi online wajib sebagai langkah pertama setelah install, sebelum setup awal.
+- Perpanjangan memakai key baru, bukan verifikasi ulang key lama.
+- Key untuk cabang lain ditolak di tablet. Memindahkan tablet ke cabang lain berarti install ulang.
 
 **Alur:**
 
 1. Cabang membayar subscription bulan berjalan.
 2. Penyedia aplikasi membuat active key dan mengirimkannya ke UMKM.
 3. UMKM memasukkan key di aplikasi.
-4. Server memverifikasi key, menandainya terpakai, dan mengaktifkan masa aktif cabang.
+4. Server memverifikasi key lalu tablet memakai masa aktif dari key tersebut. Server belum menandai key terpakai (lihat Q10).
 
-**Catatan:** Aturan saat key belum dimasukkan sebelum masa aktif habis, dan verifikasi saat offline setelah aktif, belum diputuskan.
+**Catatan:** Bila key baru belum dimasukkan saat masa aktif habis, tablet terkunci untuk penulisan data (lihat di bawah). Setelah aktif, tanggal expired dicek secara lokal tanpa koneksi.
 
 **Masa aktif offline:** Setelah active key terverifikasi, cabang dapat beroperasi offline sampai tanggal expired yang dibawa key. Key memuat tanggal expired, dan aplikasi mengecek tanggal tersebut secara lokal.
 
 **Syarat teknis:**
 
-- Key ditandatangani secara kriptografis oleh penyedia. Public key disimpan di aplikasi sehingga tablet dapat memverifikasi key tanpa server.
-- Tanggal expired dicek terhadap waktu server terakhir yang tersimpan di tablet, bukan hanya jam perangkat, untuk mencegah manipulasi jam.
+- Key ditandatangani secara kriptografis oleh penyedia. Public key disimpan di aplikasi sehingga tablet dapat memverifikasi key tanpa server. (Pengembangan sementara: belum diterapkan, key diverifikasi lewat server.)
+- Tanggal expired dicek terhadap waktu server terakhir yang tersimpan di tablet, bukan hanya jam perangkat, untuk mencegah manipulasi jam. (Pengembangan sementara: belum diterapkan, tablet memakai jam perangkat dengan tanggal WIB.)
 - Saat tanggal expired terlewati, sistem terkunci sesuai aturan yang diputuskan.
 
-**Kunci saat expired (asumsi, perlu konfirmasi):** Kunci total. Saat tanggal expired terlewati, kasir tidak bisa transaksi, tidak bisa melihat data, dan hanya bisa memasukkan active key baru. Data lokal tetap tersimpan utuh, dan sync data yang belum terkirim tetap diizinkan saat online.
+**Kunci saat expired:** Semua yang menulis data dikunci: transaksi, produk, stok, pengeluaran, pengaturan, printer, pulihkan cadangan, isi data contoh, dan broadcast WhatsApp. Riwayat transaksi (termasuk cetak ulang struk), laporan, BEP, buat cadangan, dan sync tetap bisa. Tablet tanpa lisensi diperlakukan sama dengan lisensi habis, dan lisensi yang dicabut juga mengunci. Data lokal tetap tersimpan utuh; memasukkan active key baru membuka kunci.
 
 ## Login Kasir & Kredensial Offline
 
@@ -362,7 +368,7 @@ Admin dan kasir memakai device yang sama. Pergantian peran dilakukan lewat login
 **Penyimpanan:**
 
 - Kredensial (PIN dalam bentuk hash) disimpan di tablet sehingga login bisa dilakukan saat offline.
-- Data kredensial di tablet ikut terkunci saat masa aktif cabang expired (lihat Subscription & Active Key).
+- Saat masa aktif cabang expired, yang dikunci adalah penulisan data, bukan akses baca (lihat Subscription & Active Key).
 
 **Asumsi (perlu konfirmasi):**
 
@@ -405,20 +411,23 @@ Dashboard ini tidak memuat fitur lintas cabang, manajemen akun, atau pengaturan 
 ## Scope Pengembangan Sementara: Manajemen Stok
 
 - Manajemen stok hanya dilakukan oleh admin cabang.
-- Data stok disimpan di lokal (tablet).
+- Data stok dikelola di tablet dan dikirim ke cloud lewat sync (nilai terakhir per produk) agar owner bisa melihatnya di web.
 - Asumsi: admin cabang dan kasir menggunakan satu device tablet yang sama. Pergantian peran dilakukan lewat login PIN di device tersebut.
 
-**Catatan:** Asumsi ini menggantikan keputusan sebelumnya bahwa stok dikelola per cabang di server. Stok tidak disinkronkan ke cloud untuk pengembangan sementara.
+**Catatan:** Asumsi ini menggantikan keputusan sebelumnya bahwa stok dikelola per cabang di server. Stok tetap diubah hanya dari tablet; cloud menerima salinannya lewat sync dan menampilkannya di web (hanya baca). Ini menggantikan keputusan sebelumnya bahwa stok tidak disinkronkan ke cloud.
 
 **Ruang lingkup sync untuk pengembangan sementara:**
 
-- **Stok:** hanya lokal di tablet. Tidak disinkronkan ke cloud.
-- **Transaksi:** disinkronkan ke cloud saat tablet terhubung internet. Sifatnya opsional dan berfungsi sebagai backup data.
+- **Stok dan produk:** disinkronkan ke cloud saat tombol Sync ditekan. Tablet mengirim daftar produk lengkap (harga, stok, batas minimum stok, HPP); produk yang tidak ada di daftar dianggap sudah dihapus di tablet. Tidak ada pull data dari server ke tablet. Tablet yang belum punya produk sama sekali tidak mengirim daftar produk, sehingga produk di server tetap ada.
+- **Pengeluaran dan pengaturan hari kerja:** disinkronkan ke cloud sebagai dasar BEP dan laporan keuangan di web.
+- **Transaksi:** disinkronkan ke cloud saat tombol Sync ditekan. Sifatnya opsional dan berfungsi sebagai backup data.
 - **Sync transaksi tidak wajib untuk operasional kasir.** Berlaku untuk pengembangan sementara.
+- **Pemicu sync:** hanya manual lewat tombol di Pengaturan, bukan saat logout, berkala, atau otomatis saat online. Waktu sync terakhir dicatat pada setiap balasan sukses dari server.
+- **Token ditolak:** bila server menolak token sync padahal lisensi di tablet masih aktif, tab Sync menampilkan field license key.
 
 **Konsekuensi:**
 
-- Dashboard owner web hanya menampilkan data transaksi yang sudah tersinkron. Data stok tidak tampil di web.
+- Dashboard owner web hanya menampilkan data yang sudah tersinkron (transaksi, pengeluaran, stok, BEP). Tiap cabang menampilkan waktu sync terakhir agar owner tahu seberapa mutakhir angkanya.
 - Aturan logout paksa dengan warning (lihat Aturan logout) masih berlaku, dengan warning menghitung transaksi yang belum tersinkron.
 - Karena sync bersifat opsional, transaksi yang belum tersinkron bisa tertinggal di tablet untuk jangka waktu lama. Ini perlu dipertimbangkan ulang sebelum v1.0.
 
@@ -443,10 +452,22 @@ Fitur yang tercakup di web:
 - Manajemen cabang
 - Manajemen akun admin cabang
 - Ringkasan penjualan dan keuangan semua cabang
+- BEP dan target penjualan per cabang (lihat BEP di Web)
+- Stok per cabang (hanya baca)
 - Riwayat transaksi semua cabang (dari data yang sudah tersinkron)
 - Pembuatan PIN absensi
 
-Data stok tidak tampil di dashboard owner (lihat Scope Pengembangan Sementara: Manajemen Stok).
+Stok tampil di dashboard owner sebagai data hasil sync, hanya baca (lihat Scope Pengembangan Sementara: Manajemen Stok).
+
+### BEP di Web
+
+Owner membandingkan cabang-cabangnya dari web: target penjualan dari BEP, laporan keuangan, data penjualan, dan stok.
+
+- **Sumber:** tablet mengirim data inti (transaksi beserta item dan HPP-nya, pengeluaran, produk, hari kerja dan tanggal libur); server menghitung BEP dengan rumus yang sama dengan tablet, sehingga angkanya sama untuk data dan periode yang sama.
+- **Isi per cabang dan periode:** omzet, biaya variabel, biaya tetap, margin kontribusi, BEP (Rupiah), target harian, progres terhadap BEP, sisa target harian, laba, dan margin keamanan.
+- **HPP kosong:** produk tanpa HPP tidak diam-diam dihitung sebagai biaya 0. Omzet dan jumlah produk yang belum ber-HPP ditampilkan terpisah agar owner tahu BEP belum lengkap.
+- **Omzet dan ongkir:** omzet adalah harga item yang dibayar pelanggan; ongkir yang ditagih ke pelanggan tidak dihitung sebagai omzet.
+- **Akses:** owner melihat semua cabang miliknya; admin cabang (bila memakai web) hanya cabangnya sendiri.
 
 ## Pengaturan Pajak
 
@@ -460,7 +481,7 @@ Data stok tidak tampil di dashboard owner (lihat Scope Pengembangan Sementara: M
 ## Peringatan Expired (Pengembangan Sementara)
 
 - **Grace period:** Tidak ada. Kunci berlaku tepat saat tanggal expired (lihat Subscription & Active Key).
-- **Peringatan:** Tablet menampilkan peringatan expired 5 sampai 10 hari sebelum tanggal expired. Peringatan muncul di aplikasi mobile (tablet), bukan di web.
+- **Peringatan:** Tablet menampilkan peringatan expired 5 sampai 10 hari sebelum tanggal expired. Peringatan muncul di aplikasi mobile (tablet), bukan di web. (Pengembangan sementara: belum diterapkan.)
 - **Tujuan:** Memberi waktu admin cabang untuk membayar subscription dan memasukkan active key baru sebelum kasir terkunci.
 
 **Peringatan untuk owner (Pengembangan Sementara):** Owner menerima peringatan expired lewat dua kanal: notifikasi di dashboard web, dan email. Waktu pengiriman sama dengan peringatan di tablet, yaitu 5 sampai 10 hari sebelum expired.
@@ -498,12 +519,12 @@ Data stok tidak tampil di dashboard owner (lihat Scope Pengembangan Sementara: M
 **v1.1 (saat ini):**
 
 - Digabung dengan PRD pre-launch: QRIS manual, pajak custom, dan dua jalur struk (WhatsApp dan cetak thermal).
-- Kasir hybrid. Transaksi ditulis lokal lalu sync opsional. Logout paksa dengan warning.
+- Kasir hybrid. Transaksi ditulis lokal lalu sync opsional, sementara hanya manual lewat tombol di Pengaturan. Logout paksa dengan warning.
 - Stok per cabang, model mutasi, tanpa pemenang. Stok negatif setelah sync ditandai selesai oleh admin cabang.
-- Stok, produk, dan pajak hanya diubah dari tablet. Stok tidak disinkronkan ke cloud untuk pengembangan sementara.
+- Stok, produk, dan pajak hanya diubah dari tablet. Stok disinkronkan ke cloud dan tampil di web (hanya baca).
 - Admin cabang di tablet. Owner di web. Superadmin di web.
-- Aktivasi cabang dengan active key sekali pakai, berlaku satu bulan, dengan tanggal expired di dalam key.
-- Kunci total saat expired (asumsi). Peringatan 5 sampai 10 hari sebelum expired.
+- Aktivasi cabang dengan active key yang berlaku satu bulan, dengan tanggal expired di dalam key. Sekali pakai belum diterapkan (lihat Q10).
+- Aktivasi online wajib saat install; perpanjangan memakai key baru. Saat expired semua penulisan data dikunci, baca dan sync tetap bisa. Peringatan 5 sampai 10 hari sebelum expired (di tablet belum diterapkan).
 - Login PIN per akun, kredensial di tablet.
 - Tech stack: Next.js (web), Golang (API), Flutter (mobile), PostgreSQL (cloud), Drift (lokal sementara).
 - Fitur pre-launch yang dibawa ke v1.0 ditambahkan di Feature Requirements.
@@ -515,3 +536,4 @@ Data stok tidak tampil di dashboard owner (lihat Scope Pengembangan Sementara: M
 - Hosting: ditunda.
 - Framework Golang: belum dipilih.
 - Data cabang expired di web: belum dipilih.
+- Pengikatan lisensi ke perangkat (`device_id`): belum diputuskan.

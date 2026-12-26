@@ -1,5 +1,5 @@
 import type { UserRole } from "@/config/nav";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import type { PickerOption } from "@/hooks/useBranchPicker";
 import { UMKM_SCOPE } from "@/lib/scope";
 

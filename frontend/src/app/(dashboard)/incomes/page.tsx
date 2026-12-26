@@ -6,5 +6,5 @@ import { useDashboardContext } from "@/hooks/useDashboardContext";
 export default function IncomesPage() {
   const { view } = useDashboardContext();
 
-  return <CashEntriesView kind="income" entries={view.filteredIncomes} />;
+  return <CashEntriesView kind="income" entries={view.filteredIncomes} branches={view.visibleBranches} />;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { BranchStatus } from "@/data/mock";
+import type { BranchStatus } from "@/types";
 import { useClickOutside } from "./useClickOutside";
 
 export interface PickerOption {

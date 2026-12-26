@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/atoms/Wordmark";
 import { UserCard } from "@/components/molecules/UserCard";
 import { pathFor, type PageId, type UserRole } from "@/config/nav";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import { useSidebarNav } from "@/hooks/useSidebarNav";
 import { cn } from "@/lib/cn";
 

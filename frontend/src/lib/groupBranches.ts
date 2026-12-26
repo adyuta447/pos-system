@@ -1,4 +1,4 @@
-import type { BranchItem } from "../data/mock";
+import type { BranchItem } from "../types/pos";
 
 export type UmkmGroup = { umkmName: string; branches: BranchItem[]; activeCount: number };
 

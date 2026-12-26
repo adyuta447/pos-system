@@ -1,5 +1,5 @@
 import { CircleCheck, Clock, XCircle } from "lucide-react";
-import type { BranchStatus, PosTxnStatus } from "@/data/mock";
+import type { BranchStatus, PosTxnStatus } from "@/types";
 
 export type BadgeStatus = PosTxnStatus | BranchStatus;
 

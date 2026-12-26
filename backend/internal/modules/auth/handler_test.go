@@ -10,7 +10,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
 	"golang.org/x/crypto/bcrypt"
+
+	"pos-system/backend/internal/platform/apperr"
 )
 
 type memStore struct {
@@ -67,8 +70,17 @@ func setupAuthRouter(t *testing.T, active bool) (*gin.Engine, *memStore) {
 		},
 	}
 	r := gin.New()
+	r.Use(apperr.Middleware())
 	NewModule(store, "test-secret", time.Hour).RegisterRoutes(r.Group("/api/v1"))
 	return r, store
+}
+
+func codeOf(rec *httptest.ResponseRecorder) string {
+	var e struct {
+		Code string `json:"code"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &e)
+	return e.Code
 }
 
 func TestLoginAndMe(t *testing.T) {
@@ -78,8 +90,8 @@ func TestLoginAndMe(t *testing.T) {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login",
 		bytes.NewBufferString(`{"email":"budi@warung.id","password":"wrong"}`)))
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401, got %d", rec.Code)
+	if rec.Code != http.StatusUnauthorized || codeOf(rec) != "INVALID_CREDENTIALS" {
+		t.Fatalf("expected 401 INVALID_CREDENTIALS, got %d %s", rec.Code, codeOf(rec))
 	}
 
 	// Valid login -> 200 + token
@@ -109,6 +121,16 @@ func TestLoginAndMe(t *testing.T) {
 		t.Fatalf("expected 200 on /me, got %d", rec.Code)
 	}
 
+	// Wrong old password -> 401 INVALID_PASSWORD
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/change-password",
+		bytes.NewBufferString(`{"old_password":"nope-nope","new_password":"newpass123"}`))
+	req.Header.Set("Authorization", "Bearer "+resp.Data.AccessToken)
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized || codeOf(rec) != "INVALID_PASSWORD" {
+		t.Fatalf("expected 401 INVALID_PASSWORD, got %d %s", rec.Code, codeOf(rec))
+	}
+
 	// POST /change-password -> 200
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/change-password",
@@ -125,7 +147,7 @@ func TestLoginInactiveUser(t *testing.T) {
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login",
 		bytes.NewBufferString(`{"email":"budi@warung.id","password":"secret123"}`)))
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("expected 403, got %d", rec.Code)
+	if rec.Code != http.StatusForbidden || codeOf(rec) != "ACCOUNT_INACTIVE" {
+		t.Fatalf("expected 403 ACCOUNT_INACTIVE, got %d %s", rec.Code, codeOf(rec))
 	}
 }

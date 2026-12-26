@@ -6,7 +6,9 @@ import { Panel } from "@/components/molecules/Panel";
 import { SalesLineChart } from "@/components/molecules/SalesLineChart";
 import { Segmented } from "@/components/molecules/Segmented";
 import { Select } from "@/components/molecules/Select";
-import { formatRupiahOrDash, SALES_CATEGORIES, type SalesRange } from "@/data/mock";
+import type { SalesRange } from "@/types";
+import { formatRupiahOrDash } from "@/lib/currency";
+import { SALES_CATEGORIES } from "@/config/sales";
 import {
   SALES_RANGES,
   useSalesTrend,

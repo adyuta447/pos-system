@@ -3,7 +3,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
 import { ROLE_LABELS } from "@/config/roles";
-import type { AdminAccount } from "@/data/mock";
+import type { AdminAccount } from "@/types";
 
 interface AdminsTableProps {
   admins: AdminAccount[];

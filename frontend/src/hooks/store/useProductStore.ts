@@ -1,4 +1,4 @@
-import type { ProductItem } from "@/data/mock";
+import type { ProductItem } from "@/types";
 import { notifyUnavailable } from "@/lib/api/resources";
 
 const NO_PRODUCTS: ProductItem[] = [];

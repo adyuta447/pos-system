@@ -14,7 +14,10 @@ class ReceiptBuilder {
 
   Future<List<int>> build(List<ReceiptLine> lines, {Uint8List? logo}) async {
     final profile = await CapabilityProfile.load();
-    final g = Generator(paper == PaperWidth.mm58 ? PaperSize.mm58 : PaperSize.mm80, profile);
+    final g = Generator(
+      paper == PaperWidth.mm58 ? PaperSize.mm58 : PaperSize.mm80,
+      profile,
+    );
     final bytes = <int>[...g.reset()];
     final image = logo == null ? null : printableLogo(logo, dots);
     if (image != null) bytes.addAll(g.image(image));
@@ -38,5 +41,6 @@ class ReceiptBuilder {
   }
 
   /// Printer thermal murah hanya kenal code page Latin-1.
-  static String _latin1(String s) => String.fromCharCodes(s.runes.map((c) => c < 256 ? c : 0x3F));
+  static String _latin1(String s) =>
+      String.fromCharCodes(s.runes.map((c) => c < 256 ? c : 0x3F));
 }

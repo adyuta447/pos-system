@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, ChevronRight, History, Search } from "lucide-react";
-import type { BranchStatus } from "@/data/mock";
+import type { BranchStatus } from "@/types";
 import { useBranchPicker, type PickerOption } from "@/hooks/useBranchPicker";
 import { cn } from "@/lib/cn";
 

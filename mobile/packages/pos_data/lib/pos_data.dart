@@ -3,3 +3,4 @@ library;
 
 export 'src/database.dart' show PosDatabase;
 export 'src/repositories.dart';
+export 'src/sync_repository.dart';

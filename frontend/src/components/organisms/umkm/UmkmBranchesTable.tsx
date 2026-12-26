@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/atoms/StatusBadge";
 import { DataTable } from "@/components/molecules/DataTable";
-import type { BranchItem } from "@/data/mock";
+import type { BranchItem } from "@/types";
 import type { LicenseDto } from "@/lib/api/mappers";
 import { licenseStatusLabel, shortKey } from "@/lib/license";
 

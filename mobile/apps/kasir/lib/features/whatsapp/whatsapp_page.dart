@@ -4,7 +4,9 @@ import 'package:pos_core/pos_core.dart';
 import 'package:pos_ui/pos_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import '../../app/receipt_printer.dart';
 import '../../app/whatsapp_sender.dart';
 import 'broadcast_dialog.dart';
 
@@ -31,14 +33,12 @@ class _WhatsappPageState extends ConsumerState<WhatsappPage> {
           title: 'WhatsApp',
           subtitle: '${contacts.length} pelanggan, ${messages.length} pesan',
           trailing: [
-            SizedBox(
+            HeaderSegmented(
               width: 320,
-              child: PosSegmented(
-                labels: const ['Riwayat kirim', 'Kirim pesan'],
-                icons: const [LucideIcons.history, LucideIcons.megaphone],
-                selected: _tab,
-                onChanged: (i) => setState(() => _tab = i),
-              ),
+              labels: const ['Riwayat kirim', 'Kirim pesan'],
+              icons: const [LucideIcons.history, LucideIcons.megaphone],
+              selected: _tab,
+              onChanged: (i) => setState(() => _tab = i),
             ),
           ],
         ),
@@ -47,7 +47,7 @@ class _WhatsappPageState extends ConsumerState<WhatsappPage> {
           child: messages.isEmpty
               ? const EmptyState(
                   title: 'Belum ada pesan',
-                  message: 'Struk yang dikirim ke nomor pelanggan lewat WhatsApp tercatat di sini.',
+                  message: 'Struk yang dikirim ke WhatsApp pelanggan bakal muncul di sini.',
                 )
               : _tab == 0
               ? _SentList(messages: messages)
@@ -62,8 +62,25 @@ class _SentList extends ConsumerWidget {
   const _SentList({required this.messages});
   final List<WhatsappMessageView> messages;
 
+  /// QRIS dikonfirmasi paling lambat sehari setelah QR dikirim.
+  Future<void> _sendInvoice(WidgetRef ref, WhatsappMessageView m) async {
+    final list = await ref
+        .read(transactionRepositoryProvider)
+        .watchByDate(m.sentAt, until: m.sentAt.add(const Duration(days: 1)))
+        .first;
+    final trx = list.where((t) => t.receiptNo == m.receiptNo).firstOrNull;
+    if (trx == null || trx.isVoid) return;
+    await ref
+        .read(receiptPrinterProvider)
+        .sendWhatsapp(trx, phone: displayPhone(m.phone));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final invoiced = {
+      for (final m in messages)
+        if (m.kind == WhatsappKind.receipt) m.receiptNo,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
       child: DataTableCard(
@@ -78,6 +95,10 @@ class _SentList extends ConsumerWidget {
         rowCount: messages.length,
         rowBuilder: (i) {
           final m = messages[i];
+          final needsInvoice =
+              m.kind != WhatsappKind.receipt &&
+              m.receiptNo != null &&
+              !invoiced.contains(m.receiptNo);
           return PosRow(
             cells: [
               Text(formatShortDate(m.sentAt), style: PosText.bodyMuted),
@@ -90,16 +111,18 @@ class _SentList extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               PosButton.secondary(
-                label: 'Kirim ulang',
+                label: needsInvoice ? 'Kirim invoice' : 'Kirim ulang',
                 size: PosButtonSize.sm,
-                onPressed: () => ref
-                    .read(whatsappSenderProvider)
-                    .open(
-                      m.phone,
-                      m.message,
-                      kind: m.kind,
-                      receiptNo: m.receiptNo,
-                    ),
+                onPressed: () => needsInvoice
+                    ? _sendInvoice(ref, m)
+                    : ref
+                          .read(whatsappSenderProvider)
+                          .open(
+                            m.phone,
+                            m.message,
+                            kind: m.kind,
+                            receiptNo: m.receiptNo,
+                          ),
               ),
             ],
           );
@@ -109,16 +132,20 @@ class _SentList extends ConsumerWidget {
   }
 }
 
-class _Broadcast extends StatefulWidget {
+class _Broadcast extends ConsumerStatefulWidget {
   const _Broadcast({required this.contacts});
   final List<WhatsappContact> contacts;
 
   @override
-  State<_Broadcast> createState() => _BroadcastState();
+  ConsumerState<_Broadcast> createState() => _BroadcastState();
 }
 
-class _BroadcastState extends State<_Broadcast> {
+class _BroadcastState extends ConsumerState<_Broadcast> {
   final _selected = <String>{};
+  var _withQris = true;
+
+  /// HP: form pesan jadi halaman sendiri, dibuka lewat tombol di bawah daftar.
+  var _composing = false;
   final _message = TextEditingController();
 
   @override
@@ -132,8 +159,78 @@ class _BroadcastState extends State<_Broadcast> {
     final contacts = widget.contacts;
     final allSelected =
         contacts.isNotEmpty && _selected.length == contacts.length;
+    final qris = ref.watch(settingsProvider).value?.qrisImagePath;
     final canSend = _selected.isNotEmpty && _message.text.trim().isNotEmpty;
-    return Row(
+    final phone = PosBreakpoints.isPhone(context);
+    void closeCompose() =>
+        setState(() => phone ? _composing = false : _selected.clear());
+    final compose = FormScrollView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Pesan', style: PosText.heading)),
+            IconButton(
+              tooltip: 'Tutup',
+              onPressed: closeCompose,
+              icon: const Icon(LucideIcons.x, size: 20),
+              color: PosColors.ink,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _message,
+          minLines: 6,
+          maxLines: 10,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            hintText: 'Halo kak! Minggu ini ada promo beli 2 gratis 1.',
+            helperText: 'Bisa pakai *tebal* dan _miring_ seperti di WhatsApp.',
+            helperMaxLines: 2,
+          ),
+        ),
+        if (qris != null)
+          OptionRow(
+            label: 'Sertakan gambar QRIS',
+            checked: _withQris,
+            onChanged: (v) => setState(() => _withQris = v),
+          ),
+        const SizedBox(height: 16),
+        PermissionGate(
+          permission: Permission.writeData,
+          child: PosButton.primary(
+            label: 'Mulai kirim (${_selected.length})',
+            icon: LucideIcons.send,
+            size: PosButtonSize.md,
+            expand: true,
+            onPressed: canSend
+                ? () => showPosDialog<void>(
+                    context: context,
+                    builder: (_) => BroadcastDialog(
+                      phones: [
+                        for (final c in contacts)
+                          if (_selected.contains(c.phone)) c.phone,
+                      ],
+                      message: _message.text.trim(),
+                      imagePath: _withQris ? qris : null,
+                    ),
+                  )
+                : null,
+          ),
+        ),
+      ],
+    );
+    if (phone && _composing && _selected.isNotEmpty) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) closeCompose();
+        },
+        child: compose,
+      );
+    }
+    final list = Row(
       children: [
         Expanded(
           child: Padding(
@@ -182,10 +279,7 @@ class _BroadcastState extends State<_Broadcast> {
                         selected: on,
                         onTap: toggle,
                         cells: [
-                          Checkbox(
-                            value: on,
-                            onChanged: (_) => toggle(),
-                          ),
+                          PosCheckbox(value: on, onChanged: (_) => toggle()),
                           Text(
                             displayPhone(c.phone),
                             style: PosText.bodyStrong,
@@ -209,62 +303,26 @@ class _BroadcastState extends State<_Broadcast> {
           ),
         ),
         // Sama seperti detail Riwayat/Produk: panel baru muncul setelah ada yang dipilih.
-        if (_selected.isNotEmpty) ...[
+        if (!phone && _selected.isNotEmpty) ...[
           const VerticalDivider(width: 1),
-          SizedBox(
-            width: PosBreakpoints.sidePanel(context),
-            child: FormScrollView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text('Pesan', style: PosText.heading)),
-                    IconButton(
-                      tooltip: 'Tutup',
-                      onPressed: () => setState(_selected.clear),
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      color: PosColors.ink,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _message,
-                  minLines: 6,
-                  maxLines: 10,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    hintText:
-                        'Contoh: Halo! Minggu ini ada promo beli 2 gratis 1.',
-                    helperText:
-                        'Bisa pakai *tebal* dan _miring_ seperti di WhatsApp.',
-                    helperMaxLines: 2,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                PosButton.primary(
-                  label: 'Mulai kirim (${_selected.length})',
-                  icon: LucideIcons.send,
-                  size: PosButtonSize.md,
-                  expand: true,
-                  onPressed: canSend
-                      ? () => showDialog<void>(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (_) => BroadcastDialog(
-                            phones: [
-                              for (final c in contacts)
-                                if (_selected.contains(c.phone)) c.phone,
-                            ],
-                            message: _message.text.trim(),
-                          ),
-                        )
-                      : null,
-                ),
-              ],
-            ),
-          ),
+          SizedBox(width: PosBreakpoints.sidePanel(context), child: compose),
         ],
+      ],
+    );
+    if (!phone || _selected.isEmpty) return list;
+    return Column(
+      children: [
+        Expanded(child: list),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: PosButton.secondary(
+            label: 'Tulis pesan (${_selected.length})',
+            icon: LucideIcons.pencil,
+            size: PosButtonSize.md,
+            expand: true,
+            onPressed: () => setState(() => _composing = true),
+          ),
+        ),
       ],
     );
   }

@@ -9,6 +9,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"pos-system/backend/internal/platform/apiresp"
+	"pos-system/backend/internal/platform/apperr"
 	"pos-system/backend/internal/platform/authctx"
 )
 
@@ -30,26 +31,26 @@ func (m *Module) handleLogin(c *gin.Context) {
 
 	u, err := m.store.FindByEmail(c.Request.Context(), strings.TrimSpace(req.Email))
 	if errors.Is(err, ErrNotFound) {
-		apiresp.Err(c, http.StatusUnauthorized, "Invalid credentials")
+		_ = c.Error(apperr.InvalidCredentials())
 		return
 	}
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)); err != nil {
-		apiresp.Err(c, http.StatusUnauthorized, "Invalid credentials")
+		_ = c.Error(apperr.InvalidCredentials())
 		return
 	}
 	if !u.IsActive || !u.UMKMActive || !u.BranchActive {
-		apiresp.Err(c, http.StatusForbidden, "Account, UMKM, or branch is inactive")
+		_ = c.Error(apperr.AccountInactive())
 		return
 	}
 
 	token, err := m.issueToken(u)
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
@@ -63,26 +64,26 @@ func (m *Module) handleLogin(c *gin.Context) {
 func (m *Module) handleRefresh(c *gin.Context) {
 	claims, ok := authctx.GetClaims(c)
 	if !ok {
-		apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+		_ = c.Error(apperr.Unauthenticated())
 		return
 	}
 	u, err := m.store.FindByID(c.Request.Context(), claims.UserID)
 	if errors.Is(err, ErrNotFound) {
-		apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+		_ = c.Error(apperr.Unauthenticated())
 		return
 	}
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 	if !u.IsActive || !u.UMKMActive || !u.BranchActive {
-		apiresp.Err(c, http.StatusForbidden, "Account, UMKM, or branch is inactive")
+		_ = c.Error(apperr.AccountInactive())
 		return
 	}
 
 	token, err := m.issueToken(u)
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
@@ -95,7 +96,7 @@ func (m *Module) handleRefresh(c *gin.Context) {
 func (m *Module) handleChangePassword(c *gin.Context) {
 	claims, ok := authctx.GetClaims(c)
 	if !ok {
-		apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+		_ = c.Error(apperr.Unauthenticated())
 		return
 	}
 
@@ -106,27 +107,27 @@ func (m *Module) handleChangePassword(c *gin.Context) {
 
 	u, err := m.store.FindByID(c.Request.Context(), claims.UserID)
 	if errors.Is(err, ErrNotFound) {
-		apiresp.Err(c, http.StatusNotFound, "User not found")
+		_ = c.Error(apperr.New(http.StatusNotFound, apperr.CodeNotFound, "User not found"))
 		return
 	}
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.OldPassword)); err != nil {
-		apiresp.Err(c, http.StatusUnauthorized, "Old password is incorrect")
+		_ = c.Error(apperr.InvalidPassword())
 		return
 	}
 
 	hashed, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
 	if err := m.store.UpdatePasswordHash(c.Request.Context(), u.ID, string(hashed)); err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 
@@ -136,16 +137,16 @@ func (m *Module) handleChangePassword(c *gin.Context) {
 func (m *Module) handleMe(c *gin.Context) {
 	claims, ok := authctx.GetClaims(c)
 	if !ok {
-		apiresp.Err(c, http.StatusUnauthorized, "Unauthenticated")
+		_ = c.Error(apperr.Unauthenticated())
 		return
 	}
 	u, err := m.store.FindByID(c.Request.Context(), claims.UserID)
 	if errors.Is(err, ErrNotFound) {
-		apiresp.Err(c, http.StatusNotFound, "User not found")
+		_ = c.Error(apperr.New(http.StatusNotFound, apperr.CodeNotFound, "User not found"))
 		return
 	}
 	if err != nil {
-		apiresp.Err(c, http.StatusInternalServerError, "Internal server error")
+		_ = c.Error(err)
 		return
 	}
 	apiresp.OK(c, "Profile retrieved", userDTO(u))

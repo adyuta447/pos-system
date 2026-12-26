@@ -1,4 +1,4 @@
-import type { BranchItem } from "../data/mock";
+import type { BranchItem } from "../types/pos";
 
 /** Nilai filter: "all", id cabang, atau `umkm:<nama UMKM>` (filter superadmin per UMKM). */
 export const UMKM_SCOPE = "umkm:";

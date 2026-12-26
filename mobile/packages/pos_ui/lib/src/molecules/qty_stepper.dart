@@ -7,10 +7,15 @@ import '../tokens/pos_theme.dart';
 
 /// Tombol - jumlah +. Callback null = tombol nonaktif.
 class QtyStepper extends StatelessWidget {
-  const QtyStepper({super.key, required this.qty, required this.onMinus, required this.onPlus});
   final int qty;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
+  const QtyStepper({
+    super.key,
+    required this.qty,
+    required this.onMinus,
+    required this.onPlus,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +41,10 @@ class QtyStepper extends StatelessWidget {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton(this.icon, this.onTap, this.label);
   final IconData icon;
   final VoidCallback? onTap;
   final String label;
+  const _StepButton(this.icon, this.onTap, this.label);
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +58,7 @@ class _StepButton extends StatelessWidget {
           icon,
           size: 18,
           semanticLabel: label,
-          color: onTap == null ? const Color(0xFFBDBDBD) : PosColors.ink,
+          color: onTap == null ? PosColors.disabled : PosColors.ink,
         ),
       ),
     );

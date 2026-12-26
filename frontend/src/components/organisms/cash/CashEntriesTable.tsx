@@ -1,11 +1,14 @@
 import { StackedText } from "@/components/atoms/StackedText";
 import { DataTable } from "@/components/molecules/DataTable";
 import { Panel } from "@/components/molecules/Panel";
-import { formatRupiah, umkmOfBranch } from "@/data/mock";
 import type { useCashEntriesView } from "@/hooks/useCashEntriesView";
+import { umkmOfBranch } from "@/lib/branch";
+import { formatRupiah } from "@/lib/currency";
+import type { BranchItem } from "@/types";
 
 interface CashEntriesTableProps {
   view: ReturnType<typeof useCashEntriesView>;
+  branches: BranchItem[];
 }
 
 const COLUMNS = [
@@ -17,7 +20,7 @@ const COLUMNS = [
   { label: "NOMINAL", align: "right" as const },
 ];
 
-export function CashEntriesTable({ view }: CashEntriesTableProps) {
+export function CashEntriesTable({ view, branches }: CashEntriesTableProps) {
   const noun = view.copy.noun.toLowerCase();
   return (
     <Panel title={view.copy.listTitle} bodyClassName="overflow-hidden">
@@ -26,7 +29,7 @@ export function CashEntriesTable({ view }: CashEntriesTableProps) {
           <tr key={entry.id} className="h-[46px] border-b border-line-subtle hover:bg-[#FAFAF8]">
             <td className="px-4 whitespace-nowrap text-ink-2">{entry.date}</td>
             <td className="px-4">
-              <StackedText primary={umkmOfBranch(entry.branchId)} secondary={entry.branchName} />
+              <StackedText primary={umkmOfBranch(entry.branchId, branches)} secondary={entry.branchName} />
             </td>
             <td className="px-4 text-ink">{entry.category}</td>
             <td className="px-4 text-ink-2">{entry.note}</td>

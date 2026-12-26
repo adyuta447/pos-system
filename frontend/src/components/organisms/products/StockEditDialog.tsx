@@ -5,7 +5,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { TextInput } from "@/components/atoms/TextInput";
 import { DialogActions } from "@/components/molecules/DialogActions";
 import { Modal } from "@/components/molecules/Modal";
-import type { ProductItem } from "@/data/mock";
+import type { ProductItem } from "@/types";
 import { useStockEdit } from "@/hooks/useStockEdit";
 
 interface StockEditDialogProps {

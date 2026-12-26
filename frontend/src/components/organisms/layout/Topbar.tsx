@@ -5,7 +5,7 @@ import { Avatar } from "@/components/atoms/Avatar";
 import { IconButton } from "@/components/atoms/IconButton";
 import { SearchTrigger } from "@/components/molecules/SearchTrigger";
 import { homeFor, initialsOf, pageTitle, type PageId, type UserRole } from "@/config/nav";
-import type { PosTxn } from "@/data/mock";
+import type { PosTxn } from "@/types";
 import { useTopbar } from "@/hooks/useTopbar";
 import { useSessionUser } from "@/lib/session";
 import { AccountPopover } from "./AccountPopover";
