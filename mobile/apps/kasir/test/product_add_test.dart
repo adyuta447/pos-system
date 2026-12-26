@@ -13,6 +13,8 @@ import 'package:pos_ui/pos_ui.dart';
 import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/main.dart';
 
+import 'helpers.dart';
+
 Future<void> _settle(WidgetTester t) async {
   // Tombol utama menunggu jeda singkat sebelum aksinya berjalan.
   await t.pump(posActionDelay);
@@ -93,8 +95,7 @@ void main() {
     expect(find.text('Atur modal'), findsOneWidget);
 
     // Pusat notifikasi mencatat tambah produk; ketuk langsung ke produk itu dari halaman lain.
-    await t.tap(find.text('Biaya').first);
-    await _settle(t);
+    await openTool(t, 'Biaya');
     expect(find.text('Atur modal'), findsNothing);
     await t.tap(find.byTooltip('Notifikasi'));
     await _settle(t);

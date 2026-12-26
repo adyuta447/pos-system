@@ -6,6 +6,7 @@ import 'package:pos_ui/pos_ui.dart';
 import '../../app/format.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import '../../app/tools_scope.dart';
 import 'consumable_form.dart';
 
 class BahanPage extends ConsumerStatefulWidget {
@@ -48,6 +49,7 @@ class _BahanPageState extends ConsumerState<BahanPage> {
     return ListDetailLayout(
       onCloseDetail: () => setState(() => _selectedId = null),
       header: PageHeader(
+        leading: ToolsScope.backButton(context),
         title: 'Bahan',
         subtitle: 'Sekali isi, modal produk ikut update',
         trailing: [
@@ -67,14 +69,20 @@ class _BahanPageState extends ConsumerState<BahanPage> {
             ),
         ],
       ),
-      list: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
         child: Column(
           children: [
             StatRow(
               cards: [
                 for (final k in ConsumableKind.values.where((k) => k.purchased))
-                  StatCard(label: k.label, value: '${count(k)}'),
+                  StatCard(
+                    icon: k == ConsumableKind.ingredient
+                        ? LucideIcons.wheat
+                        : LucideIcons.flame,
+                    label: k.label,
+                    value: '${count(k)}',
+                  ),
               ],
             ),
             const SizedBox(height: 16),
@@ -90,45 +98,45 @@ class _BahanPageState extends ConsumerState<BahanPage> {
                 onChanged: (i) => setState(() => _filter = i),
               ),
             ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: DataTableCard(
-                columns: [
-                  const PosColumn('Nama'),
-                  if (!dense)
-                    const PosColumn('Jenis', width: 150, optional: true),
-                  const PosColumn('Biaya', width: 260),
-                ],
-                rowCount: visible.length,
-                empty: EmptyState(
-                  title: items.isEmpty ? 'Belum ada bahan' : 'Tidak ditemukan',
-                  message: items.isEmpty
-                      ? 'Ketuk Tambah untuk mulai.'
-                      : 'Coba kata kunci atau jenis lain.',
-                ),
-                rowBuilder: (i) {
-                  final c = visible[i];
-                  return PosRow(
-                    selected: c.id == selected?.id,
-                    // Tap baris yang sama lagi untuk menutup pratinjau.
-                    onTap: () => setState(
-                      () => _selectedId = c.id == _selectedId ? null : c.id,
-                    ),
-                    cells: [
-                      NameCell(c.name),
-                      if (!dense) Text(c.kind.label, style: PosText.bodyMuted),
-                      Text(
-                        consumableCostLabel(c, tariff),
-                        style: PosText.body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
           ],
+        ),
+      ),
+      list: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: DataTableCard(
+          columns: [
+            const PosColumn('Nama'),
+            if (!dense) const PosColumn('Jenis', width: 150, optional: true),
+            const PosColumn('Biaya', width: 260),
+          ],
+          rowCount: visible.length,
+          empty: EmptyState(
+            illustration: PosIllustration.ingredientEmpty,
+            title: items.isEmpty ? 'Belum ada bahan' : 'Tidak ditemukan',
+            message: items.isEmpty
+                ? 'Ketuk Tambah untuk mulai.'
+                : 'Coba kata kunci atau jenis lain.',
+          ),
+          rowBuilder: (i) {
+            final c = visible[i];
+            return PosRow(
+              selected: c.id == selected?.id,
+              // Tap baris yang sama lagi untuk menutup pratinjau.
+              onTap: () => setState(
+                () => _selectedId = c.id == _selectedId ? null : c.id,
+              ),
+              cells: [
+                NameCell(c.name),
+                if (!dense) Text(c.kind.label, style: PosText.bodyMuted),
+                Text(
+                  consumableCostLabel(c, tariff),
+                  style: PosText.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            );
+          },
         ),
       ),
       detail: selected == null
@@ -157,11 +165,11 @@ class _BahanPageState extends ConsumerState<BahanPage> {
     if (mounted) setState(() => _selectedId = null);
   }
 
-  /// Tambah/ubah lewat dialog; panel samping hanya pratinjau.
+  /// Tambah/ubah lewat halaman sendiri; panel samping hanya pratinjau.
   Future<void> _edit([ConsumableView? c]) async {
-    final id = await showPosDialog<String>(
-      context: context,
-      builder: (_) => ConsumableForm(
+    final id = await pushFormPage<String>(
+      context,
+      ConsumableForm(
         consumable: c,
         initialKind: _filter == 0 ? null : ConsumableKind.values[_filter - 1],
       ),

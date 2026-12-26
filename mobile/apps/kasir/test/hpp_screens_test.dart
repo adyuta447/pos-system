@@ -15,6 +15,8 @@ import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/main.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'helpers.dart';
+
 Future<PosDatabase> _seeded() async {
   final db = PosDatabase(NativeDatabase.memory());
   await LocalSettingsRepository(db).save(
@@ -194,7 +196,7 @@ void main() {
       await _tap(t, find.text('Dine in'));
       expect(find.text('Ongkir driver'), findsNothing);
 
-      await _tap(t, find.text('BEP').first);
+      await openTool(t, 'BEP');
       expect(find.text('Laporan BEP'), findsOneWidget);
       expect(find.textContaining('Belum ada modal'), findsWidgets);
       // Pilih tanggal harus terbuka (awalnya 1 bulan depan) dan periode mundur sebulan.
@@ -205,8 +207,10 @@ void main() {
       expect(t.takeException(), isNull, reason: 'pilih tanggal BEP');
       // Peringatan terkumpul di tombol Notifikasi, bukan banner yang menumpuk.
       await _tap(t, find.byTooltip('Notifikasi'));
+      expect(find.text('Notification Center'), findsOneWidget);
       expect(find.textContaining('produk belum ada modal'), findsOneWidget);
-      await _tap(t, find.text('Tutup'));
+      await _tap(t, find.byTooltip('Kembali'));
+      expect(find.text('Notification Center'), findsNothing);
       expect(t.takeException(), isNull, reason: 'laporan');
       // Panel rincian bisa ditutup dan dibuka lagi (terbuka otomatis hanya di layar lebar).
       if (find.byTooltip('Tutup rincian').evaluate().isEmpty) {
@@ -225,7 +229,6 @@ void main() {
         'Arus kas',
         'Biaya per porsi',
         'Biaya bulanan',
-        'Delivery',
       ]) {
         await _tap(t, find.text(tab).last);
         expect(t.takeException(), isNull, reason: 'tab $tab');
@@ -246,22 +249,22 @@ void main() {
       await _tap(t, find.text('Nasi Ayam Goreng').first);
       expect(find.text('Modal Nasi Ayam Goreng'), findsNothing);
 
-      await _tap(t, find.text('Bahan').first);
+      await openTool(t, 'Bahan');
       expect(find.text('Bahan'), findsWidgets);
       expect(find.text('Listrik alat'), findsNothing);
       expect(t.takeException(), isNull, reason: 'bahan');
       await _tap(t, find.text('Tambah'));
-      expect(find.byType(PosFormDialog), findsOneWidget); // tambah = dialog
+      expect(find.byType(PosFormPage), findsOneWidget); // tambah = halaman
       expect(find.text('Isi kemasan'), findsOneWidget); // bawaan: bahan baku
       expect(t.takeException(), isNull, reason: 'form bahan baku');
       await _tap(t, find.text('Batal'));
-      // Tap baris = pratinjau di samping (bukan form); Ubah membuka dialog.
+      // Tap baris = pratinjau di samping (bukan form); Ubah membuka halaman.
       await _tap(t, find.text('Gas').first);
-      expect(find.byType(PosFormDialog), findsNothing);
+      expect(find.byType(PosFormPage), findsNothing);
       expect(find.text('Cukup untuk'), findsOneWidget);
       await _tap(t, find.text('Ubah'));
-      expect(find.byType(PosFormDialog), findsOneWidget);
-      expect(t.takeException(), isNull, reason: 'dialog gas');
+      expect(find.byType(PosFormPage), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'form gas');
       await _tap(t, find.text('Batal'));
 
       // HPP diatur dari detail Produk.
@@ -274,7 +277,7 @@ void main() {
       // 7.000 + gas 110
       expect(
         find.descendant(
-          of: find.byType(PosFormDialog),
+          of: find.byType(PosFormPage),
           matching: find.text('Rp7.110'),
         ),
         findsOneWidget,
@@ -289,13 +292,13 @@ void main() {
       await _settle(t);
       expect(
         find.descendant(
-          of: find.byType(PosFormDialog),
+          of: find.byType(PosFormPage),
           matching: find.text('Rp7'),
         ),
         findsOneWidget,
       );
       expect(t.takeException(), isNull, reason: 'hpp form');
-      // Pencegah: Batal pada form yang sudah diubah bertanya dulu, dan tap di luar dialog tidak menutupnya.
+      // Pencegah: Batal pada form yang sudah diubah bertanya dulu, dan tap di pojok halaman tidak menutupnya.
       await t.tapAt(const Offset(2, 2));
       await _settle(t);
       expect(find.text('Modal Nasi Ayam Goreng'), findsOneWidget);
@@ -305,7 +308,7 @@ void main() {
       expect(find.text('Modal Nasi Ayam Goreng'), findsNothing);
       expect(t.takeException(), isNull, reason: 'hpp dari produk');
 
-      await _tap(t, find.text('Biaya').first);
+      await openTool(t, 'Biaya');
       await _tap(t, find.text('Tambah biaya'));
       expect(find.text('Jenis biaya'), findsOneWidget);
       expect(find.text('Pembelian bahan (opsional)'), findsOneWidget);
@@ -326,7 +329,7 @@ void main() {
       await _tap(
         t,
         find.descendant(
-          of: find.byType(PosFormDialog),
+          of: find.byType(PosFormPage),
           matching: find.text('Biaya Bulanan'),
         ),
       );
@@ -341,10 +344,8 @@ void main() {
       await _tap(t, find.text('Buang')); // form sudah diisi: konfirmasi dulu
 
       await _tap(t, find.byType(ProfileButton));
-      expect(
-        find.text('BEP'),
-        findsOneWidget,
-      ); // hanya item navigasi sidebar, bukan tab
+      // BEP bukan tab Pengaturan (dan sekarang ada di Tools, bukan sidebar).
+      expect(find.text('BEP'), findsNothing);
       expect(t.takeException(), isNull, reason: 'pengaturan');
 
       await _tap(t, find.text('Produk').first);
@@ -359,7 +360,7 @@ void main() {
       );
       await _settle(t);
       await _tap(t, find.text('Simpan'));
-      await _tap(t, find.text('Biaya').first);
+      await openTool(t, 'Biaya');
       expect(find.textContaining('Restok Nasi Ayam Goreng'), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'restok auto pengeluaran');
 

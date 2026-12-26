@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../atoms/pos_progress.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_text.dart';
 
@@ -43,15 +44,7 @@ class ShareRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 8,
-            color: PosColors.ink,
-            backgroundColor: PosColors.subtle,
-          ),
-        ),
+        PosProgressBar(value: fraction),
       ],
     );
   }

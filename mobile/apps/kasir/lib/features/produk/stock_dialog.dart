@@ -59,10 +59,9 @@ class _StockDialogState extends ConsumerState<StockDialog> {
               return int.parse(v!) == p.stock ? 'Stok tidak berubah' : null;
             },
           ),
-          DropdownButtonFormField<StockMovementType>(
-            initialValue: _reason,
-            decoration: const InputDecoration(labelText: 'Alasan'),
-            dropdownColor: PosColors.surface,
+          PosDropdownField<StockMovementType>(
+            value: _reason,
+            label: 'Alasan',
             items: [
               for (final r in StockMovementType.manual)
                 DropdownMenuItem(value: r, child: Text(r.label)),

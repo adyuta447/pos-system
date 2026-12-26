@@ -170,15 +170,7 @@ class _BroadcastDialogState extends ConsumerState<BroadcastDialog>
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: _opened / total,
-              minHeight: 8,
-              color: PosColors.ink,
-              backgroundColor: PosColors.subtle,
-            ),
-          ),
+          PosProgressBar(value: _opened / total),
           const SizedBox(height: 20),
           Text(
             '${_awaitingReturn ? 'Terakhir dibuka' : 'Berikutnya'} ${displayPhone(current)}',

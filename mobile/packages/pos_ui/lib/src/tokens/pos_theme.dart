@@ -37,13 +37,15 @@ ThemeData _theme(Color brand) => ThemeData(
   dialogTheme: DialogThemeData(
     backgroundColor: PosColors.background,
     surfaceTintColor: PosColors.background,
+    elevation: 0,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(PosRadius.xl),
+      borderRadius: BorderRadius.circular(PosRadius.field),
     ),
   ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: PosColors.surface,
+    // Cekung di atas permukaan timbul (kartu, dialog): pasangan 3D dari posRaised.
+    fillColor: PosColors.background,
     labelStyle: TextStyle(color: PosColors.muted),
     floatingLabelStyle: TextStyle(color: brand),
     hintStyle: TextStyle(color: PosColors.muted, fontSize: 14),
@@ -74,12 +76,38 @@ extension PosBrand on BuildContext {
 }
 
 OutlineInputBorder _border(Color c) => OutlineInputBorder(
-  borderRadius: BorderRadius.circular(PosRadius.md),
+  borderRadius: BorderRadius.circular(PosRadius.field),
   borderSide: BorderSide(color: c),
 );
 
+/// Sisi atas permukaan timbul: token yang sedikit lebih terang dari kartu, jadi kartu tampak
+/// disinari dari atas.
+Color get posRaisedTop => PosColors.brightness == Brightness.dark
+    ? PosColors.rowSelected
+    : PosColors.subtle;
+
+/// Permukaan timbul (3D tanpa bayangan): kartu, ubin, chip, dan pilihan aktif. [color] = isi rata (mis. warna
+/// merek saat terpilih); null = gradasi [posRaisedTop] ke [PosColors.surface].
+BoxDecoration posRaised({
+  double radius = PosRadius.xl,
+  Color? color,
+  Color? border,
+  double borderWidth = 1,
+}) => BoxDecoration(
+  gradient: LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [color ?? posRaisedTop, color ?? PosColors.surface],
+  ),
+  border: Border.all(
+    color: border ?? color ?? PosColors.line,
+    width: borderWidth,
+  ),
+  borderRadius: BorderRadius.circular(radius),
+);
+
 /// Kotak putih dengan garis tipis, dipakai kartu, tombol ikon, dan input.
-BoxDecoration posOutlined([double radius = PosRadius.md]) => BoxDecoration(
+BoxDecoration posOutlined([double radius = PosRadius.xl]) => BoxDecoration(
   color: PosColors.surface,
   border: Border.all(color: PosColors.line),
   borderRadius: BorderRadius.circular(radius),

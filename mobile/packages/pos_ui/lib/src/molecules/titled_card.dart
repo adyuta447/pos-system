@@ -8,8 +8,6 @@ class TitledCard extends StatelessWidget {
   final String title;
   final String? trailing;
   final Widget child;
-
-  /// Isi mengisi sisa tinggi kartu (kartu harus punya tinggi pasti, mis. sejajar kartu lain).
   final bool expand;
   const TitledCard({
     super.key,
@@ -23,7 +21,7 @@ class TitledCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: posOutlined(12),
+      decoration: posRaised(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

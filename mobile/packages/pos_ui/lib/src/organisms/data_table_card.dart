@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_breakpoints.dart';
 import '../tokens/pos_colors.dart';
+import '../tokens/pos_spacing.dart';
 import '../tokens/pos_text.dart';
+import '../tokens/pos_theme.dart';
 
 class DataTableCard extends StatelessWidget {
   /// Jarak antar kolom, sama di semua tabel.
@@ -160,7 +162,19 @@ class DataTableCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    final layout = _layout();
+    // shrinkWrap = sudah di dalam kartu atau dialog; HP memakai kartu per baris.
+    if (shrinkWrap || PosBreakpoints.isPhone(context)) return layout;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: posRaised(),
+      clipBehavior: Clip.antiAlias,
+      child: layout,
+    );
+  }
+
+  Widget _layout() => LayoutBuilder(
     builder: (context, box) {
       if (PosBreakpoints.isPhone(context)) return _cards();
       final scale = fontScale(context);
@@ -189,7 +203,7 @@ class DataTableCard extends StatelessWidget {
             physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
             padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: rowCount,
-            separatorBuilder: (_, _) => const SizedBox(height: 2),
+            separatorBuilder: (_, _) => const Divider(indent: 8, endIndent: 8),
             itemBuilder: (_, i) {
               final row = rowBuilder(i);
               return _TableRow(
@@ -273,7 +287,9 @@ class _Cells extends StatelessWidget {
               width: w * scale,
               child: Align(
                 alignment: i == 0
-                    ? (c.alignEnd ? Alignment.centerRight : Alignment.centerLeft)
+                    ? (c.alignEnd
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft)
                     : Alignment.center,
                 child: cells[i],
               ),
@@ -282,7 +298,9 @@ class _Cells extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: i == 0
-                    ? (c.alignEnd ? Alignment.centerRight : Alignment.centerLeft)
+                    ? (c.alignEnd
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft)
                     : Alignment.center,
                 child: cells[i],
               ),
@@ -300,11 +318,12 @@ class _TableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Baris rata seperti daftar di dalam kartu; terpilih = blok berwarna.
     return Material(
-      color: row.selected ? PosColors.rowSelected : PosColors.row,
-      borderRadius: BorderRadius.circular(10),
+      color: row.selected ? PosColors.rowSelected : Colors.transparent,
+      borderRadius: BorderRadius.circular(PosRadius.lg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(PosRadius.lg),
         onTap: row.onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),

@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_text.dart';
-import 'titled_card.dart';
 import 'summary_row.dart';
+import 'titled_card.dart';
 
-/// Kartu ringkasan: judul, baris label-nilai, lalu satu angka total besar dan catatan kaki.
-/// Total ditumpuk (label di atas, angka di bawah) dan mengecil bila perlu, jadi tidak pernah
-/// terpotong berapa pun besar angkanya.
 class SummaryCard extends StatelessWidget {
+  final String title;
+  final List<(String, String)> rows;
+  final String totalLabel;
+  final String totalValue;
+  final String? footer;
   const SummaryCard({
     super.key,
     required this.title,
@@ -16,11 +18,6 @@ class SummaryCard extends StatelessWidget {
     required this.totalValue,
     this.footer,
   });
-  final String title;
-  final List<(String, String)> rows;
-  final String totalLabel;
-  final String totalValue;
-  final String? footer;
 
   @override
   Widget build(BuildContext context) {

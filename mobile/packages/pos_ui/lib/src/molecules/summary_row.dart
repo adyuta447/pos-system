@@ -20,12 +20,10 @@ class SummaryRow extends StatelessWidget {
     final valueStyle = strong
         ? PosText.total
         : PosText.body.copyWith(fontWeight: FontWeight.w500);
-    // Nilai panjang (mis. tanggal) turun ke baris kedua (maks. 60% lebar); label tidak terhimpit.
     return LayoutBuilder(
       builder: (context, box) => Row(
         children: [
           if (strong)
-            // Label total sepanjang isinya (maks. separuh baris) supaya tidak patah di layar HP.
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
               child: Text(
@@ -46,7 +44,6 @@ class SummaryRow extends StatelessWidget {
             ),
           const SizedBox(width: 12),
           if (strong)
-            // Angka total besar: mengecil bila font sistem besar, tidak patah ke baris kedua.
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

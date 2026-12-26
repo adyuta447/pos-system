@@ -19,10 +19,7 @@ Future<void> showHppForm(
       .watchProductCost(product.id)
       .first;
   if (!context.mounted) return;
-  await showPosDialog<void>(
-    context: context,
-    builder: (_) => HppForm(product: product, initial: cost),
-  );
+  await pushFormPage<void>(context, HppForm(product: product, initial: cost));
 }
 
 /// Rasio margin kontribusi per unit, dengan pembulatan yang sama seperti laporan BEP.
@@ -104,9 +101,8 @@ class _HppFormState extends ConsumerState<HppForm> {
         if (c.kind != ConsumableKind.ingredient) c,
     ];
 
-    return PosFormDialog(
+    return PosFormPage(
       title: 'Modal ${widget.product.name}',
-      maxWidth: 600,
       formKey: _form,
       dirty: _draft != widget.initial,
       busy: _saving,

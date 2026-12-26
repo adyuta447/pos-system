@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/pos_colors.dart';
 import '../tokens/pos_text.dart';
 
-enum PosBadgeTone { neutral, success, warning, danger }
-
 /// Label status. [solid]: warna penuh dengan teks putih.
 class PosBadge extends StatelessWidget {
+  final String label;
+  final PosBadgeTone tone;
+  final bool solid;
+  final IconData? icon;
   const PosBadge(
     this.label, {
     super.key,
@@ -14,10 +16,6 @@ class PosBadge extends StatelessWidget {
     this.solid = false,
     this.icon,
   });
-  final String label;
-  final PosBadgeTone tone;
-  final bool solid;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -29,17 +27,16 @@ class PosBadge extends StatelessWidget {
     };
     final fg = solid ? PosColors.onStatus : color;
     final bg = solid ? color : tint;
-    // Tinggi tetap dan garis 1px di semua jenis (berisi, solid, polos), jadi ukurannya seragam.
     return Container(
       height: 26,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg ?? PosColors.surface,
         border: Border.all(
           color: bg == null ? PosColors.line : Colors.transparent,
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -62,3 +59,5 @@ class PosBadge extends StatelessWidget {
     );
   }
 }
+
+enum PosBadgeTone { neutral, success, warning, danger }

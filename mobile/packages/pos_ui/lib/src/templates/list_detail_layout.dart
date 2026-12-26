@@ -12,6 +12,7 @@ class ListDetailLayout extends SplitLayout {
   const ListDetailLayout({
     super.key,
     super.header,
+    super.top,
     required Widget list,
     required Widget? detail,
     required this.onCloseDetail,

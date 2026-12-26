@@ -5,7 +5,6 @@ import '../tokens/pos_colors.dart';
 import 'form_dialog.dart';
 import 'pos_dialog.dart';
 
-/// Pilih jam format 24 jam, pasangan [showPosRangePicker]. Null bila dibatalkan.
 Future<TimeOfDay?> showPosTimePicker(
   BuildContext context, {
   required String title,
@@ -16,9 +15,9 @@ Future<TimeOfDay?> showPosTimePicker(
 );
 
 class _TimeDialog extends StatefulWidget {
-  const _TimeDialog({required this.title, required this.initial});
   final String title;
   final TimeOfDay initial;
+  const _TimeDialog({required this.title, required this.initial});
 
   @override
   State<_TimeDialog> createState() => _TimeDialogState();
@@ -26,26 +25,6 @@ class _TimeDialog extends StatefulWidget {
 
 class _TimeDialogState extends State<_TimeDialog> {
   late var _time = widget.initial;
-
-  Widget _part(String label, int count, int value, ValueChanged<int> onPick) =>
-      Expanded(
-        child: DropdownButtonFormField<int>(
-          initialValue: value,
-          decoration: InputDecoration(labelText: label),
-          dropdownColor: PosColors.surface,
-          menuMaxHeight: 320,
-          items: [
-            for (var i = 0; i < count; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text(i.toString().padLeft(2, '0')),
-              ),
-          ],
-          onChanged: (v) {
-            if (v != null) setState(() => onPick(v));
-          },
-        ),
-      );
 
   @override
   Widget build(BuildContext context) => PosFormDialog(
@@ -77,4 +56,24 @@ class _TimeDialogState extends State<_TimeDialog> {
       ),
     ],
   );
+
+  Widget _part(String label, int count, int value, ValueChanged<int> onPick) =>
+      Expanded(
+        child: DropdownButtonFormField<int>(
+          initialValue: value,
+          decoration: InputDecoration(labelText: label),
+          dropdownColor: PosColors.surface,
+          menuMaxHeight: 320,
+          items: [
+            for (var i = 0; i < count; i++)
+              DropdownMenuItem(
+                value: i,
+                child: Text(i.toString().padLeft(2, '0')),
+              ),
+          ],
+          onChanged: (v) {
+            if (v != null) setState(() => onPick(v));
+          },
+        ),
+      );
 }

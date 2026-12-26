@@ -257,10 +257,7 @@ class _SuccessDialog extends StatelessWidget {
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: PosColors.subtle,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              decoration: posRaised(radius: PosRadius.field),
               child: SummaryRow(
                 'Kembalian',
                 formatRupiah(trx.change),

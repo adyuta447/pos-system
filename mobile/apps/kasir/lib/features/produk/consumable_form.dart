@@ -170,7 +170,7 @@ class _ConsumableFormState extends ConsumerState<ConsumableForm> {
   Widget build(BuildContext context) {
     final tariff = _tariffOf(ref);
     final unit = _unit.text.trim().isEmpty ? 'unit' : _unit.text.trim();
-    return PosFormDialog(
+    return PosFormPage(
       title: _c == null ? 'Tambah bahan' : 'Ubah ${_c.name}',
       formKey: _form,
       dirty: _edited,

@@ -8,6 +8,7 @@ import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
 import '../../app/receipt_printer.dart';
 import '../../app/whatsapp_sender.dart';
+import '../../app/tools_scope.dart';
 import 'broadcast_dialog.dart';
 
 /// Riwayat struk yang dikirim lewat WhatsApp, kirim ulang, dan pesan massal ke pelanggan.
@@ -30,6 +31,7 @@ class _WhatsappPageState extends ConsumerState<WhatsappPage> {
     return Column(
       children: [
         PageHeader(
+          leading: ToolsScope.backButton(context),
           title: 'WhatsApp',
           subtitle: '${contacts.length} pelanggan, ${messages.length} pesan',
           trailing: [
@@ -42,10 +44,10 @@ class _WhatsappPageState extends ConsumerState<WhatsappPage> {
             ),
           ],
         ),
-        const Divider(),
         Expanded(
           child: messages.isEmpty
               ? const EmptyState(
+                  illustration: PosIllustration.whatsappEmpty,
                   title: 'Belum ada pesan',
                   message: 'Struk yang dikirim ke WhatsApp pelanggan bakal muncul di sini.',
                 )
@@ -303,10 +305,7 @@ class _BroadcastState extends ConsumerState<_Broadcast> {
           ),
         ),
         // Sama seperti detail Riwayat/Produk: panel baru muncul setelah ada yang dipilih.
-        if (!phone && _selected.isNotEmpty) ...[
-          const VerticalDivider(width: 1),
-          SizedBox(width: PosBreakpoints.sidePanel(context), child: compose),
-        ],
+        if (!phone && _selected.isNotEmpty) SidePanel(child: compose),
       ],
     );
     if (!phone || _selected.isEmpty) return list;

@@ -323,14 +323,14 @@ void main() {
     expect(c.read(licenseStatusProvider), LicenseStatus.active);
     await _go(t, c, '/pengeluaran');
     await tapAndSettle(t, find.text('Tambah biaya'));
-    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(PosFormPage), findsOneWidget);
 
     now = DateTime.utc(2027, 3, 22, 17, 0, 5);
     await t.pump(const Duration(minutes: 2));
     await settle(t);
     expect(c.read(licenseStatusProvider), LicenseStatus.expired);
     // Form yang terbuka ditutup, tidak bisa lagi menyimpan.
-    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(PosFormPage), findsNothing);
     expect(find.text('Tambah biaya'), findsNothing);
     expect(t.takeException(), isNull);
     await _close(t, db);

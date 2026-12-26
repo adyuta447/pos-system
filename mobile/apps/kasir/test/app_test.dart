@@ -15,6 +15,8 @@ import 'package:pos_kasir/app/receipt_printer.dart';
 import 'package:pos_kasir/main.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'helpers.dart';
+
 void main() {
   setUpAll(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -184,7 +186,15 @@ void main() {
         'Bahan',
         'Kasir',
       ]) {
-        await _tap(t, find.text(page).first);
+        if (toolPages.contains(page)) {
+          await openTool(t, page);
+          expect(t.takeException(), isNull, reason: page);
+          // Tombol kembali di header membawa ke halaman Tools.
+          await _tap(t, find.byTooltip('Kembali ke Tools'));
+          expect(find.widgetWithText(MenuCard, page), findsOneWidget);
+        } else {
+          await _tap(t, find.text(page).first);
+        }
         expect(t.takeException(), isNull, reason: page);
       }
       for (final tab in ['Toko', 'Pajak', 'Printer']) {

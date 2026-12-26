@@ -122,6 +122,7 @@ void main() {
 
     Future<void> go(String menu) async {
       await clearSnack();
+      if (toolPages.contains(menu)) return openTool(t, menu);
       await tap(
         find.descendant(of: find.byType(PosSidebar), matching: find.text(menu)),
       );
@@ -320,8 +321,7 @@ void main() {
     await endDay(2);
 
     // ===== HARI 3: kompetitor turun harga, buat event (selalu punya tanggal selesai).
-    await go('Produk');
-    await text('Event Harga');
+    await go('Event Harga');
     await text('Buat event');
     await type('Nama event', 'Lawan sebelah');
     await tap(find.widgetWithText(CategoryChip, 'Paket Offline'));
@@ -331,7 +331,7 @@ void main() {
     await text('Terapkan');
     await text('Simpan');
     expect(find.widgetWithText(PriceEventBadge, 'Aktif'), findsWidgets);
-    await tap(find.byTooltip('Kembali ke Produk'));
+    await tap(find.byTooltip('Kembali ke Tools'));
     await go('Kasir');
     expect(find.textContaining('s/d '), findsWidgets);
     await addToCart('Nasi Ayam', 4);
@@ -411,12 +411,11 @@ void main() {
     await endDay(5);
 
     // ===== HARI 6: harga sebelah sudah normal, kembalikan harga.
-    await go('Produk');
-    await text('Event Harga');
+    await go('Event Harga');
     await text('Lawan sebelah');
     await text('Kembalikan ke harga normal');
     expect(find.widgetWithText(PriceEventBadge, 'Selesai'), findsWidgets);
-    await tap(find.byTooltip('Kembali ke Produk'));
+    await tap(find.byTooltip('Kembali ke Tools'));
     await go('Kasir');
     expect(find.textContaining('s/d '), findsNothing);
     await addToCart('Nasi Ayam', 2);

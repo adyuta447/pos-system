@@ -1,10 +1,10 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/pos_breakpoints.dart';
 import '../tokens/pos_colors.dart';
-import '../tokens/pos_theme.dart';
+import '../tokens/pos_spacing.dart';
 import '../tokens/pos_text.dart';
+import '../tokens/pos_theme.dart';
 
 class PosNavItem {
   final IconData icon;
@@ -12,58 +12,32 @@ class PosNavItem {
   const PosNavItem(this.icon, this.label);
 }
 
-/// Navigasi samping 88dp: logo, menu utama, lalu [footer] di bawah.
+/// Navigasi samping 88dp: menu utama, lalu [footer] di bawah.
 class PosSidebar extends StatelessWidget {
+  final List<PosNavItem> items;
+
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final Widget? footer;
   const PosSidebar({
     super.key,
     required this.items,
     required this.selected,
     required this.onSelect,
     this.footer,
-    this.logo,
   });
-
-  /// Logo toko di kotak atas; null = ikon toko.
-  final ImageProvider? logo;
-  final List<PosNavItem> items;
-
-  /// Index di [items]; di luar itu tidak ada menu yang aktif.
-  final int selected;
-  final ValueChanged<int> onSelect;
-  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final short = PosBreakpoints.isShort(context);
-    return SizedBox(
+    return Container(
       width: 88,
+      margin: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+      decoration: posRaised(radius: 24),
       child: Column(
         children: [
           SizedBox(height: short ? 8 : 16),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: context.brand,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: switch (logo) {
-              final img? => ColoredBox(
-                color: PosColors.surface,
-                child: Image(
-                  image: img,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Logo toko',
-                  errorBuilder: (_, _, _) =>
-                      Icon(LucideIcons.store, color: context.onBrand, size: 24),
-                ),
-              ),
-              null => Icon(LucideIcons.store, color: context.onBrand, size: 24),
-            },
-          ),
-          SizedBox(height: short ? 8 : 20),
-          // Layar landscape pendek: menu digulir, logo dan footer tetap terlihat.
+          // Layar landscape pendek: menu digulir, footer tetap terlihat.
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -103,33 +77,40 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active ? context.onBrand : PosColors.muted;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       child: Material(
-        color: active ? context.brand : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Semantics(
-            selected: active,
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: short ? 6 : 10),
-              child: Column(
-                children: [
-                  Icon(item.icon, size: 22, color: color),
-                  const SizedBox(height: 4),
-                  // Label panjang (mis. Pengeluaran) mengecil sedikit, tidak terpotong.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: PosText.label.copyWith(fontSize: 11, color: color),
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: active
+              ? posRaised(radius: PosRadius.lg, color: context.brand)
+              : null,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(PosRadius.lg),
+            onTap: onTap,
+            child: Semantics(
+              selected: active,
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(vertical: short ? 6 : 10),
+                child: Column(
+                  children: [
+                    Icon(item.icon, size: 22, color: color),
+                    const SizedBox(height: 4),
+                    // Label panjang (mis. Pengeluaran) mengecil sedikit, tidak terpotong.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: PosText.label.copyWith(
+                          fontSize: 11,
+                          color: color,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

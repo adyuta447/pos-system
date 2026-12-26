@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../atoms/dialog_close_button.dart';
 import '../tokens/pos_breakpoints.dart';
+import '../tokens/pos_spacing.dart';
+import '../tokens/pos_theme.dart';
 import '../tokens/pos_text.dart';
 import 'pos_dialog.dart';
 
@@ -137,8 +139,11 @@ class _PosFormDialogState extends State<PosFormDialog> {
               ),
             )
           : Dialog(
-              child: ConstrainedBox(
+              backgroundColor: Colors.transparent,
+              child: Container(
                 constraints: BoxConstraints(maxWidth: widget.maxWidth),
+                decoration: posRaised(radius: PosRadius.field),
+                clipBehavior: Clip.antiAlias,
                 child: content,
               ),
             ),

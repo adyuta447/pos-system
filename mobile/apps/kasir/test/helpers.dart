@@ -33,3 +33,19 @@ Future<void> tapAndSettle(WidgetTester t, Finder f) async {
   await t.tap(f);
   await settle(t);
 }
+
+/// Biaya, Bahan, BEP, Laporan, dan WhatsApp dibuka lewat halaman Tools.
+const toolPages = {
+  'Biaya',
+  'Bahan',
+  'Event Harga',
+  'BEP',
+  'Laporan',
+  'WhatsApp',
+};
+
+/// Buka halaman [label] lewat kartunya di halaman Tools.
+Future<void> openTool(WidgetTester t, String label) async {
+  await tapAndSettle(t, find.text('Tools').first);
+  await tapAndSettle(t, find.widgetWithText(MenuCard, label));
+}

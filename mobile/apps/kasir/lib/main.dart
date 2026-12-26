@@ -155,6 +155,7 @@ class _KasirAppState extends ConsumerState<KasirApp> {
       licenseStatusProvider.select((s) => s != null),
     );
     final ready = _splashDone && hasSettings && hasLicense;
+    final settingsError = ref.watch(settingsProvider.select((s) => s.error));
     // Lisensi berhenti aktif: tutup dialog dan halaman bayar yang masih terbuka,
     // karena tombol simpannya tidak lagi memeriksa izin.
     ref.listen(licenseStatusProvider, (prev, next) {
@@ -194,7 +195,12 @@ class _KasirAppState extends ConsumerState<KasirApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,
-        home: SplashScreen(status: _steps[_step]),
+        // DB gagal dibuka (mis. migrasi): tampilkan sebabnya, jangan splash tanpa akhir.
+        home: SplashScreen(
+          status: settingsError == null
+              ? _steps[_step]
+              : 'Gagal membuka data: $settingsError',
+        ),
       );
     }
     return MaterialApp.router(

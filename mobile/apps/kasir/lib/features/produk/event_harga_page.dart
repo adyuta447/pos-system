@@ -6,6 +6,7 @@ import 'package:pos_ui/pos_ui.dart';
 import '../../app/format.dart';
 import '../../app/permission_gate.dart';
 import '../../app/providers.dart';
+import '../../app/tools_scope.dart';
 import 'event_harga_form.dart';
 
 String _at(DateTime d) => '${formatShortDate(d)} ${formatTime(d)}';
@@ -47,12 +48,7 @@ class _EventHargaPageState extends ConsumerState<EventHargaPage> {
         child: ListDetailLayout(
           onCloseDetail: _close,
           header: PageHeader(
-            leading: IconButton(
-              tooltip: 'Kembali ke Produk',
-              icon: const Icon(LucideIcons.arrowLeft),
-              color: PosColors.ink,
-              onPressed: () => Navigator.pop(context),
-            ),
+            leading: ToolsScope.backButton(context),
             title: 'Event Harga',
             subtitle: 'Harga sementara, harga normal tetap tersimpan',
             trailing: [
@@ -68,50 +64,60 @@ class _EventHargaPageState extends ConsumerState<EventHargaPage> {
                 ),
             ],
           ),
-          list: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+          top: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
             child: Column(
               children: [
                 StatRow(
                   cards: [
                     for (final s in PriceEventStatus.values)
-                      StatCard(label: s.label, value: '${count(s)}'),
+                      StatCard(
+                        icon: switch (s) {
+                          PriceEventStatus.active => LucideIcons.badgePercent,
+                          PriceEventStatus.scheduled =>
+                            LucideIcons.calendarClock,
+                          PriceEventStatus.ended => LucideIcons.circleCheck,
+                        },
+                        label: s.label,
+                        value: '${count(s)}',
+                      ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: DataTableCard(
-                    columns: const [
-                      PosColumn('Event'),
-                      PosColumn('Menu', width: 60, alignEnd: true),
-                      PosColumn('Status', width: 96),
-                    ],
-                    rowCount: events.length,
-                    empty: const EmptyState(
-                      title: 'Belum ada event harga',
-                      message: 'Ketuk Buat event untuk mengubah harga beberapa menu sekaligus.',
-                    ),
-                    rowBuilder: (i) {
-                      final e = events[i];
-                      return PosRow(
-                        selected: e.id == selected?.id,
-                        // Tap baris yang sama lagi untuk menutup rincian.
-                        onTap: () => setState(
-                          () => _selectedId = e.id == _selectedId ? null : e.id,
-                        ),
-                        cells: [
-                          NameCell(
-                            e.name,
-                            caption: '${_at(e.startAt)} – ${_endLabel(e)}',
-                          ),
-                          NumText('${e.prices.length}', strong: true),
-                          PriceEventBadge(eventStatusAt(e, now)),
-                        ],
-                      );
-                    },
-                  ),
-                ),
               ],
+            ),
+          ),
+          list: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: DataTableCard(
+              columns: const [
+                PosColumn('Event'),
+                PosColumn('Menu', width: 60, alignEnd: true),
+                PosColumn('Status', width: 96),
+              ],
+              rowCount: events.length,
+              empty: const EmptyState(
+                illustration: PosIllustration.priceEventEmpty,
+                title: 'Belum ada event harga',
+                message: 'Ketuk Buat event untuk mengubah harga beberapa menu sekaligus.',
+              ),
+              rowBuilder: (i) {
+                final e = events[i];
+                return PosRow(
+                  selected: e.id == selected?.id,
+                  // Tap baris yang sama lagi untuk menutup rincian.
+                  onTap: () => setState(
+                    () => _selectedId = e.id == _selectedId ? null : e.id,
+                  ),
+                  cells: [
+                    NameCell(
+                      e.name,
+                      caption: '${_at(e.startAt)} – ${_endLabel(e)}',
+                    ),
+                    NumText('${e.prices.length}', strong: true),
+                    PriceEventBadge(eventStatusAt(e, now)),
+                  ],
+                );
+              },
             ),
           ),
           detail: selected == null
@@ -147,10 +153,7 @@ class _EventHargaPageState extends ConsumerState<EventHargaPage> {
   }
 
   Future<void> _edit([PriceEventRule? e]) async {
-    final id = await showPosDialog<String>(
-      context: context,
-      builder: (_) => EventHargaForm(event: e),
-    );
+    final id = await pushFormPage<String>(context, EventHargaForm(event: e));
     if (id != null && mounted) setState(() => _selectedId = id);
   }
 }

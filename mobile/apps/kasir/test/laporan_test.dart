@@ -13,6 +13,8 @@ import 'package:pos_kasir/app/providers.dart';
 import 'package:pos_kasir/main.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'helpers.dart';
+
 Future<void> _settle(WidgetTester t) async {
   // Tombol utama menunggu jeda singkat sebelum aksinya berjalan.
   await t.pump(posActionDelay);
@@ -70,9 +72,19 @@ void main() {
           ),
           isNew: true,
         );
-        final p = (await catalog.watchProducts().first).firstWhere(
-          (x) => x.id == id,
+        final tehId = await catalog.saveProduct(
+          ProductView(
+            id: '',
+            name: 'Es Teh',
+            price: 5000,
+            categoryId: cat,
+            stock: 5,
+          ),
+          isNew: true,
         );
+        final all = await catalog.watchProducts().first;
+        final p = all.firstWhere((x) => x.id == id);
+        final teh = all.firstWhere((x) => x.id == tehId);
         await LocalTransactionRepository(db).checkout(
           Cart(
             items: [
@@ -83,10 +95,17 @@ void main() {
                 qty: 2,
                 stock: p.stock,
               ),
+              CartItem(
+                productId: teh.id,
+                name: teh.name,
+                price: teh.price,
+                qty: 3,
+                stock: teh.stock,
+              ),
             ],
           ),
           PaymentMethod.cash,
-          received: 40000,
+          received: 60000,
         );
       });
       await t.pumpWidget(
@@ -96,21 +115,51 @@ void main() {
         ),
       );
       await _settle(t);
-      await _tap(t, find.text('Laporan'));
+      await openTool(t, 'Laporan');
 
-      // Hari ini: satu transaksi Rp36.000, grafik per jam, produk terlaris.
+      // Hari ini: satu transaksi Rp51.000, grafik per jam, produk terlaris.
       expect(find.text('Laporan penjualan'), findsOneWidget);
       expect(find.text('Penjualan per jam'), findsOneWidget);
-      expect(find.text('Rp36.000'), findsWidgets);
-      expect(find.text('Kopi Susu'), findsOneWidget);
-      expect(find.byType(SalesBarChart), findsOneWidget);
+      expect(find.text('Rp51.000'), findsWidgets);
+      // Grafik per jam + grafik produk; nama produk ada di tabel dan label grafik.
+      expect(find.byType(SalesBarChart), findsNWidgets(2));
+      expect(find.text('Kopi Susu'), findsNWidgets(2));
+
+      // Urutan tabel: Terlaris = jumlah terjual, Penjualan = Rupiah.
+      double rowY(String name) => t
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(DataTableCard),
+              matching: find.text(name),
+            ),
+          )
+          .dy;
+      expect(rowY('Es Teh'), lessThan(rowY('Kopi Susu'))); // 3 porsi > 2
+      Future<void> sortBy(String label) async {
+        final f = find.descendant(
+          of: find.byType(PosSegmented),
+          matching: find.text(label),
+        );
+        await t.ensureVisible(f);
+        await _tap(t, f);
+      }
+
+      await sortBy('Penjualan');
+      expect(
+        rowY('Kopi Susu'),
+        lessThan(rowY('Es Teh')),
+      ); // Rp36.000 > Rp15.000
+      await sortBy('Paling sedikit');
+      expect(rowY('Kopi Susu'), lessThan(rowY('Es Teh')));
+      await sortBy('Nama A–Z');
+      expect(rowY('Es Teh'), lessThan(rowY('Kopi Susu')));
 
       // Kemarin: kosong. 7 hari: grafik per hari, transaksi hari ini ikut.
       await _tap(t, find.text('Kemarin'));
       expect(find.text('Belum ada penjualan'), findsOneWidget);
       await _tap(t, find.text('7 hari'));
       expect(find.text('Penjualan per hari'), findsOneWidget);
-      expect(find.text('Rp36.000'), findsWidgets);
+      expect(find.text('Rp51.000'), findsWidgets);
       expect(t.takeException(), isNull);
 
       await t.pumpWidget(const SizedBox());

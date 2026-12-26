@@ -229,12 +229,16 @@ BepTabContent harianTab(BepReport report) {
       TitledCard(
         title: 'Penjualan per hari',
         trailing: 'Ketuk batang untuk detail',
-        child: SalesBarChart(
-          height: 160,
-          bars: [
-            for (final d in days) (label: '${d.date.day}', value: d.sales),
-          ],
-          format: formatRupiah,
+        // Panel rincian digulir (tinggi tak terbatas), padahal grafik butuh tinggi pasti.
+        child: SizedBox(
+          height: 220,
+          child: SalesBarChart(
+            height: 160,
+            bars: [
+              for (final d in days) (label: '${d.date.day}', value: d.sales),
+            ],
+            format: formatRupiah,
+          ),
         ),
       ),
       SummaryCard(

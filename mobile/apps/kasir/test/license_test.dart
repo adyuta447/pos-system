@@ -109,10 +109,7 @@ void main() {
     );
     expect(copy.toJson(), original.toJson());
     expect(copy.lastSyncedAt, original.lastSyncedAt);
-    expect(
-      LicenseEntry.fromJson(entry().toJson()).lastSyncedAt,
-      isNull,
-    );
+    expect(LicenseEntry.fromJson(entry().toJson()).lastSyncedAt, isNull);
   });
 
   test('copyWith keeps untouched fields', () {

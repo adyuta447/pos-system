@@ -14,6 +14,8 @@ import 'package:pos_kasir/app/whatsapp_sender.dart';
 import 'package:pos_kasir/main.dart';
 import 'package:pos_ui/pos_ui.dart';
 
+import 'helpers.dart';
+
 /// Pengganti WhatsApp: mencatat nomor, gambar, dan isi pesan yang dikirim.
 class _FakeSender extends WhatsappSender {
   _FakeSender(super.ref);
@@ -150,7 +152,7 @@ void main() {
     await _tap(t, find.text('Tutup')); // printer belum diatur
     expect(find.text('Kirim struk ke WhatsApp'), findsOneWidget);
     await _tap(t, find.text('Transaksi baru'));
-    await _tap(t, find.text('WhatsApp'));
+    await openTool(t, 'WhatsApp');
     await _tap(t, find.text('Kirim invoice'));
     await _tap(t, find.text('Kirim'));
     expect(find.text('Kirim invoice'), findsNothing);

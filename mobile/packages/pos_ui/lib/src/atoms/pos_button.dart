@@ -122,15 +122,22 @@ class _PosButtonState extends State<PosButton> {
       disabledBackgroundColor: filled ? PosColors.disabled : Colors.transparent,
       // Putih di atas disabled hanya 1,6:1; cokelat muted tetap terbaca.
       disabledForegroundColor: filled ? PosColors.muted : PosColors.disabled,
-      side: variant == PosButtonVariant.secondary
-          ? BorderSide(color: PosColors.line)
-          : null,
       minimumSize: Size(size.height, size.height),
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(size == PosButtonSize.sm ? 10 : 12),
-      ),
+      shape: const StadiumBorder(),
       textStyle: PosText.button.copyWith(fontSize: size.fontSize),
+      // Sekunder: gradasi seperti kartu, tampak timbul tanpa bayangan.
+      backgroundBuilder: variant == PosButtonVariant.secondary
+          ? (context, states, child) => DecoratedBox(
+              decoration: states.contains(WidgetState.disabled)
+                  ? BoxDecoration(
+                      border: Border.all(color: PosColors.line),
+                      borderRadius: BorderRadius.circular(999),
+                    )
+                  : posRaised(radius: 999),
+              child: child,
+            )
+          : null,
     );
     // Label mengecil di tombol sempit (font sistem besar), tidak dipotong dengan "...".
     final text = FittedBox(

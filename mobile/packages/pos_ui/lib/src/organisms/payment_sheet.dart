@@ -234,25 +234,27 @@ class _QuickCash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? context.brand : PosColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: selected ? context.brand : PosColors.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: PosText.bodyStrong.copyWith(
-                    color: selected ? context.onBrand : PosColors.ink,
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: posRaised(
+          radius: 999,
+          color: selected ? context.brand : null,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: PosText.bodyStrong.copyWith(
+                      color: selected ? context.onBrand : PosColors.ink,
+                    ),
                   ),
                 ),
               ),

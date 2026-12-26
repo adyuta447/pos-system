@@ -20,7 +20,7 @@ class QtyStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: posOutlined(8),
+      decoration: posOutlined(999),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -50,7 +50,7 @@ class _StepButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(999),
       child: SizedBox(
         width: 48,
         height: 44,

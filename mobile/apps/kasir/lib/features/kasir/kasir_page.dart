@@ -264,6 +264,7 @@ class _Catalog extends ConsumerWidget {
           Expanded(
             child: visible.isEmpty
                 ? EmptyState(
+                    illustration: PosIllustration.productEmpty,
                     title: all.isEmpty
                         ? 'Belum ada produk'
                         : 'Produk tidak ditemukan',

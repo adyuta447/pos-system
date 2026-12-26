@@ -115,12 +115,11 @@ class _ProductFormState extends ConsumerState<ProductForm> {
           FieldRow(
             children: [
               Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: categories.any((c) => c.id == _categoryId)
+                child: PosDropdownField<String>(
+                  value: categories.any((c) => c.id == _categoryId)
                       ? _categoryId
                       : null,
-                  decoration: const InputDecoration(labelText: 'Kategori'),
-                  dropdownColor: PosColors.surface,
+                  label: 'Kategori',
                   items: [
                     for (final c in categories)
                       DropdownMenuItem(value: c.id, child: Text(c.name)),
@@ -155,15 +154,11 @@ class _ProductFormState extends ConsumerState<ProductForm> {
             FieldRow(
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    initialValue:
-                        subcategories.any((s) => s.id == _subcategoryId)
+                  child: PosDropdownField<String?>(
+                    value: subcategories.any((s) => s.id == _subcategoryId)
                         ? _subcategoryId
                         : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Subkategori (opsional)',
-                    ),
-                    dropdownColor: PosColors.surface,
+                    label: 'Subkategori (opsional)',
                     items: [
                       const DropdownMenuItem<String?>(
                         value: null,

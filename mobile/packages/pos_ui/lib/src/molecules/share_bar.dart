@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../atoms/num_text.dart';
-import '../tokens/pos_colors.dart';
-import '../tokens/pos_theme.dart';
+import '../atoms/pos_progress.dart';
 
 /// Persentase dengan batang tipis di bawahnya, rata kanan seperti kolom angka lain.
 class ShareBar extends StatelessWidget {
@@ -28,26 +27,7 @@ class ShareBar extends StatelessWidget {
         NumText(label),
         SizedBox(
           width: width,
-          height: 4,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: PosColors.line,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: fraction.clamp(0.0, 1.0),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.brand,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
+          child: PosProgressBar(value: fraction, height: 6),
         ),
       ],
     );
