@@ -1,5 +1,5 @@
-# PRs: test and build. main: test, build, push images, deploy to the VM.
-# Images are built here because a 1 GB VM cannot run `next build`.
+# PRs: test and build. main: test, build, push the API image, deploy it to the VM.
+# The web app is built and deployed by Vercel's GitHub integration.
 name: ci-cd
 
 on:
@@ -45,11 +45,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    strategy:
-      matrix:
-        include:
-          - { name: api, context: backend }
-          - { name: frontend, context: frontend }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -60,13 +55,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
+          context: backend
           push: ${{ github.ref == 'refs/heads/main' }}
-          # Web and API share one domain, so a relative URL is enough.
-          build-args: NEXT_PUBLIC_API_URL=/api/v1
           tags: |
-            ghcr.io/${{ github.repository }}-${{ matrix.name }}:latest
-            ghcr.io/${{ github.repository }}-${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ github.repository }}-api:latest
+            ghcr.io/${{ github.repository }}-api:${{ github.sha }}
 
   deploy:
     needs: build
@@ -90,6 +83,6 @@ jobs:
       - name: Deploy
         run: |
           scp deploy/docker-compose.yml deploy/Caddyfile deploy/backup.sh "$DEST:deploy/"
-          ssh "$DEST" "cd deploy && export TAG=$GITHUB_SHA && docker compose pull && docker compose up -d && docker compose restart caddy"
+          ssh "$DEST" "cd deploy && export TAG=$GITHUB_SHA && docker compose pull && docker compose up -d --remove-orphans && docker compose restart caddy"
       - name: Health check
         run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "https://$HOST/health"
